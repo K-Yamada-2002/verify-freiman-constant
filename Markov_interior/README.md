@@ -27,7 +27,21 @@ inclusion. Bounded offsets from copied centers recover original local values;
 at distances tending to infinity, legal windows give an upper limit at most
 the legal-sequence bound. The three target intervals are
 checked again after rounding, including strict separation below Freiman's
-constant. The new V2 `kernel.cpp` and the full verification run remain unfinished.
+constant. The V2 `kernel.cpp` currently contains only its argument and file-I/O
+scaffold; numeric parsing, coverage checking, and the full verification run
+remain unfinished.
+
+Compile the kernel scaffold with:
+
+```sh
+c++ -O3 -std=c++17 -pthread Markov_interior/kernel.cpp -o /tmp/markov-kernel
+```
+
+Its command forms are `input.dat report.json` for search,
+`input.dat report.json adopted.alive.bin` for verification, and
+`input.dat report.json --round-limit N` for bounded search. It currently opens
+the input files and writes a `not_implemented` report, then exits with code 3.
+It does not yet parse the numeric contents or produce a closed-family certificate.
 
 To run the interval stage and save its report:
 
@@ -40,7 +54,7 @@ stored as strings, such as `1/3` or `4/19*sqrt(462)`. The report includes the
 three interval claims, merged intervals, noncentral upper-bound records, and
 gluing margins. It is conditional on fixed-table closure: this
 command does not replay the adoption tables. [verify.py](verify.py) performs
-that step before calling the interval stage, once the V2 kernel is available.
+that step before calling the interval stage, once the V2 coverage checker is implemented.
 
 The current V2 inputs are in [certificates/](certificates/README.md), which
 is the default data directory of the new verifier. The adoption arrays retain
@@ -50,8 +64,8 @@ combined left/right state ID.
 
 ## Original verifier
 
-[old/](old/) contains the complete original code, documentation, and proof
-certificates, preserved without edits. Its V1 verifier runs with:
+[old/](old/) contains the complete V1 verifier, its documentation, and its
+proof certificates. Run it from the repository root:
 
 ```sh
 sage -python -B Markov_interior/old/verify.py --output /tmp/markov-v1-verified.json

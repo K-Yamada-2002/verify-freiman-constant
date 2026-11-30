@@ -20,7 +20,7 @@ maximality or the whole conjectured `[4.1,4.52]` interval.
 From the repository root:
 
 ```sh
-sage -python -B Markov_interior/verify.py --output /tmp/markov-interior-verified.json
+sage -python -B Markov_interior/old/verify.py --output /tmp/markov-interior-verified.json
 ```
 
 Or copy this entire directory elsewhere and run `sage -python -B verify.py` there.
@@ -44,7 +44,7 @@ To also audit input semantics with a separate Python implementation and repeat
 the entire coverage check with a separate C++ implementation:
 
 ```sh
-sage -python -B Markov_interior/verify.py --independent
+sage -python -B Markov_interior/old/verify.py --independent
 ```
 
 `--tables-only` deliberately stops before interval verification and emits no
@@ -56,7 +56,7 @@ assertions.
 Corruption checks belong to the regression suite, not the normal proof run:
 
 ```sh
-sage -python -B -m unittest discover -s Markov_interior -p 'test_*.py' -v
+sage -python -B -m unittest discover -s Markov_interior/old -p 'test_*.py' -v
 ```
 
 ## Read the implementation
@@ -89,8 +89,8 @@ for row indexing and the two input universes.
 ## Search
 
 ```sh
-sage -python -B Markov_interior/prepare.py --output /tmp/markov-input
-c++ -O3 -std=c++17 -pthread Markov_interior/kernel.cpp -o /tmp/markov-kernel
+sage -python -B Markov_interior/old/prepare.py --output /tmp/markov-input
+c++ -O3 -std=c++17 -pthread Markov_interior/old/kernel.cpp -o /tmp/markov-kernel
 /tmp/markov-kernel /tmp/markov-input.dat /tmp/markov-search.json
 ```
 
@@ -103,13 +103,14 @@ when rows remain; that is not a closed-family certificate.
 
 ## Documents and formal verification
 
-The [paper PDF](../doc/paper.pdf) and [TeX source](../doc/paper.tex) in the root
-`doc/` explain the shared successor-cover method, the Freiman ray, and the
-original interior interval. [PROOF.md](PROOF.md) explains the two current languages and
-extended claims, including the noncentral and gluing arguments.
+The draft paper introduces the shared successor-cover method. Its section on
+interior intervals is still in preparation. [PDF](../../doc/out/paper.pdf) and
+[TeX source](../../doc/paper.tex).
+For the proof of all three interval inclusions, including the noncentral
+bounds and the gluing argument, see [PROOF.md](PROOF.md).
 
-The shared [Lean project](../Lean/README.md) remains at the repository root.
-Its existing [interior-interval target](../Lean/Berstein/README.md) concerns the
+The shared [Lean project](../../Lean/README.md) remains at the repository root.
+Its existing [interior-interval target](../../Lean/Berstein/README.md) concerns the
 original `31313` table and original Markov interval. It uses the unchanged
 historical Freiman input, while this directory regenerates that membership
 array's numeric geometry in the common format used by the current verifier.

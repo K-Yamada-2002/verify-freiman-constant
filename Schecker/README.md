@@ -4,12 +4,15 @@ Notebooks implementing and extending the interval method of Schecker (1977).
 
 ## Notebooks
 
-- `schecker_proof_1.ipynb` searches for admissible bilateral continued-fraction
+- [schecker_proof_1.ipynb](schecker_proof_1.ipynb) searches for admissible bilateral continued-fraction
   intervals and the corresponding portions of the Lagrange spectrum.
-- `schecker_proof_2.ipynb` investigates Schecker's Lemma 2 and the auxiliary
+- [schecker_proof_2.ipynb](schecker_proof_2.ipynb) investigates Schecker's Lemma 2 and the auxiliary
   formulae used in its proof.
-- `schecker_proof_3.ipynb` searches directly for short admissible
+- [schecker_proof_3.ipynb](schecker_proof_3.ipynb) searches directly for short admissible
   3-successors that cover a given T-interval.
+
+The Japanese note on Schecker's proof explains the calculations in the first
+two notebooks. [PDF](doc/out/schecker.pdf) and [TeX source](doc/schecker.tex).
 
 ## `schecker_proof_3.ipynb`
 
