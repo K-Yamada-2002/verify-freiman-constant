@@ -1,0 +1,682 @@
+"""Check M/L interval claims, assuming fixed-table closure is verified separately."""
+import argparse
+from fractions import Fraction
+from functools import cache
+from itertools import product
+import json
+from pathlib import Path
+
+from sage.all import AA, QQ, continued_fraction
+from sage.rings.continued_fraction import last_two_convergents
+
+from prepare import (extremal_tail_cycle, periodic_tail_value, prefix_state_key,
+                     state_r_bounds, tail_endpoints)
+
+HERE = Path(__file__).resolve().parent
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--data', type=Path, default=HERE / 'certificates',
+                        help='Directory containing roots, metadata, and adoption arrays')
+    parser.add_argument('--output', type=Path, help='Save the interval-stage JSON report')
+    return parser.parse_args()
+
+
+def read_inputs(data):
+    """Return (roots, tables) loaded from the V2 certificate directory.
+
+    Roots is the decoded roots.json dict. For example, one entry in
+    roots['original']['rows'] is
+
+        {'a': '3223131', 'b': '4313121', 'center': 4, 'band': ['7/8', '31/32'],
+         'state_pair_id': 469, 'bin': 18, 'types': [29, 30]}
+
+    Tables maps 'original' and 'table' to dicts containing 'meta' and 'alive'.
+    Meta holds the decoded generation settings and ID labels. Alive is a
+    bytes object, with 0 for excluded rows and 1 for adopted rows. Its
+    row order is (left state, right state, ratio bin, relative interval type).
+    For example, tables['original']['meta']['keys'][0] is [0, 0, [1, 1]].
+    """
+    roots = json.loads((data / 'roots.json').read_text())
+    if roots.get('schema') != 'markov_interior_roots_v2':
+        raise ValueError('Expected V2 roots certificate')
+
+    tables = {}
+    for name in ('original', 'table'):
+        meta = json.loads((data / (name + '.meta.json')).read_text())
+        if meta.get('format') != 'FREIMAN_DYADIC_GRAPH_V2':
+            raise ValueError('Expected V2 metadata: ' + name)
+        if meta['language'] != roots[name]['language']:
+            raise ValueError('Root and table languages differ: ' + name)
+        tables[name] = {
+            'meta': meta,
+            'alive': (data / (name + '.alive.bin')).read_bytes(),
+        }
+    return roots, tables
+
+
+def prefix_r(word):
+    """Return the exact denominator ratio r = q_(n-1)/q_n for a finite word.
+
+    The denominator ratio is the continued fraction of the reversed word.
+    For '322', r=[0; 2, 2, 3]=7/17. For '431', r=[0; 1, 3, 4]=13/17.
+    Sage evaluates the finite continued fraction as an exact rational.
+    """
+    return continued_fraction([0, *map(int, reversed(word))]).value()
+
+
+def state_id(word, meta):
+    """Return the table state ID for a legal outward prefix.
+
+    Compute (matched forbidden-prefix length, parity, retained suffix),
+    then find its position in meta['keys']. Fixed prefixes may contain 4.
+    In the original table, '322' gives key [0, 1, [2, 2]] and ID 8,
+    while '431' gives key [2, 1, [3, 1]] and ID 17.
+    """
+    forbidden_words = tuple(meta['language'].split(','))
+    if not word or any(digit not in '1234' for digit in word):
+        raise ValueError(f'Invalid outward prefix: {word!r}')
+    if any(bad in word for bad in forbidden_words):
+        raise ValueError(f'Forbidden word in outward prefix: {word!r}')
+
+    matched, parity, suffix = prefix_state_key(word, meta['memory'], forbidden_words)
+    key = [matched, parity, list(map(int, suffix))]
+    try:
+        return meta['keys'].index(key)
+    except ValueError as error:
+        raise ValueError(f'No table state for prefix {word!r}: {key}') from error
+
+
+def check_prefix_r(word, index, meta):
+    """Check that a concrete word's r lies in the range of its identified state.
+
+    Use the state's representative to reconstruct its allowed interval.
+    For '322', r=7/17 lies in state 8's [9/22, 14/33]. For '431',
+    r=13/17 equals the lower bound of state 17's [13/17, 19/24].
+    """
+    matched, parity, digits = meta['keys'][index]
+    suffix = ''.join(map(str, digits))
+    representative = ''.join(map(str, meta['prototypes'][index]))
+    lower, upper = state_r_bounds((matched, parity, suffix), representative)
+    r = prefix_r(word)
+    if not lower <= r <= upper:
+        raise ValueError(f'Prefix {word!r} has r={r} outside state {index} range [{lower}, {upper}]')
+
+
+def derivative_ratio(a, b, forbidden_words):
+    """Return exact S = |F_b'(xi_b)| / |F_a'(xi_a)| for two concrete prefixes.
+
+    Sage evaluates [0; word] to obtain its denominator q. Together with
+    r=q_previous/q and the tail xi giving the lower endpoint,
+    |F_word'(xi)| = 1 / (q*(1+r*xi))**2. Thus
+    S = (q_a/q_b)**2 * ((1+r_a*xi_a)/(1+r_b*xi_b))**2.
+
+    For a='322', b='431', and forbidden_words=('31313',), both q values
+    are 17, r_a=7/17, r_b=13/17, and S is about 0.682309983966688.
+    """
+    q_a = continued_fraction([0, *map(int, a)]).value().denominator()
+    q_b = continued_fraction([0, *map(int, b)]).value().denominator()
+    r_a, r_b = prefix_r(a), prefix_r(b)
+    xi_a = tail_endpoints(a, '', forbidden_words)[0]
+    xi_b = tail_endpoints(b, '', forbidden_words)[0]
+    correction = (1 + r_a * xi_a) / (1 + r_b * xi_b)
+    return (q_a / q_b)**2 * correction**2
+
+
+def check_ratio_bin(row, meta):
+    """Check the concrete derivative ratio against the stored bin exponent.
+
+    Require low <= bin <= high and base**bin <= S <= base**(bin+1).
+    Both boundaries are included. For the '322'/'431' example, base=51/50
+    and bin=-20 give [0.6729713331..., 0.6864307598...], containing S.
+    All comparisons use exact rational and algebraic values.
+    """
+    exponent = row['bin']
+    if not meta['low'] <= exponent <= meta['high']:
+        raise ValueError(f'Ratio-bin exponent {exponent} is outside the table range')
+    forbidden_words = tuple(meta['language'].split(','))
+    scale = derivative_ratio(row['a'], row['b'], forbidden_words)
+    base = QQ(meta['base'])
+    if not base**exponent <= scale <= base**(exponent + 1):
+        raise ValueError(f'Derivative ratio S={scale} is outside bin {exponent} '
+                         f'for a={row["a"]!r}, b={row["b"]!r}')
+
+
+def check_adopted_types(row, table):
+    """Check the selected adoption bytes and return their exact relative intervals.
+
+    Call after checking state_pair_id and bin. With B ratio bins and T
+    relative interval types, a type's byte offset is
+    ((state_pair_id*B + bin-low)*T + type_id).
+
+    For the original '322'/'431' row, state_pair_id=193, B=310, bin=-20,
+    low=-155, and T=32. Type 3 is at offset 1918883. Its byte must be 1,
+    and its relative interval is [1/16, 1/8]. Return one interval per type,
+    in the order recorded in row['types'].
+    """
+    meta = table['meta']
+    types = row['types']
+    if not types or len(types) != len(set(types)):
+        raise ValueError('Expected nonempty, distinct interval type IDs')
+    bin_count = meta['high'] - meta['low'] + 1
+    type_count = len(meta['bands'])
+    admitted = []
+    for kind in types:
+        if type(kind) is not int or not 0 <= kind < type_count:
+            raise ValueError(f'Invalid interval type ID: {kind!r}')
+        # Locate the type within this state pair and ratio bin.
+        # For the example above, ((193*310 + 135)*32 + 3) = 1918883.
+        index = ((row['state_pair_id'] * bin_count + row['bin'] - meta['low']) * type_count + kind)
+        if table['alive'][index] != 1:
+            raise ValueError(f'Interval type {kind} is not adopted at byte offset {index}')
+        admitted.append(tuple(map(QQ, meta['bands'][kind])))
+    return admitted
+
+
+def check_band_coverage(row, admitted):
+    """Check that the adopted relative intervals cover the whole requested band.
+
+    Parse band endpoints as exact rationals. Starting at its left end,
+    extend coverage through overlapping or touching adopted intervals.
+    A gap before reaching the right end rejects the certificate.
+
+    The original '322'/'431' row requests [1/16, 7/8]. Types 3 through 27
+    overlap to cover exactly that band. Type 3 is [1/16, 1/8], and the
+    final type 27 is [13/16, 7/8].
+    """
+    lower, upper = map(QQ, row['band'])
+    if not 0 <= lower < upper <= 1:
+        raise ValueError(f'Invalid relative band: {row["band"]}')
+    covered_to = lower
+    for left, right in sorted(admitted):
+        if left > covered_to:
+            break
+        covered_to = max(covered_to, right)
+        if covered_to >= upper:
+            return
+    raise ValueError(f'Adopted interval types do not cover band {row["band"]}')
+
+
+def prefix_interval(word, forbidden_words):
+    """Return the exact minimum and maximum of [0; word, legal continuation].
+
+    Find the eventually periodic continuation giving each endpoint.
+    Prepend word to its nonrepeating part, then let periodic_tail_value()
+    evaluate [0; word, preperiod, repeating period] using Sage's continued
+    fraction. The lower/upper choice accounts for the word's parity.
+
+    For word='322' and forbidden_words=('31313',), the result is about
+    (0.2920527098, 0.2932939109). These are the bounds of all legal
+    continuations; they do not assert that every value between occurs.
+    """
+    endpoints = []
+    for lower in (True, False):
+        preperiod, period = extremal_tail_cycle(word, forbidden_words, lower=lower)
+        endpoints.append(periodic_tail_value(word + preperiod, period))
+    return tuple(endpoints)
+
+
+def row_interval(row, meta):
+    """Convert a checked row's relative band to exact real endpoints.
+
+    Call after checking the prefixes and band. If the two prefix intervals
+    are [a_min, a_max] and [b_min, b_max], the parent bounds are
+    L = center+a_min+b_min and U = center+a_max+b_max.
+    A relative band [alpha, beta] then gives
+    [L+alpha*(U-L), L+beta*(U-L)]. No rounding is performed.
+
+    For a='322', b='431', center=4, and language '31313', the parent is
+    approximately [4.525641147, 4.527819253]. Band [1/16, 7/8] gives
+    [4.525777278, 4.527546990], or 81.25 percent of the parent width.
+    The return value is a pair of exact Sage algebraic reals. Noncentral
+    bounds still need checking before claiming a Markov-spectrum interval.
+    """
+    center = row['center']
+    if type(center) is not int or center not in (3, 4):
+        raise ValueError(f'Invalid center digit: {center!r}')
+    forbidden_words = tuple(meta['language'].split(','))
+    a_min, a_max = prefix_interval(row['a'], forbidden_words)
+    b_min, b_max = prefix_interval(row['b'], forbidden_words)
+    lower, upper = center + a_min + b_min, center + a_max + b_max
+    alpha, beta = map(QQ, row['band'])
+    return lower + alpha * (upper - lower), lower + beta * (upper - lower)
+
+
+def continued_fraction_value(word, tail):
+    """Evaluate F_word(tail) exactly, including word='' (the identity).
+
+    F_word(t) = (p+p_previous*t)/(q+q_previous*t).
+    For word='12', this gives (2+t)/(3+t).
+    """
+    p_previous, q_previous, p, q = last_two_convergents([0, *map(int, word)])
+    return (p + p_previous * tail) / (q + q_previous * tail)
+
+
+@cache
+def legal_sequence_bound(forbidden_words):
+    """Compute the exact local-value upper bound B for completely legal sequences.
+
+    Enumerate every legal five-digit window. Its middle digit d gives
+    d+[0; left, ...]+[0; right, ...]. Maximize each tail with the whole
+    window as history, so forbidden words crossing d are respected.
+    Palindromic forbidden words allow the same rule in both directions.
+
+    Requires nonempty forbidden words that are five-digit palindromes
+    over 1 and 3. The digit 2 guarantees a legal continuation always exists.
+
+    Examples of the computed result:
+        ('31313',)          -> 4*sqrt(462)/19, about 4.525091634
+        ('31313', '13131') -> 4*sqrt(41667)/181, about 4.511048878
+    The central fixed block may contain 4; B is used only for comparisons
+    with legal bilateral sequences over digits 1, 2, 3.
+    """
+    if not forbidden_words or any(len(word) != 5 or word != word[::-1]
+                                  or any(d not in '13' for d in word) for word in forbidden_words):
+        raise ValueError('Expected five-digit forbidden palindromes over 1 and 3')
+    values = []
+    for digits in product('123', repeat=5):
+        word = ''.join(digits)
+        if any(bad in word for bad in forbidden_words):
+            continue
+        # Both fixed sides have length 2, so their maps are increasing.
+        left_tail = max(tail_endpoints(word[::-1], '', forbidden_words))
+        right_tail = max(tail_endpoints(word, '', forbidden_words))
+        values.append(int(word[2])
+                      + continued_fraction_value(word[:2][::-1], left_tail)
+                      + continued_fraction_value(word[3:], right_tail))
+    return max(values)
+
+
+class NoncentralBounds:
+    """Bound noncentral values using exact Sage algebraic tail extrema.
+
+    Reuse prepare.py's periodic tails. No truncation length or numerical
+    precision is needed: Sage evaluates and compares the extrema exactly.
+    """
+
+    def __init__(self, forbidden_words, *, backward=8):
+        if (not forbidden_words
+                or any(word != word[::-1] or '2' in word for word in forbidden_words)):
+            raise ValueError('Noncentral bounds require palindromic forbidden words without 2')
+        self.forbidden_words = forbidden_words
+        self.memory = max(map(len, forbidden_words)) - 1
+        if backward < self.memory:
+            raise ValueError('Insufficient backward depth')
+        self.backward = backward
+        # Keep caches local to this language.
+        self.tail_interval = cache(self.tail_interval)
+        self.far_bound = cache(self.far_bound)
+
+    def legal(self, word):
+        return not any(bad in word for bad in self.forbidden_words)
+
+    def tail_interval(self, history):
+        """Return the exact min/max of [0; legal new digits after history].
+
+        Sort by tail value, independently of the history's parity.
+        These endpoints come from Sage's periodic continued fractions.
+        """
+        return tuple(sorted(tail_endpoints(history, '', self.forbidden_words)))
+
+    def upper(self, prefix, history):
+        """Bound [0; prefix, legal tail after history] from above.
+
+        F_prefix decreases for odd length and increases for even length.
+        History restricts the new digits; it is not part of prefix.
+        """
+        lower, upper = self.tail_interval(history[-self.memory:])
+        tail = lower if len(prefix) % 2 else upper
+        return continued_fraction_value(prefix, tail)
+
+    def core_upper(self, a, b, center):
+        """Bound every fixed-core position except the designated center.
+
+        For a='322', b='431', center=4, the core is '2234431'.
+        Skip its designated center (index 3), but check the other 4 at
+        index 4. Both outer continuations range over all legal tails.
+        """
+        core = a[::-1] + str(center) + b
+        return max(int(digit) + self.upper(core[:index][::-1], a)
+                   + self.upper(core[index + 1:], b)
+                   for index, digit in enumerate(core) if index != len(a))
+
+    def far_bound(self):
+        """Bound all positions farther than backward digits from the core.
+
+        Only a digit 3 can exceed 4. Enumerate its legal backward windows;
+        replace the more distant past by any t in [0, 1]. This includes
+        every infinite past, rather than sampling finitely many sequences.
+        """
+        maximum, count = QQ(4), 0
+        for digits in product('123', repeat=self.backward):
+            past = ''.join(digits)
+            if not self.legal(past + '3'):
+                continue
+            backward = max(continued_fraction_value(past[::-1], t) for t in (QQ(0), QQ(1)))
+            maximum = max(maximum, 3 + backward + self.upper('', past + '3'))
+            count += 1
+        return maximum, count
+
+    def finite_window_bound(self, a, b, center):
+        """Bound the core, every near extension, and all remaining positions.
+
+        Enumerate each side's legal extensions through distance backward.
+        At a new digit 3, the inward prefix runs back through the center
+        to the other side; the outward tail continues the new extension.
+        For example, extending a='322' by '13' gives inward prefix
+        '12234'+b at its new 3. Farther positions use far_bound().
+        """
+        far, windows = self.far_bound()
+        theta = max(far, self.core_upper(a, b, center))
+        count = 0
+        for near, other in ((a, b), (b, a)):
+            frontier = ['']
+            for _ in range(self.backward):
+                frontier = [extension + digit for extension in frontier for digit in '123'
+                            if self.legal(near + extension + digit)]
+                count += len(frontier)
+                for extension in frontier:
+                    if extension[-1] != '3':
+                        continue  # Digits 1 and 2 give a value below 4.
+                    inward = (near + extension[:-1])[::-1] + str(center) + other
+                    if far >= QQ(9) / 2 and int(inward[0]) >= 2:
+                        continue  # Value < 3+1/2+1=4.5, already covered.
+                    value = 3 + self.upper(inward, other) + self.upper('', near + extension)
+                    theta = max(theta, value)
+        return {'theta': theta, 'method': 'finite_backward_windows',
+                'far_windows': windows, 'near_prefixes': count}
+
+
+def compatible_past_bound(a, b, center, forbidden_words):
+    """Return the fixed-core bound if both boundary tests pass, else None.
+
+    At each boundary, enclose the inward value coming through the fixed
+    core. For every legal first four new digits v, require this whole
+    range to lie between the legal extrema of a past following reverse(v).
+    Compare exact Sage algebraic endpoints. A legal extremal past can then
+    replace the inward value without decreasing any appended local value,
+    so those values are at most B.
+
+    Four-digit interfaces suffice (the forbidden length minus one).
+    A failed containment returns None so the caller uses the finite-window
+    method instead.
+    """
+    upper_bound_calculator = NoncentralBounds(forbidden_words)
+    for near, other in ((a, b), (b, a)):
+        prefix = near[::-1] + str(center) + other
+        terminal = upper_bound_calculator.tail_interval(other[-upper_bound_calculator.memory:])
+        past = sorted(continued_fraction_value(prefix, t) for t in terminal)
+        has_continuation = False
+        for digits in product('123', repeat=upper_bound_calculator.memory):
+            first = ''.join(digits)
+            if not upper_bound_calculator.legal(near + first):
+                continue
+            lower, upper = upper_bound_calculator.tail_interval(first[::-1])
+            if not lower <= past[0] <= past[1] <= upper:
+                return None
+            has_continuation = True
+        if not has_continuation:
+            raise ValueError('No legal continuation at a core boundary')
+    return upper_bound_calculator.core_upper(a, b, center)
+
+
+def check_noncentral_bounds(roots, tables, intervals):
+    """Retain only the part of each real interval above its noncentral bound.
+
+    Return one dict per group with 'intervals' in row order, the exact
+    'legal_upper_bound', and the ancestor 'upper_bound_records'.
+    Each record contains a, b, center, theta, and the method used.
+    Use the validated rows and exact intervals returned by check_rows().
+
+    A bound for shorter prefixes also holds for their legal extensions:
+    the latter allow fewer sequences and keep the same central position.
+    For example, the bound for ('322', '431', 4) can also be used for
+    ('3223131', '4313121', 4). Compute it once and reuse it.
+
+    Replace [L, U] by [max(L, theta), U]. Reject an empty result. The
+    finite-window alternative is a rigorous bound at every position,
+    including positions beyond its enumerated backward depth.
+    For ('322', '431', 4), theta=B is about 4.525091634, below the band's
+    lower endpoint 4.525777278..., so that interval remains unchanged.
+    """
+    groups = {}
+    for name in ('original', 'table'):
+        forbidden = tuple(tables[name]['meta']['language'].split(','))
+        legal_upper_bound = legal_sequence_bound(forbidden)
+        upper_bound_calculator = NoncentralBounds(forbidden)
+        rows = roots[name]['rows']
+        if len(intervals[name]) != len(rows):
+            raise ValueError('Expected one real interval per root row: ' + name)
+        candidates = sorted({(row['a'], row['b'], row['center']) for row in rows},
+                            key=lambda key: (len(key[0]) + len(key[1]), key))
+        computed, retained = {}, []
+        for row, (lower, upper) in zip(rows, intervals[name]):
+            ancestor = next(key for key in candidates
+                            if key[2] == row['center']
+                            and row['a'].startswith(key[0])
+                            and all(d in '123' for d in row['a'][len(key[0]):])
+                            and row['b'].startswith(key[1])
+                            and all(d in '123' for d in row['b'][len(key[1]):]))
+            if ancestor not in computed:
+                a, b, center = ancestor
+                core_upper = compatible_past_bound(a, b, center, forbidden)
+                if core_upper is None:
+                    result = upper_bound_calculator.finite_window_bound(a, b, center)
+                else:
+                    result = {'theta': max(legal_upper_bound, core_upper),
+                              'method': 'compatible_past', 'core_upper': core_upper}
+                computed[ancestor] = {'a': a, 'b': b, 'center': center, **result}
+            theta = computed[ancestor]['theta']
+            lower = max(lower, theta)
+            if lower >= upper:
+                raise ValueError(f'Noncentral bound leaves no interval for {name}: '
+                                 f'a={row["a"]!r}, b={row["b"]!r}')
+            retained.append((lower, upper))
+        groups[name] = {'intervals': retained, 'legal_upper_bound': legal_upper_bound,
+                        'upper_bound_records': list(computed.values())}
+    return groups
+
+
+def merge_intervals(intervals):
+    """Return the union as sorted, disjoint closed intervals, without rounding.
+
+    Merge overlaps and shared endpoints, but preserve gaps. For example,
+    [(4, 5), (1, 3), (2, 4), (6, 7)] becomes [(1, 5), (6, 7)].
+    Endpoints are compared exactly, so even a gap of 10**(-100) remains.
+    Input intervals must have lower < upper; an empty list returns [].
+    """
+    merged = []
+    for lower, upper in sorted(intervals):
+        if lower >= upper:
+            raise ValueError('Expected an interval with lower < upper')
+        if merged and lower <= merged[-1][1]:
+            merged[-1] = merged[-1][0], max(merged[-1][1], upper)
+        else:
+            merged.append((lower, upper))
+    return merged
+
+
+def check_lagrange_inclusion(intervals, legal_upper_bound):
+    """Return inward rational intervals and a positive gluing margin for L.
+
+    The preceding M realizations have legal tails outside a finite core.
+    Round inward to eight decimals, then require margin=min(lower-B)>0.
+    For each target x, copy growing centered blocks, separated by 2s.
+    No forbidden word contains 2, so joins outside the cores remain legal.
+    Bounded offsets from the nearest copied center have a subsequence at
+    fixed offset; its values converge to an original local value <= x.
+    At distances tending to infinity, every fixed window is eventually
+    legal, so limsup <= B < x. The copied centers converge to x themselves.
+
+    For [4.52578, 4.52754] and B=4*sqrt(462)/19, the margin is about
+    0.000688366. Return lagrange_intervals and gluing_margin.
+    """
+    if not intervals:
+        raise ValueError('No intervals for Lagrange inclusion')
+    denominator = 10**8
+    lagrange_intervals = []
+    for lower, upper in intervals:
+        left = QQ(((lower * denominator).ceil(), denominator))
+        right = QQ(((upper * denominator).floor(), denominator))
+        if not lower <= left < right <= upper:
+            raise ValueError('Inward rounding leaves no Lagrange interval')
+        lagrange_intervals.append((left, right))
+    margin = min(lower - legal_upper_bound for lower, _ in lagrange_intervals)
+    if margin <= 0:
+        raise ValueError('Lagrange intervals need a positive margin above the legal upper bound')
+    return {'lagrange_intervals': lagrange_intervals, 'gluing_margin': margin}
+
+
+def check_target_intervals(groups):
+    """Check full target coverage and strict separation below Freiman's constant.
+
+    Call after table replay, row checks, noncentral bounds, merging, and gluing.
+    Return claim records with exact decimal endpoints stored as strings.
+    The original target uses only the original family; the other two
+    may use both. Use the inward rational intervals verified to lie in L
+    and contained in the previously verified M intervals.
+
+    For example, after inward rounding and merging both families, a
+    component is exactly [4.52173315, 4.52762938]. Both target endpoints
+    are included, and the upper endpoint is strictly below c_F.
+    """
+    combined = merge_intervals(interval for group in groups.values()
+                               for interval in group['lagrange_intervals'])
+    # c_F = (2221564096 + 283748*sqrt(462))/491993569, about 4.527829566.
+    freiman_constant = (2221564096 + 283748 * AA(462).sqrt()) / 491993569
+    targets = [
+        ('original_paper', '4.52578', '4.52754', groups['original']['lagrange_intervals']),
+        ('extended_component', '4.52173315', '4.52762938', combined),
+        ('lower_interval', '4.51104888', '4.52', combined),
+    ]
+    claims = []
+    for name, a, b, available in targets:
+        # Parse decimal strings exactly: '4.52' becomes 113/25.
+        lower, upper = (QQ(Fraction(value)) for value in (a, b))
+        if not lower < upper:
+            raise ValueError(f'Invalid target interval: {name}')
+        if not upper < freiman_constant:
+            raise ValueError(f'Target interval is not strictly below Freiman constant: {name}')
+        # A merged component must contain both endpoints, hence every point between.
+        if not any(left <= lower and upper <= right for left, right in available):
+            raise ValueError(f'Target interval is not fully covered: {name}')
+        claims.append({'name': name, 'interval': [a, b], 'in_M': True, 'in_L': True,
+                       'below_freiman_constant': True})
+    return claims
+
+
+def check_rows(roots, tables):
+    """Check each initial record and return its exact real interval.
+
+    Return {'original': [(lower, upper), ...], 'table': [...]}, preserving
+    each group's row order for the later noncentral and union checks.
+
+    With S one-sided states, pair (left, right) has ID left*S + right.
+    The original row with a='322' and b='431' has S=22, left=8,
+    and right=17, so its stored state_pair_id must equal 8*22 + 17 = 193.
+    Both prefixes must also satisfy their states' denominator-ratio bounds.
+    """
+    intervals = {}
+    for name in ('original', 'table'):
+        intervals[name] = []
+        table = tables[name]
+        meta = table['meta']
+        state_count = len(meta['keys'])
+        for row in roots[name]['rows']:
+            # 1. Identify both states and check their combined ID.
+            # For the example above, (8, 17) becomes 193.
+            left = state_id(row['a'], meta)
+            right = state_id(row['b'], meta)
+            expected = left * state_count + right
+            if row['state_pair_id'] != expected:
+                raise ValueError(
+                    f'{name}.rows: state_pair_id mismatch for '
+                    f'a={row["a"]!r}, b={row["b"]!r}: '
+                    f'expected {expected}, got {row["state_pair_id"]}')
+
+            # 2. Check the concrete r values against the two state intervals.
+            check_prefix_r(row['a'], left, meta)
+            check_prefix_r(row['b'], right, meta)
+
+            # 3. Check the exact right/left derivative ratio against the bin.
+            # For a='322', b='431', S=0.68230998... belongs to bin -20.
+            check_ratio_bin(row, meta)
+
+            # 4. Check every selected type is adopted and read its interval.
+            # The '322'/'431' row selects types 3 through 27.
+            admitted = check_adopted_types(row, table)
+
+            # 5. Combine those intervals to cover the requested band.
+            # In this example their union is [1/16, 7/8], matching band.
+            check_band_coverage(row, admitted)
+
+            # 6. Convert the relative band to exact real endpoints.
+            # The example above gives about [4.525777278, 4.527546990].
+            intervals[name].append(row_interval(row, meta))
+    return intervals
+
+
+def serialize_exact(value):
+    """Convert a report to JSON types without approximating Sage numbers.
+
+    For example, sqrt(2) becomes 'sqrt(2)', and (1/3, 1/2) becomes
+    ['1/3', '1/2']. Counts and Boolean flags remain JSON numbers and flags.
+    """
+    if isinstance(value, dict):
+        return {key: serialize_exact(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [serialize_exact(item) for item in value]
+    if value is None or isinstance(value, (str, int)):
+        return value
+    return str(AA(value).radical_expression())
+
+
+def verify_intervals(data):
+    """Run interval checks and return a JSON-ready report after fixed-table replay.
+
+    This stage does not replay the tables itself; verify.py must do that.
+    Successful interval checks alone therefore remain conditional on closure.
+    """
+    roots, tables = read_inputs(data)
+    intervals = check_rows(roots, tables)
+    # Keep only values at least as large as every noncentral local value.
+    groups = check_noncentral_bounds(roots, tables, intervals)
+    # Merge each family's retained intervals; keep the original row order too.
+    # For example, [(1, 3), (2, 4), (4, 5)] becomes [(1, 5)].
+    for group in groups.values():
+        group['merged_intervals'] = merge_intervals(group['intervals'])
+        # Round inward and require every retained value to be strictly above B.
+        group.update(check_lagrange_inclusion(group['merged_intervals'],
+                                              group['legal_upper_bound']))
+    # Recheck all three targets after rounding, e.g. [4.52173315, 4.52762938].
+    claims = check_target_intervals(groups)
+    combined = merge_intervals(interval for group in groups.values()
+                               for interval in group['lagrange_intervals'])
+    group_reports = {}
+    for name, group in groups.items():
+        # Keep merged results and a row count instead of repeating every row interval.
+        group_reports[name] = {key: value for key, value in group.items() if key != 'intervals'}
+        group_reports[name]['language'] = tables[name]['meta']['language']
+        group_reports[name]['row_count'] = len(group['intervals'])
+    return serialize_exact({
+        'passed': True,
+        'scope': 'Interval checks conditional on fixed-table closure',
+        'requires_fixed_table_replay': True,
+        'proof_basis': 'Finite checks plus shrinking-cylinder, compatible-past, and block-gluing arguments',
+        'claims': claims,
+        'groups': group_reports,
+        'combined_intervals': combined,
+    })
+
+
+if __name__ == '__main__':
+    # Print the interval-stage report, and optionally save the same JSON:
+    #   sage -python -B Markov_interior/verify_intervals.py --output /tmp/intervals.json
+    # For example, original reports 36 rows, 5 merged intervals, and a positive gluing margin.
+    args = parse_args()
+    report = verify_intervals(args.data.resolve())
+    text = json.dumps(report, indent=2) + '\n'
+    if args.output:
+        args.output.write_text(text)
+    print(text, end='')

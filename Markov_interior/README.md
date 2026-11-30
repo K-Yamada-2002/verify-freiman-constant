@@ -15,8 +15,38 @@ The source comments describe each section and include complete small examples.
 V2 omits the V1 header's `root` and the two fixed eta intervals in each
 transition. Metadata uses `lower_tail_depth` and omits the old root and
 return-length settings. [verify.py](verify.py) orchestrates regeneration,
-table replay, and the interval proof. Its new `kernel.cpp` and `proof.py`
-dependencies are the next components to implement.
+table replay, and the interval proof. [verify_intervals.py](verify_intervals.py)
+checks the initial rows' states, denominator ratios, derivative bins,
+adopted types, and relative-band coverage, then computes exact real intervals
+and retains the part above a verified bound at all noncentral positions.
+Tail extrema are evaluated as exact periodic continued fractions in SageMath.
+Overlapping or touching retained intervals are merged exactly within each
+family. Exact inward rounding and a positive margin above the legal-sequence
+upper bound check the conditions of the block-gluing argument for Lagrange
+inclusion. Bounded offsets from copied centers recover original local values;
+at distances tending to infinity, legal windows give an upper limit at most
+the legal-sequence bound. The three target intervals are
+checked again after rounding, including strict separation below Freiman's
+constant. The new V2 `kernel.cpp` and the full verification run remain unfinished.
+
+To run the interval stage and save its report:
+
+```sh
+sage -python -B Markov_interior/verify_intervals.py --output /tmp/markov-intervals.json
+```
+
+The same JSON is printed to stdout. Exact rational and algebraic values are
+stored as strings, such as `1/3` or `4/19*sqrt(462)`. The report includes the
+three interval claims, merged intervals, noncentral upper-bound records, and
+gluing margins. It is conditional on fixed-table closure: this
+command does not replay the adoption tables. [verify.py](verify.py) performs
+that step before calling the interval stage, once the V2 kernel is available.
+
+The current V2 inputs are in [certificates/](certificates/README.md), which
+is the default data directory of the new verifier. The adoption arrays retain
+the original contents, and the numeric inputs and metadata have been regenerated
+with the new generator. The roots certificate uses `state_pair_id` for the
+combined left/right state ID.
 
 ## Original verifier
 

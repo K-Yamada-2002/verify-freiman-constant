@@ -2,7 +2,7 @@
 
 Run with SageMath's Python and a C++17 compiler. The data directory contains
 original.dat, original.meta.json, original.alive.bin, the corresponding table.*
-files, and roots.json for proof.py.
+files, and roots.json for verify_intervals.py.
 """
 import argparse
 import json
@@ -81,8 +81,8 @@ def verify(data, tables_only=False):
 
         intervals = None
         if not tables_only:
-            # proof.py checks root coverage, noncentral bounds, and interval gluing.
-            from proof import verify_intervals
+            # Check root coverage, noncentral bounds, and interval gluing.
+            from verify_intervals import verify_intervals
 
             intervals = verify_intervals(data)
             if not intervals['passed']:
