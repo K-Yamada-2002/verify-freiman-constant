@@ -45,28 +45,35 @@ python3 -B -S Freiman/verify.py
 
 ### The complete interior-interval proof
 
-[Markov_interior/old/](Markov_interior/old/README.md) preserves the complete
-original verifier, documentation, and proof certificates. Copy that directory
-elsewhere and run `sage -python -B verify.py`. It needs SageMath and a C++17 compiler.
-The new [prepare.py](Markov_interior/prepare.py) generates V2 numeric input and
-metadata. Connecting the verifier to V2 remains to be implemented.
+[Markov_interior/](Markov_interior/README.md) contains the V2 verifier and its
+proof certificates. From the repository root, run:
+
+```sh
+sage -python -B Markov_interior/verify.py --output /tmp/markov-v2-verified.json
+```
+
+It needs SageMath and a C++17 compiler. It regenerates the inputs, replays both
+fixed adoption arrays, and checks all three Markov/Lagrange interval claims.
 
 | Source | Responsibility |
 |---|---|
 | [prepare.py](Markov_interior/prepare.py) | V2 numeric input and metadata generation |
-| [old/verify.py](Markov_interior/old/verify.py) | Original end-to-end verification of the three interval claims |
-| [old/proof.py](Markov_interior/old/proof.py) | Actual root coverage, all-position bounds, periodic endpoints and finite gluing obligations |
-| [old/prepare.py](Markov_interior/old/prepare.py) | Original V1 numeric input generation and exact arithmetic |
-| [old/kernel.cpp](Markov_interior/old/kernel.cpp) | Deletion search and fixed-table replay |
-| [old/audit.py](Markov_interior/old/audit.py) | Independent input semantics, enabled by `--independent` |
-| [old/audit.cpp](Markov_interior/old/audit.cpp) | Optional separate exhaustive coverage implementation |
+| [verify.py](Markov_interior/verify.py) | End-to-end verification of the three interval claims |
+| [verify_intervals.py](Markov_interior/verify_intervals.py) | Root coverage, noncentral bounds, exact interval endpoints, and Lagrange gluing conditions |
+| [kernel.cpp](Markov_interior/kernel.cpp) | Fixed-family replay by uniform child coverage; V2 search is unfinished |
+| [interval.hpp](Markov_interior/interval.hpp) | Outward interval arithmetic with private integer representation |
 
 The infinite arguments are in [PROOF.md](Markov_interior/old/PROOF.md), and all
-required inputs are in [certificates/](Markov_interior/old/certificates/README.md).
-The default verifier checks both full tables and the original paper's 25 bands,
-then root coverage, uniform noncentral bounds and all three interval inclusions.
+required inputs are in [certificates/](Markov_interior/certificates/README.md).
+The default verifier checks both full tables, all 64 starting records,
+uniform noncentral bounds, and all three interval inclusions.
 `--tables-only` is the explicit narrower mode and emits no interval claim.
-The [format guide](Markov_interior/old/FORMAT.md) includes the V1 record layout.
+The unchanged [old/](Markov_interior/old/README.md) snapshot preserves the
+complete V1 implementation, including deletion search and optional independent
+audits. It can be copied elsewhere and run with `sage -python -B verify.py`.
+The [V2 format guide](Markov_interior/FORMAT.md) explains the current records
+with examples and a V1 comparison. The archived
+[V1 format guide](Markov_interior/old/FORMAT.md) documents the original layout.
 
 ### The complete Freiman-ray proof
 
