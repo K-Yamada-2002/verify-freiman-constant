@@ -4,6 +4,22 @@ We verify that the half-line starting at Freiman's constant lies in both the
 Markov and Lagrange spectra, then use the same covering method to construct
 intervals of positive length in both spectra below that constant.
 
+## Quick start
+
+Run from the repository root. The interior-interval verifier needs SageMath
+and a C++17 compiler; compilation and input regeneration are automatic.
+
+```sh
+# Complete interior-interval verification (V2).
+sage -python -B Markov_interior/verify.py --output /tmp/markov-v2-verified.json
+
+# Complete Freiman-ray verification.
+python3 -B -S Freiman/verify.py
+```
+
+See the [interior-interval instructions](Markov_interior/README.md) or
+[Freiman-ray instructions](Freiman/README.md) for options and individual stages.
+
 ## Intervals below Hall's ray
 
 We prove that two closed intervals strictly below Freiman's constant lie in
@@ -17,7 +33,7 @@ The second interval extends the original $[4.52578,4.52754]$ at both ends.
 The verifier checks all three inclusions with exact rational endpoints.
 The interiors of the two displayed intervals therefore give explicit open
 sets in both spectra below Hall's ray. [Proof](Markov_interior/old/PROOF.md)
-and [reproduction instructions](Markov_interior/old/README.md).
+and [reproduction instructions](Markov_interior/README.md).
 
 ## The Freiman half-line and Lean verification
 
@@ -31,49 +47,21 @@ execution of the checkers verifies the concrete certificates for each:
 - $[4.52578,4.52754]\subseteq M\cap(-\infty,c_F)$, the original interior interval. [Lean proof and replay](Lean/Berstein/README.md).
 - $[c_F,\infty)\subseteq M$, the complete Freiman half-line. [Lean proof and replay](Lean/Freiman/README.md).
 
-## Code: start here
-
-From the repository root:
-
-```sh
-# Complete interior-interval verification.
-sage -python -B Markov_interior/old/verify.py
-
-# Complete Freiman-ray verification, including the full finite table.
-python3 -B -S Freiman/verify.py
-```
+## Verification details
 
 ### The complete interior-interval proof
 
-[Markov_interior/](Markov_interior/README.md) contains the V2 verifier and its
-proof certificates. From the repository root, run:
-
-```sh
-sage -python -B Markov_interior/verify.py --output /tmp/markov-v2-verified.json
-```
-
-It needs SageMath and a C++17 compiler. It regenerates the inputs, replays both
-fixed adoption arrays, and checks all three Markov/Lagrange interval claims.
-
-| Source | Responsibility |
-|---|---|
-| [prepare.py](Markov_interior/prepare.py) | V2 numeric input and metadata generation |
-| [verify.py](Markov_interior/verify.py) | End-to-end verification of the three interval claims |
-| [verify_intervals.py](Markov_interior/verify_intervals.py) | Root coverage, noncentral bounds, exact interval endpoints, and Lagrange gluing conditions |
-| [kernel.cpp](Markov_interior/kernel.cpp) | Fixed-family replay by uniform child coverage; V2 search is unfinished |
-| [interval.hpp](Markov_interior/interval.hpp) | Outward interval arithmetic with private integer representation |
-
-The infinite arguments are in [PROOF.md](Markov_interior/old/PROOF.md), and all
-required inputs are in [certificates/](Markov_interior/certificates/README.md).
-The default verifier checks both full tables, all 64 starting records,
-uniform noncentral bounds, and all three interval inclusions.
+[Markov_interior/](Markov_interior/README.md) documents the V2 verifier,
+its source files, and individual stages. The default command checks input
+reproduction, both fixed tables, all 64 starting records, noncentral bounds,
+and all three interval inclusions.
 `--tables-only` is the explicit narrower mode and emits no interval claim.
-The unchanged [old/](Markov_interior/old/README.md) snapshot preserves the
-complete V1 implementation, including deletion search and optional independent
-audits. It can be copied elsewhere and run with `sage -python -B verify.py`.
-The [V2 format guide](Markov_interior/FORMAT.md) explains the current records
-with examples and a V1 comparison. The archived
-[V1 format guide](Markov_interior/old/FORMAT.md) documents the original layout.
+
+See [FORMAT.md](Markov_interior/FORMAT.md) for the input layout and examples,
+[certificates/](Markov_interior/certificates/README.md) for proof inputs, and
+[PROOF.md](Markov_interior/old/PROOF.md) for the infinite arguments.
+The unchanged [V1 archive](Markov_interior/old/README.md) also retains deletion
+search and independent audits; V2 deletion search is unfinished.
 
 ### The complete Freiman-ray proof
 
@@ -126,7 +114,7 @@ Closed covers realize every point of admitted initial bands by actual infinite
 continued fractions. The root and noncentral checks make the central value the
 supremum at all positions, proving Markov membership. Periodic-block gluing and
 the checked positive margins give Lagrange membership. All are part of the
-original `Markov_interior/old/verify.py` result.
+current `Markov_interior/verify.py` result.
 
 The [Lean interior-interval proof](Lean/Berstein/README.md) concerns the original
 3,464,816-row table and original interval. The extended table and endpoints have
