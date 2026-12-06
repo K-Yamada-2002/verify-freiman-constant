@@ -1,4 +1,4 @@
-// Verify fixed V2 adoption tables by uniform overlap of child intervals.
+// Search or verify V2 adoption tables by uniform overlap of child intervals.
 #include "interval.hpp"
 #include <algorithm>
 #include <chrono>
@@ -141,6 +141,18 @@ struct VerificationReport {
     size_t checked_cells = 0;
     bool has_failed_row = false;
     Row failed_row = {};
+    vector<size_t> round_counts;  // Search only: initial count, then each round's count.
+};
+
+struct SearchResult {
+    vector<char> alive;
+    VerificationReport report;
+};
+
+struct ScanResult {
+    size_t checked_rows = 0;
+    size_t checked_cells = 0;
+    vector<size_t> failed_rows;  // Byte offsets in the adoption array.
 };
 
 Arguments parse_args(int argc, char* argv[]) {
@@ -838,19 +850,13 @@ vector<bool> check_cell(const Row& row, const InputData& data,
     return covered;
 }
 
-VerificationReport verify_rows(InputData& data, const vector<char>& alive) {
+ScanResult scan_rows(const InputData& data, const vector<char>& alive,
+                     const ParentGrid& grid, bool stop_on_failure) {
+    // Check one unchanged family. Return failed byte offsets, e.g. [0,3].
+    // Verification stops at the first failure; search collects every failure.
     const Header& header = data.header;
-    if (alive.size() != header.row_count) {
-        throw runtime_error("Adoption-array size does not match the V2 header");
-    }
-    VerificationReport report;
-    report.adopted_rows = count(alive.begin(), alive.end(), char(1));
-    if (report.adopted_rows == 0) {
-        throw runtime_error("The adoption family is empty");
-    }
-    prepare_tail_differences(data);
+    ScanResult result;
     AdoptionIndex adoption_index(header, alive);
-    ParentGrid grid(data.bands);
     size_t state_pairs = size_t(header.state_count) * header.state_count;
     for (size_t pair = 0; pair < state_pairs; pair++) {
         for (size_t bin = 0; bin < header.bin_count; bin++) {
@@ -868,48 +874,141 @@ VerificationReport verify_rows(InputData& data, const vector<char>& alive) {
             vector<ActiveChild> active = active_children(row, data, alive, &adoption_index);
             vector<ChildInterval> children = merge_child_bands(active, data.bands);
             vector<bool> covered = check_cell(row, data, children, grid, requested);
-            report.checked_cells++;
+            result.checked_cells++;
             for (int type : requested) {
-                report.checked_rows++;
+                result.checked_rows++;
                 if (!covered[type]) {
-                    row.type_id = type;
-                    report.has_failed_row = true;
-                    report.failed_row = row;
-                    return report;  // Never delete or repair an adopted row in verification.
+                    result.failed_rows.push_back(start + type);
+                    if (stop_on_failure) {
+                        return result;
+                    }
                 }
             }
         }
         if ((pair + 1) % 16 == 0 || pair + 1 == state_pairs) {
             cerr << "State pairs " << pair + 1 << '/' << state_pairs
-                 << ": checked " << report.checked_rows << " adopted rows.\n";
+                 << ": checked " << result.checked_rows << " adopted rows.\n";
         }
+    }
+    return result;
+}
+
+VerificationReport verify_rows(InputData& data, const vector<char>& alive) {
+    if (alive.size() != data.header.row_count) {
+        throw runtime_error("Adoption-array size does not match the V2 header");
+    }
+    VerificationReport report;
+    report.adopted_rows = count(alive.begin(), alive.end(), char(1));
+    if (report.adopted_rows == 0) {
+        throw runtime_error("The adoption family is empty");
+    }
+    prepare_tail_differences(data);
+    ParentGrid grid(data.bands);
+    ScanResult scan = scan_rows(data, alive, grid, true);
+    report.checked_rows = scan.checked_rows;
+    report.checked_cells = scan.checked_cells;
+    if (!scan.failed_rows.empty()) {
+        // Example: offset 1918883 decodes to the failed row (8,17,-20,3).
+        report.has_failed_row = true;
+        report.failed_row = decode_row(scan.failed_rows.front(), data.header);
+        return report;  // Never delete or repair an adopted row in verification.
     }
     report.closed_family_found = true;
     return report;
 }
 
-void write_report(const Arguments& args, const VerificationReport& report) {
-    // Refuse to replace either input, including through symlinks or hard links.
-    if (filesystem::exists(args.output_path)) {
-        if (filesystem::equivalent(args.output_path, args.input_path)) {
-            throw runtime_error("Report path refers to an input file");
+SearchResult search_rows(InputData& data, int round_limit) {
+    const Header& header = data.header;
+    SearchResult result;
+    result.alive.assign(header.row_count, 1);
+    VerificationReport& report = result.report;
+    report.adopted_rows = header.row_count;
+    report.round_counts.push_back(report.adopted_rows);
+    prepare_tail_differences(data);
+    ParentGrid grid(data.bands);
+
+    // Start with all candidates; 0 means no round limit. Rows are only deleted.
+    for (size_t round = 0; round_limit == 0 || round < size_t(round_limit); round++) {
+        cerr << "Round " << round + 1 << ": checking the current family.\n";
+        ScanResult scan = scan_rows(data, result.alive, grid, false);
+        report.checked_rows += scan.checked_rows;
+        report.checked_cells += scan.checked_cells;
+
+        // Only after the scan, delete every row whose cover was not certified.
+        // Example: failed offsets [0,3] change [1,1,1,1] to [0,1,1,0].
+        // Example: if B is deleted now, a parent using B is reconsidered next round.
+        for (size_t index : scan.failed_rows) {
+            result.alive[index] = 0;
         }
-        if (args.verification_only && filesystem::equivalent(args.output_path, args.alive_path)) {
-            throw runtime_error("Report path refers to an input file");
+        size_t removed = scan.failed_rows.size();
+        report.adopted_rows -= removed;
+        report.round_counts.push_back(report.adopted_rows);
+        cerr << "Round " << round + 1 << ": removed " << removed
+             << ", remaining " << report.adopted_rows << ".\n";
+        if (report.adopted_rows == 0) {
+            return result;  // An empty family does not establish any interval.
+        }
+        if (removed == 0) {
+            // Every remaining row was checked using this same, unchanged family.
+            report.closed_family_found = true;
+            return result;
         }
     }
+    // Example: counts [9,4,1] after two rounds do not yet certify the last family.
+    return result;
+}
+
+void check_output_paths(const Arguments& args) {
+    vector<string> paths = {args.output_path};
+    if (!args.verification_only) {
+        paths.push_back(args.output_path + ".alive.bin");
+    }
+    // Refuse to replace inputs, including through symlinks or hard links.
+    for (const string& path : paths) {
+        if (filesystem::exists(path)) {
+            if (filesystem::equivalent(path, args.input_path)
+                || (args.verification_only && filesystem::equivalent(path, args.alive_path))) {
+                throw runtime_error("Output path refers to an input file: " + path);
+            }
+        }
+    }
+    if (paths.size() == 2 && filesystem::exists(paths[0]) && filesystem::exists(paths[1])
+        && filesystem::equivalent(paths[0], paths[1])) {
+        throw runtime_error("Report and adoption output refer to the same file");
+    }
+}
+
+void write_adoption_array(const Arguments& args, const vector<char>& alive) {
+    // Same layout as the input: one 0/1 byte per row, with type varying fastest.
+    // Example: [1,0,1] is three bytes and can be replayed in verification mode.
+    string path = args.output_path + ".alive.bin";
+    ofstream output(path, ios::binary);
+    if (!output) {
+        throw runtime_error("Cannot open adoption output: " + path);
+    }
+    output.write(alive.data(), alive.size());
+    output.close();
+    if (!output) {
+        throw runtime_error("Cannot write adoption output: " + path);
+    }
+}
+
+void write_report(const Arguments& args, const VerificationReport& report) {
     ofstream output(args.output_path);
     if (!output) {
         throw runtime_error("Cannot open report: " + args.output_path);
     }
     string mode = "search";
-    string status = "not_implemented";
+    string status = "round_limit";
     if (args.verification_only) {
         mode = "verify";
         status = "failed";
-        if (report.closed_family_found) {
-            status = "passed";
-        }
+    }
+    else if (report.adopted_rows == 0) {
+        status = "empty";
+    }
+    if (report.closed_family_found) {
+        status = "passed";
     }
     output << "{\n"
            << "  \"status\": \"" << status << "\",\n"
@@ -935,6 +1034,17 @@ void write_report(const Arguments& args, const VerificationReport& report) {
     else {
         output << "null";
     }
+    if (!args.verification_only) {
+        // Example: [9,4,1,1] records three rounds, with the last proving stability.
+        output << ",\n  \"round_counts\": [";
+        for (size_t i = 0; i < report.round_counts.size(); i++) {
+            if (i != 0) {
+                output << ',';
+            }
+            output << report.round_counts[i];
+        }
+        output << ']';
+    }
     output << "\n}\n";
     output.close();
     if (!output) {
@@ -949,6 +1059,7 @@ int main(int argc, char* argv[]) {
     }
     try {
         Arguments args = parse_args(argc, argv);
+        check_output_paths(args);
         ifstream numeric_input(args.input_path);
         if (!numeric_input) {
             throw runtime_error("Cannot open numeric input: " + args.input_path);
@@ -983,8 +1094,17 @@ int main(int argc, char* argv[]) {
 
         // Examples: input.dat report.json adopted.alive.bin selects verification;
         // input.dat report.json --round-limit 5 selects a search of at most 5 rounds.
-        write_report(args, VerificationReport{});
-        cerr << "Deletion search is not implemented; supply a fixed adoption array for verification.\n";
+        SearchResult result = search_rows(data, args.round_limit);
+        write_adoption_array(args, result.alive);
+        write_report(args, result.report);
+        if (result.report.closed_family_found) {
+            return 0;
+        }
+        if (result.report.adopted_rows == 0) {
+            cerr << "No rows remain in this finite candidate search.\n";
+            return 1;
+        }
+        cerr << "Round limit reached; closure has not been certified.\n";
         return 3;
     } catch (const exception& error) {
         cerr << error.what() << '\n';

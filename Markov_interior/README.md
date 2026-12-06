@@ -32,7 +32,7 @@ with a nonzero exit code.
 |---|---|
 | [verify.py](verify.py) | Run the complete verification |
 | [prepare.py](prepare.py) | Generate numeric input and metadata |
-| [kernel.cpp](kernel.cpp) | Verify every adopted row by uniform child coverage |
+| [kernel.cpp](kernel.cpp) | Verify fixed tables or search by deleting uncertified rows |
 | [interval.hpp](interval.hpp) | Outward interval arithmetic |
 | [verify_intervals.py](verify_intervals.py) | Check starting bands, noncentral bounds, and the final interval claims |
 
@@ -52,7 +52,32 @@ c++ -O3 -std=c++17 -pthread Markov_interior/kernel.cpp -o /tmp/markov-kernel
 
 This checks finite-table closure and assumes the numeric input was generated
 correctly. C++ exit codes: 0 for closure verified, 1 for coverage not certified,
-2 for invalid input or I/O error. Deletion search is unfinished and exits 3.
+2 for invalid input or I/O error.
+
+Search from all candidate rows by omitting the adoption array:
+
+```sh
+/tmp/markov-kernel Markov_interior/certificates/table.dat /tmp/table-search.json
+# Or stop after at most five complete rounds:
+/tmp/markov-kernel Markov_interior/certificates/table.dat /tmp/table-search.json --round-limit 5
+```
+
+Each round uses the current family unchanged and deletes uncertified rows
+together at the end. It writes `/tmp/table-search.json` and
+`/tmp/table-search.json.alive.bin`. The latter has the same layout as the
+fixed adoption arrays and can be replayed with the command above.
+
+| Search result | JSON `status` | Exit code |
+|---|---|---:|
+| Nonempty family, no deletions in the last round | `passed` | 0 |
+| All candidates deleted | `empty` | 1 |
+| Round limit reached before closure was certified | `round_limit` | 3 |
+
+Only `passed` sets `closed_family_found: true`. `round_counts` includes the
+initial count and the count after each round; `[9,4,1,1]` means stability was
+confirmed in round 3. Partial output is saved but is not a closure certificate.
+An empty result concerns only the supplied finite candidates and this coverage
+test; it does not prove that a mathematical interval cannot be filled.
 
 Run the interval stage separately:
 

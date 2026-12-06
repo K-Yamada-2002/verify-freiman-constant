@@ -383,7 +383,8 @@ so `state_pair_id=193`. At bin `-20`, type 3 has byte offset
 
 The array stores membership only, with no chosen successor list per row.
 Closure checking must reconstruct covers from `.dat` and adopted destinations.
-The V2 kernel performs fixed-family replay and does not write search arrays.
+In search mode, the V2 kernel writes an array in this same layout to
+`OUTPUT.json.alive.bin`, where `OUTPUT.json` is the requested report path.
 
 `kernel.cpp: active_children` returns one entry per eligible extension pair and
 child type. It computes the child ratio enclosure as
@@ -424,11 +425,43 @@ Shared parent knots provide additional certified intersections. If needed,
 every disconnected child pair is checked directly, without vertex truncation.
 All adopted types in the same state pair/bin are checked together.
 
+`scan_rows` is the shared one-round traversal: it reads an unchanged adoption
+array and returns checked counts and failed byte offsets. For example, failed
+offsets `[0,3]` tell search to change `[1,1,1,1]` to `[0,1,1,0]` after the scan.
+`verify_rows` calls it once with stop-on-failure enabled; `search_rows` collects
+all failures and repeats after deleting them.
+
 In fixed-family mode, the report's `closed_family_found` becomes true only
 after every adopted row passes. `checked_rows` must then equal `adopted_rows`.
 An uncovered row gives exit code 1 and its four fields in `failed_row`.
-Malformed input gives exit code 2; search remains `not_implemented` with exit
-code 3. No adopted byte is changed during verification.
+Malformed input or an I/O error gives exit code 2. No adopted byte is changed
+during verification.
+
+Omitting the adoption-array argument selects deletion search, starting with
+every candidate adopted. Each round builds its index from the current family,
+checks all remaining rows, and applies deletions together after the scan.
+For example, if a child is deleted in round 1, a parent using it is reconsidered
+with that child absent in round 2. The endpoint and coverage tests are the same
+as in verification mode. A failed test means coverage was not certified, not
+that coverage is mathematically impossible.
+
+Search reports add `round_counts`: the initial number of rows followed by
+the number after each complete round. For example, `[9,4,1,1]` records three
+rounds and a nonempty stable family. `adopted_rows` is the final count;
+`checked_rows` and `checked_cells` count all checks across all rounds.
+`failed_row` is reserved for fixed-family failures and is null in search mode.
+
+| Search `status` | `closed_family_found` | Exit code |
+|---|---|---:|
+| `passed`: nonempty, no deletions in the last round | true | 0 |
+| `empty`: all candidates deleted | false | 1 |
+| `round_limit`: stopped at `--round-limit N` before certifying closure | false | 3 |
+
+Without `--round-limit`, search runs until stability or an empty family.
+Every complete round either deletes a row or establishes stability, so the
+finite search terminates. All three outcomes save the final adoption array;
+an array from an interrupted search is not certified unless separately replayed.
+Search neither generates `roots.json` nor checks the final interval claims.
 
 ## 7. Starting intervals: `roots.json`
 
@@ -519,7 +552,7 @@ requires a matching adoption array. V1 and V2 `.dat` files are not interchangeab
 | Active child enumeration | `kernel.cpp: active_children` |
 | Joining relative child bands | `kernel.cpp: merge_child_bands` |
 | Uniform endpoint comparisons | `kernel.cpp: side_endpoint_difference`, `endpoint_difference`, `endpoint_geq` |
-| Uniform child coverage and fixed replay | `kernel.cpp: check_cell`, `verify_rows` |
+| Uniform child coverage, replay, and search | `kernel.cpp: check_cell`, `scan_rows`, `verify_rows`, `search_rows` |
 | Roots and adopted-type lookup | `verify_intervals.py: read_inputs`, `check_adopted_types` |
 
 The calls at the end of `prepare.py` show the complete write order.
