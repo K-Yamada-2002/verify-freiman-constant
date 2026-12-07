@@ -59,7 +59,7 @@ struct Transition {
 };
 
 struct StateData {
-    Interval width;  // Full width divided by the derivative at the lower end.
+    Interval width;  // Full width divided by the derivative at the reference.
     int parity;
     Interval r_bounds;
     int anchor_id;
@@ -527,7 +527,7 @@ vector<ChildInterval> merge_child_bands(const vector<ActiveChild>& children,
 }
 
 Interval normalization_ratio(const StateData& state, int endpoint_id) {
-    // R_x(r)=(1+r*xi)/(1+r*x), where xi is the parent's lower-endpoint tail.
+    // R_x(r)=(1+r*xi)/(1+r*x), where xi is the parent's derivative reference.
     if (endpoint_id == state.anchor_id) {
         return Interval::point(1);  // R_xi is exactly 1.
     }

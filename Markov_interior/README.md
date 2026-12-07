@@ -96,6 +96,12 @@ python3 -B -m unittest discover -s Markov_interior -p test_kernel.py -v
 
 These test the C++ checker using small exact toy geometries.
 
+Test explicit state ranges and derivative references with SageMath:
+
+```sh
+sage -python -B -m unittest discover -s Markov_interior -p test_prepare.py -v
+```
+
 ## V1 archive
 
 [old/README.md](old/README.md) documents the unchanged V1 verifier, including

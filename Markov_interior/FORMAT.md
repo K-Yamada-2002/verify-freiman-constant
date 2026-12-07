@@ -198,24 +198,48 @@ r = q_(n-1)/q_n = [0; reversed(w)].
 
 For example, `F_12(t)=(2+t)/(3+t)`.
 Let `xi` and `omega` be the tails whose images under `F_w` give the lower
-and upper endpoints of the parent interval. The first record encloses
+and upper endpoints of the parent interval, and `z_ref` the state's derivative
+reference (by default `xi`). The first record encloses
 the **normalized width**
 
 ```text
-(F_w(omega)-F_w(xi)) / |F_w'(xi)|
-    = (-1)^parity * (omega-xi) * (1+r*xi)/(1+r*omega)
+(F_w(omega)-F_w(xi)) / |F_w'(z_ref)|
+    = (-1)^parity * (omega-xi) * (1+r*z_ref)^2 / ((1+r*xi)*(1+r*omega))
 ```
 
 over the whole state's allowed `r` interval. It is not the width of one
 particular concrete prefix interval.
 
 The second record stores `parity=len(w)%2`, the `r` enclosure, the endpoint
-ID of `xi`, and the endpoint count. To obtain the state's exact `r` range,
+ID of `z_ref`, and the endpoint count. To obtain the default exact `r` range,
 retain the last `max(memory, matched_prefix_length)` digits of its representative
 and apply the reversed retained word's map to `z in [1/4,4/5]`.
 For retained suffix `12`, this gives
 `r=(1+z)/(3+2*z) in [5/14,9/23]`. Concrete starting words are checked
 against this range separately; a representative labels the state.
+
+The Python generation functions also accept explicit geometry. For example:
+
+```python
+state = state_geometry(key, '33', extensions, ('31313',),
+                       r_bounds=('3/10', '31/100'),
+                       anchor=periodic_tail_value('', '3'))
+```
+
+This uses a closed rational `r` interval and the derivative at `[0;overline(3)]`.
+Point intervals are allowed; both `r` and the reference must lie in `[0,1]`.
+The cylinder endpoints stay the same. `normalized_width_bounds` checks both
+ends and any interior extremum; checking only the ends is insufficient for
+a general reference. `derivative_scale_bounds` accepts `parent_anchor` and
+`child_anchor` to handle changes of reference along a transition.
+
+`write_state_data(..., state_options={key: {'r_bounds': (lo, hi), 'anchor': z}})`
+applies these choices by state key, including the destination's reference and
+`r` range in transition calculations. Every incoming `r` image must still fit
+its destination; otherwise generation fails. These are generation-function
+arguments; the CLI and saved automatic-table metadata still use the defaults.
+Named additional states, their destinations, and JSON input are separate from
+this numerical geometry interface.
 
 ### Endpoint records
 
@@ -230,7 +254,10 @@ before rounding. Each ID is the zero-based position in this state's endpoint
 list; it is local to this state. Conversely, equal rounded bounds alone do
 not establish that two exact endpoints are equal.
 
-The empty extension first contributes IDs 0 and 1; the anchor is ID 0.
+The empty extension first contributes IDs 0 and 1; the default anchor is ID 0.
+An explicit reference reuses an equal exact value's ID or is added after the
+interval endpoints. This additional record represents a reference point and
+does not add an endpoint to any cylinder interval.
 For odd parity the raw tail values appear in reverse numerical order,
 because `F_w` reverses order. Endpoint 0 still means the lower **image**.
 
@@ -247,7 +274,7 @@ child_id tail_flag constant_tag scale_lower scale_upper endpoint0 endpoint1
 | `child_id` | State ID after appending this extension |
 | `tail_flag` | 1 if the nonempty extension has length at most `lower_tail_depth` and matches the minimizing continuation through its next-to-last digit; otherwise 0 |
 | `constant_tag` | Positive ID for an exactly constant derivative scale; 0 if the scale depends on `r` |
-| `scale_lower`, `scale_upper` | Enclosure of `|F_(w+u)'(eta0)| / |F_w'(xi)|`, over the parent's whole `r` interval |
+| `scale_lower`, `scale_upper` | Enclosure of the child/parent derivative ratio at their respective references, over the parent's whole `r` interval |
 | `endpoint0`, `endpoint1` | IDs in the parent's endpoint list for the child's lower and upper images |
 
 For a minimizing continuation beginning `31312...`, extension `312` passes

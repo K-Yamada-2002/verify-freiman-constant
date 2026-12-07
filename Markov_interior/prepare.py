@@ -315,14 +315,36 @@ def state_r_bounds(state, word):
     return lower, upper
 
 
-def state_geometry(state, word, extension_words, forbidden_words):
+def normalized_width_bounds(xi, omega, parity, r_bounds, anchor):
+    """Enclose the full width divided by the derivative at anchor.
+
+    The width is (-1)^parity * (omega-xi) * (1+r*anchor)^2 /
+    ((1+r*xi)*(1+r*omega)). Its derivative has a linear numerator.
+    Check its possible interior extremum as well as both ends of r.
+    Example: xi=1/5, omega=4/5, anchor=9/20, r in [0,1] gives
+    [7/12,3/5]; the minimum occurs at r=10/13, inside the interval.
+    """
+    points = list(r_bounds)
+    slope = anchor * (xi + omega) - 2 * xi * omega
+    if slope != 0:
+        critical = (xi + omega - 2 * anchor) / slope
+        if r_bounds[0] < critical < r_bounds[1]:
+            points.append(critical)
+    widths = [(-1)**parity * (omega - xi) * (1 + r * anchor)**2
+              / ((1 + r * xi) * (1 + r * omega)) for r in points]
+    return min(widths), max(widths)
+
+
+def state_geometry(state, word, extension_words, forbidden_words, *, r_bounds=None, anchor=None):
     """Return width, r bounds, parity, anchor ID, and the exact endpoint-to-ID dict.
 
-    Obtain the r interval from state_r_bounds().
-    Let xi and omega be the tails giving the lower and upper endpoints.
-    Dividing the full width by |F_word'(xi)| gives
-    (-1)**parity * (omega-xi) * (1+r*xi) / (1+r*omega).
-    This is monotone in r, so evaluating the two ends gives its range.
+    Defaults use state_r_bounds() and the tail giving the lower endpoint.
+    Explicit r_bounds is a closed rational interval, including a single point;
+    anchor is an exact real in [0,1]. Both affect normalization, not endpoints.
+    Example: for word='33', pass r_bounds=('3/10','31/100') and
+    anchor=periodic_tail_value('', '3') to use [0;overline(3)] as reference.
+    Two calls with the same state key can therefore describe different boxes
+    or derivative references. Return the chosen values as r_bounds and anchor.
 
     Visit legal extensions in ID order, taking the lower endpoint first.
     Assign each distinct exact tail value its first-appearance ID, before
@@ -330,11 +352,16 @@ def state_geometry(state, word, extension_words, forbidden_words):
     With default settings, state (0, 0, '12') has 302 endpoints, anchor
     ID 0, and r bounds (5/14, 9/23). Extension '1' uses IDs (2, 1).
     """
+    from sage.all import AA, QQ
+
     _, parity, _ = state
-    r_lower, r_upper = state_r_bounds(state, word)
+    r_bounds = state_r_bounds(state, word) if r_bounds is None else tuple(map(QQ, r_bounds))
+    if len(r_bounds) != 2 or not 0 <= r_bounds[0] <= r_bounds[1] <= 1:
+        raise ValueError(f'Invalid r interval for {word!r}: {r_bounds}')
     xi, omega = tail_endpoints(word, '', forbidden_words)
-    widths = [(-1)**parity * (omega - xi) * (1 + r * xi) / (1 + r * omega)
-              for r in (r_lower, r_upper)]
+    anchor = xi if anchor is None else AA(anchor)
+    if not 0 <= anchor <= 1:
+        raise ValueError(f'Invalid derivative reference for {word!r}: {anchor}')
 
     endpoint_ids = {}
     for extension in extension_words:
@@ -342,20 +369,26 @@ def state_geometry(state, word, extension_words, forbidden_words):
             continue
         for endpoint in tail_endpoints(word, extension, forbidden_words):
             endpoint_ids.setdefault(endpoint, len(endpoint_ids))
+    # Keep endpoint IDs unchanged; add a separate reference only when needed.
+    # Example: a periodic reference may get ID 6 after six interval endpoints.
+    anchor_id = endpoint_ids.setdefault(anchor, len(endpoint_ids))
 
     return {
-        'width_bounds': (min(widths), max(widths)),
+        'width_bounds': normalized_width_bounds(xi, omega, parity, r_bounds, anchor),
         'parity': parity,
-        'r_bounds': (r_lower, r_upper),
-        'anchor_id': endpoint_ids[xi],
+        'r_bounds': r_bounds,
+        'anchor': anchor,
+        'anchor_id': anchor_id,
         'endpoints': endpoint_ids,
     }
 
 
-def derivative_scale_bounds(word, extension, r_bounds, forbidden_words):
+def derivative_scale_bounds(word, extension, r_bounds, forbidden_words, *,
+                            parent_anchor=None, child_anchor=None):
     """Bound |F_(word+extension)'(eta)| / |F_word'(xi)| over the whole r interval.
 
-    Xi and eta are the tails giving the parent and child lower endpoints.
+    Xi and eta are the parent and child derivative references. Omitted values
+    use their lower-endpoint tails; explicit values allow a change of reference.
     Use the usual continued-fraction matrix [[p_h, p_(h-1)], [q_h, q_(h-1)]].
     Thus a=p_h, b=p_(h-1), c=q_h, d=q_(h-1), and F_extension(t)=(a+b*t)/(c+d*t).
     For extension '12', (a, b, c, d)=(2, 1, 3, 1).
@@ -366,22 +399,29 @@ def derivative_scale_bounds(word, extension, r_bounds, forbidden_words):
     For default state 0 and extension '1', the scale ranges from about
     0.255688 to 0.259591. Following the minimizing tail exactly preserves
     the lower endpoint and gives a constant scale, such as xi**2 for '3'.
+    With parent_anchor=child_anchor=[0;overline(3)], extension '33' instead
+    has constant scale anchor**4 over every r interval.
     """
     # Start with (p_0, p_(-1), q_0, q_(-1)) for the empty extension.
     a, b, c, d = 0, 1, 1, 0
     for digit in map(int, extension):
         a, b, c, d = digit * a + b, a, digit * c + d, c
-    xi = tail_endpoints(word, '', forbidden_words)[0]
-    eta = tail_endpoints(word + extension, '', forbidden_words)[0]
+    xi = tail_endpoints(word, '', forbidden_words)[0] if parent_anchor is None else parent_anchor
+    eta = tail_endpoints(word + extension, '', forbidden_words)[0] if child_anchor is None else child_anchor
     scales = [((1 + r * xi) / ((d + r * b) * eta + c + r * a))**2
               for r in r_bounds]
     return min(scales), max(scales)
 
 
-def write_state_data(output, representatives, extension_words, forbidden_words, lower_tail_depth):
+def write_state_data(output, representatives, extension_words, forbidden_words, lower_tail_depth,
+                     *, state_options=None):
     """Compute and write each state's geometry, in sorted state-key order.
 
     Take one representative word, compute its geometry, then write its block.
+    state_options supplies optional r_bounds and anchor by state key. For example,
+    {key: {'anchor': periodic_tail_value('', '3')}} changes that state's reference.
+    Narrowing r_bounds is allowed only if every incoming transition still fits;
+    a failed containment raises an error rather than writing an invalid edge.
     The first line stores the width's lower and upper numerators.
     The second line stores parity, lower and upper r numerators, anchor
     ID, and endpoint count. Bounds are rounded outward over 2**48.
@@ -423,9 +463,15 @@ def write_state_data(output, representatives, extension_words, forbidden_words, 
     The next state's width line follows immediately after this block.
     """
     state_ids = {key: i for i, key in enumerate(sorted(representatives))}
+    state_options = {} if state_options is None else state_options
+    if state_options.keys() - representatives.keys():
+        raise ValueError('State options contain an unknown state key')
+    states = {key: state_geometry(key, word, extension_words, forbidden_words,
+                                  **state_options.get(key, {}))
+              for key, word in representatives.items()}
     constant_scale_ids = {}
     for state_key, word in sorted(representatives.items()):
-        state = state_geometry(state_key, word, extension_words, forbidden_words)
+        state = states[state_key]
         lower, upper = state['width_bounds']
         width_lower = (DENOMINATOR * lower).floor()
         width_upper = (DENOMINATOR * upper).ceil()
@@ -478,13 +524,14 @@ def write_state_data(output, representatives, extension_words, forbidden_words, 
             memory = len(state_key[2])
             child_key = prefix_state_key(extended_word, memory, forbidden_words)
             child_id = state_ids[child_key]
+            child = states[child_key]
 
             # Appending digit d maps r to 1/(d+r). Check the whole parent's
             # interval maps inside the child's interval before using this edge.
             image_lower, image_upper = state['r_bounds']
             for digit in map(int, extension):
                 image_lower, image_upper = 1 / (digit + image_upper), 1 / (digit + image_lower)
-            child_lower, child_upper = state_r_bounds(child_key, representatives[child_key])
+            child_lower, child_upper = child['r_bounds']
             if not child_lower <= image_lower <= image_upper <= child_upper:
                 raise ValueError(f'Child r interval is not preserved by {word!r} + {extension!r}')
 
@@ -493,7 +540,8 @@ def write_state_data(output, representatives, extension_words, forbidden_words, 
             # The empty extension has scale 1, receives tag 1, and reuses it.
             # Default state 0 with extension '3' has scale xi**2 and gets tag 2.
             scale_lower, scale_upper = derivative_scale_bounds(
-                word, extension, state['r_bounds'], forbidden_words)
+                word, extension, state['r_bounds'], forbidden_words,
+                parent_anchor=state['anchor'], child_anchor=child['anchor'])
             constant_tag = 0
             if scale_lower == scale_upper:
                 constant_tag = constant_scale_ids.setdefault(scale_lower, len(constant_scale_ids) + 1)
