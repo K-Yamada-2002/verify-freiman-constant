@@ -237,9 +237,49 @@ a general reference. `derivative_scale_bounds` accepts `parent_anchor` and
 applies these choices by state key, including the destination's reference and
 `r` range in transition calculations. Every incoming `r` image must still fit
 its destination; otherwise generation fails. These are generation-function
-arguments; the CLI and saved automatic-table metadata still use the defaults.
-Named additional states, their destinations, and JSON input are separate from
-this numerical geometry interface.
+arguments for overriding ordinary states in memory. To save and regenerate
+explicit state definitions, use the named JSON states below.
+
+### Named additional states
+
+`prepare.py --states FILE` reads the file's `states` object. See the complete
+[example](examples/states.json), which registers two states for the same word:
+
+```json
+{
+  "states": {
+    "periodic": {"word": "33", "r": ["13/43", "19/62"],
+                 "anchor": {"preperiod": "", "period": "3"}},
+    "lower": {"word": "33", "r": ["13/43", "19/62"], "anchor": null}
+  }
+}
+```
+
+Ordinary IDs stay in their previous order. Named states follow in JSON order:
+with the 22 ordinary `31313` states, `periodic` gets ID 22 and `lower` gets ID 23.
+Their suffix keys agree, but their derivative references differ. Identical
+definitions with different names also get separate IDs.
+
+Each state must specify a legal `word` in digits 1–4 with a suffix key present
+in the ordinary table, two exact rational `r` endpoints, and an `anchor`.
+The `r` endpoints are strings or integers; floating-point numbers are rejected.
+Point intervals are allowed. `anchor` is null for the lower tail, a rational
+string such as `"1/2"`, or a periodic continued fraction as above. Its
+`preperiod` may be empty; `period` is nonempty; both use digits 1–4.
+The `r` interval and the reference must lie in `[0,1]`. Duplicate JSON keys,
+unknown state fields, illegal words, and invalid numerical ranges are errors.
+
+`read_states` returns an ID-ordered list of `State` records, with `id`, `name`,
+`key`, `word`, exact `r_bounds`, exact `anchor`, and its JSON `anchor_record`.
+Ordinary states have `name=None`. Pass this list as `states=` to
+`write_state_data` and `write_metadata`; the header uses the list's full length.
+
+Currently, an empty extension stays in the same state, including its reference;
+nonempty extensions enter ordinary states. Every `r` image is checked against
+its destination. Named destinations and successor rows are not implemented yet:
+the reader uses only the JSON's `states` section, including when given a research
+fixture that also contains `rows`. Loading that fixture does not import its
+successor menus or establish its closure or the Freiman ray.
 
 ### Endpoint records
 
@@ -353,13 +393,20 @@ empty word. Exact rational values are strings, not JSON decimal numbers.
 | `bands` | Exact relative endpoint pairs, in type-ID order |
 | `radicand` | Quadratic-field radicand: 5 for `313`, 462 for `31313`, 41667 for `31313,13131` |
 | `prehistory_interval` | `['1/4','4/5']`, the `z` range used to bound `r` |
+| `named_state_ids` | Optional map from each added state's name to its independent ID |
+| `additional_states` | Optional exact JSON state definitions, sufficient to recreate `--states` input |
 
 `matched_prefix_length` is the length of the longest suffix matching a
 **proper prefix** of a forbidden word. Thus `3131` in the default language
 has key `[4,0,[3,1]]`: retaining two digits in the key does not limit the
-forbidden-word check to two digits. States are sorted by their keys.
+forbidden-word check to two digits. Ordinary states are sorted by their keys.
 Extension IDs instead follow registration order; consult `extensions` rather
 than assuming all words are ordered lexicographically.
+With named states, `keys` and `prototypes` cover every ID, including repeated
+suffix keys. A suffix key alone selects the ordinary state; use
+`named_state_ids` to distinguish the added definitions. Exact extra `r` bounds
+and reference definitions are in `additional_states`. The verification driver
+recreates the state JSON from this metadata instead of requiring its original path.
 
 For the small example, these selected entries are:
 

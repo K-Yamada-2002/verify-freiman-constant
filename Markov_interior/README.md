@@ -42,6 +42,19 @@ commands. The source comments explain the mathematical calculations.
 
 ## Individual stages
 
+Append named states during input generation, keeping distinct derivative references
+for the same suffix (the JSON's successor rows are not read yet):
+
+```sh
+sage -python -B Markov_interior/prepare.py --forbidden 31313 \
+  --states Markov_interior/examples/states.json --output /tmp/named-table
+```
+
+The exact definitions and name-to-ID mapping are saved in `.meta.json`.
+See [FORMAT.md](FORMAT.md#named-additional-states) for the input fields and
+current transition rules. This command creates numeric input and metadata;
+it does not create an adoption array or prove closure.
+
 Replay one fixed adoption table directly:
 
 ```sh

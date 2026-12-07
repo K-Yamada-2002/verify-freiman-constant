@@ -1,6 +1,7 @@
 """Write exact geometry input and JSON labels. Run with SageMath's Python."""
 import argparse
 from contextlib import ExitStack
+from dataclasses import dataclass
 from fractions import Fraction
 from functools import cache
 from io import StringIO
@@ -15,6 +16,17 @@ UNRESTRICTED = 0
 REQUIRE_BRANCH = 1
 
 
+@dataclass(frozen=True)
+class State:
+    id: int
+    name: str | None
+    key: tuple
+    word: str
+    r_bounds: tuple
+    anchor: object
+    anchor_record: object = None  # Exact JSON reference for a named state.
+
+
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path,
@@ -24,6 +36,8 @@ def parse_args():
                         default='31313,13131', help='Forbidden words in continued-fraction tails')
     parser.add_argument('--memory', type=int, default=2,
                         help='Trailing digits retained in each state')
+    parser.add_argument('--states', type=Path,
+                        help='JSON states section to append after the ordinary states')
     parser.add_argument('--length', type=int, default=3,
                         help='Maximum total extension length in ordinary pairs')
     parser.add_argument('--lower-tail-depth', type=int, default=10,
@@ -383,6 +397,86 @@ def state_geometry(state, word, extension_words, forbidden_words, *, r_bounds=No
     }
 
 
+def read_anchor(record):
+    """Read a rational or periodic reference; null selects the lower tail.
+
+    Examples: '1/2' is rational, and {'preperiod': '', 'period': '3'}
+    denotes [0;overline(3)]. The leading 0 is supplied by the evaluator.
+    """
+    from sage.all import QQ
+
+    if record is None:
+        return None
+    if isinstance(record, str):
+        return QQ(record)
+    if isinstance(record, dict) and set(record) == {'preperiod', 'period'}:
+        preperiod, period = record['preperiod'], record['period']
+        if (isinstance(preperiod, str) and isinstance(period, str) and period
+                and all(d in '1234' for d in preperiod + period)):
+            return periodic_tail_value(preperiod, period)
+    raise ValueError(f'Invalid derivative reference: {record!r}')
+
+
+def read_states(path, representatives, forbidden_words, *, state_options=None):
+    """Return ordinary states followed by the JSON's named states, in ID order.
+
+    Read only the top-level 'states' section; successor rows are not used yet.
+    Each name maps to {'word': '33', 'r': ['13/43','19/62'], 'anchor': ...}.
+    With 22 ordinary states, two names for word '33' get IDs 22 and 23,
+    even if their suffix keys agree. null means the lower-tail reference.
+    All r endpoints must be exact strings or integers; point boxes are allowed.
+    Each State holds exact r_bounds and anchor; anchor_record keeps the JSON input.
+    """
+    state_options = {} if state_options is None else state_options
+    if state_options.keys() - representatives.keys():
+        raise ValueError('State options contain an unknown state key')
+    states = []
+
+    def append(key, word, name=None, anchor_record=None, **options):
+        geometry = state_geometry(key, word, [''], forbidden_words, **options)
+        states.append(State(len(states), name, key, word,
+                            geometry['r_bounds'], geometry['anchor'], anchor_record))
+
+    for key, word in sorted(representatives.items()):
+        append(key, word, **state_options.get(key, {}))
+    if path is None:
+        return states
+
+    def unique_object(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError(f'Duplicate JSON key: {key!r}')
+            result[key] = value
+        return result
+
+    with Path(path).open() as source:
+        data = json.load(source, object_pairs_hook=unique_object)
+    if not isinstance(data, dict) or not isinstance(data.get('states'), dict):
+        raise ValueError('Expected a JSON object containing a states object')
+    memory = len(next(iter(representatives))[2])
+    for name, record in data['states'].items():
+        if (not name.strip() or not isinstance(record, dict)
+                or set(record) != {'word', 'r', 'anchor'}):
+            raise ValueError(f'State {name!r} must specify word, r, and anchor')
+        word, bounds = record['word'], record['r']
+        if (not isinstance(word, str) or not word or any(d not in '1234' for d in word)
+                or any(bad in word for bad in forbidden_words)):
+            raise ValueError(f'Invalid word for state {name!r}: {word!r}')
+        key = prefix_state_key(word, memory, forbidden_words)
+        if key not in representatives:
+            raise ValueError(f'State {name!r} has no corresponding ordinary suffix state')
+        if (not isinstance(bounds, list) or len(bounds) != 2
+                or any(type(x) not in (str, int) for x in bounds)):
+            raise ValueError(f'State {name!r} needs two exact rational r endpoints')
+        try:
+            append(key, word, name, record['anchor'], r_bounds=bounds,
+                   anchor=read_anchor(record['anchor']))
+        except (ValueError, TypeError, ZeroDivisionError) as error:
+            raise ValueError(f'Invalid parameters for state {name!r}: {error}') from error
+    return states
+
+
 def derivative_scale_bounds(word, extension, r_bounds, forbidden_words, *,
                             parent_anchor=None, child_anchor=None):
     """Bound |F_(word+extension)'(eta)| / |F_word'(xi)| over the whole r interval.
@@ -414,10 +508,12 @@ def derivative_scale_bounds(word, extension, r_bounds, forbidden_words, *,
 
 
 def write_state_data(output, representatives, extension_words, forbidden_words, lower_tail_depth,
-                     *, state_options=None):
+                     *, state_options=None, states=None):
     """Compute and write each state's geometry, in sorted state-key order.
 
     Take one representative word, compute its geometry, then write its block.
+    states is the ID-ordered list from read_states(); omitted means ordinary states.
+    Named states retain separate IDs even when they share an ordinary suffix key.
     state_options supplies optional r_bounds and anchor by state key. For example,
     {key: {'anchor': periodic_tail_value('', '3')}} changes that state's reference.
     Narrowing r_bounds is allowed only if every incoming transition still fits;
@@ -462,16 +558,17 @@ def write_state_data(output, representatives, extension_words, forbidden_words, 
     '2', and '3'. All tail flags are 0 because the configured depth is 0.
     The next state's width line follows immediately after this block.
     """
-    state_ids = {key: i for i, key in enumerate(sorted(representatives))}
-    state_options = {} if state_options is None else state_options
-    if state_options.keys() - representatives.keys():
-        raise ValueError('State options contain an unknown state key')
-    states = {key: state_geometry(key, word, extension_words, forbidden_words,
-                                  **state_options.get(key, {}))
-              for key, word in representatives.items()}
+    if states is None:
+        states = read_states(None, representatives, forbidden_words, state_options=state_options)
+    elif state_options:
+        raise ValueError('Pass resolved states or state_options, not both')
+    ordinary_ids = {state.key: state.id for state in states if state.name is None}
+    geometries = [state_geometry(state.key, state.word, extension_words, forbidden_words,
+                                 r_bounds=state.r_bounds, anchor=state.anchor) for state in states]
     constant_scale_ids = {}
-    for state_key, word in sorted(representatives.items()):
-        state = states[state_key]
+    for definition in states:
+        state_key, word = definition.key, definition.word
+        state = geometries[definition.id]
         lower, upper = state['width_bounds']
         width_lower = (DENOMINATOR * lower).floor()
         width_upper = (DENOMINATOR * upper).ceil()
@@ -523,8 +620,11 @@ def write_state_data(output, representatives, extension_words, forbidden_words, 
             # Appending '1' to state (0, 0, '12') gives (1, 1, '21'), ID 11.
             memory = len(state_key[2])
             child_key = prefix_state_key(extended_word, memory, forbidden_words)
-            child_id = state_ids[child_key]
-            child = states[child_key]
+            # Empty extension keeps this exact state, including its reference.
+            # Other extensions currently enter the ordinary suffix state.
+            # Example: named state 22 keeps ID 22 for '', not the ordinary '33' ID.
+            child_id = definition.id if not extension else ordinary_ids[child_key]
+            child = geometries[child_id]
 
             # Appending digit d maps r to 1/(d+r). Check the whole parent's
             # interval maps inside the child's interval before using this edge.
@@ -564,7 +664,8 @@ def write_state_data(output, representatives, extension_words, forbidden_words, 
             output.write(' '.join(map(str, record)) + '\n')
 
 
-def write_metadata(output, args, representatives, extension_words, extension_pairs, forbidden_words):
+def write_metadata(output, args, representatives, extension_words, extension_pairs, forbidden_words,
+                   *, states=None):
     """Write JSON settings and labels in the same ID order as the V2 numeric input.
 
     Store words as digit arrays, including [] for the empty extension.
@@ -576,7 +677,9 @@ def write_metadata(output, args, representatives, extension_words, extension_pai
     Radicand identifies the quadratic field containing the extremal tails.
     Prehistory interval is the z range used to compute each state's r bounds.
     """
-    state_keys = sorted(representatives)
+    state_keys = sorted(representatives) if states is None else [state.key for state in states]
+    prototypes = ([representatives[key] for key in state_keys] if states is None
+                  else [state.word for state in states])
     bands = [(Fraction(0), Fraction(1))]
     bands += [(Fraction(i, args.grid), Fraction(i + 2, args.grid))
               for i in range(args.grid - 1)]
@@ -596,7 +699,7 @@ def write_metadata(output, args, representatives, extension_words, extension_pai
         # Labels indexed by state ID, extension ID, pair ID, and interval type.
         'keys': [[matched, parity, list(map(int, suffix))]
                  for matched, parity, suffix in state_keys],
-        'prototypes': [list(map(int, representatives[key])) for key in state_keys],
+        'prototypes': [list(map(int, word)) for word in prototypes],
         'extensions': [list(map(int, word)) for word in extension_words],
         'pairs': extension_pairs,
         'bands': [[str(lower), str(upper)] for lower, upper in bands],
@@ -604,6 +707,13 @@ def write_metadata(output, args, representatives, extension_words, extension_pai
         'radicand': {'313': 5, '31313': 462, '31313,13131': 41667}[args.forbidden],
         'prehistory_interval': ['1/4', '4/5'],
     }
+    named_states = [state for state in (states or []) if state.name is not None]
+    if named_states:
+        metadata['named_state_ids'] = {state.name: state.id for state in named_states}
+        # Keep exact input data, so regeneration needs no original JSON path.
+        metadata['additional_states'] = {
+            state.name: {'word': state.word, 'r': list(map(str, state.r_bounds)),
+                         'anchor': state.anchor_record} for state in named_states}
     json.dump(metadata, output, indent=2)
     output.write('\n')
 
@@ -615,6 +725,7 @@ if __name__ == '__main__':
     args = parse_args()
     forbidden_words = tuple(args.forbidden.split(','))
     representatives = representative_prefixes(args.memory, forbidden_words)
+    states = read_states(args.states, representatives, forbidden_words)
     extension_words, extension_pairs = candidate_extensions(args, representatives, forbidden_words)
     path = args.output.expanduser().with_suffix('.dat')
     meta_path = path.with_suffix('.meta.json')
@@ -622,7 +733,7 @@ if __name__ == '__main__':
     with StringIO() as output, StringIO() as meta_output:
         # One line with the format tag, counts, and ratio-bin limits.
         #   FREIMAN_DYADIC_GRAPH_V2 26 4 -1 0 4 6
-        write_header(output, args, state_count=len(representatives),
+        write_header(output, args, state_count=len(states),
                      extension_count=len(extension_words), pair_count=len(extension_pairs))
 
         # Write grid lines of scaled endpoints, starting with [0, 1].
@@ -654,12 +765,14 @@ if __name__ == '__main__':
         #   124905066861958 126493390753360
         #   0 100526777396662 110142382191127 0 6
         # followed by six endpoint rows and four transition rows.
-        write_state_data(output, representatives, extension_words, forbidden_words, args.lower_tail_depth)
+        write_state_data(output, representatives, extension_words, forbidden_words,
+                         args.lower_tail_depth, states=states)
 
         # Write matching settings and ID labels to the JSON buffer.
         # In the example, extensions is [[], [1], [2], [3]], and
         # lower_tail_depth is 0. A decimal base such as '1.5' becomes '3/2'.
-        write_metadata(meta_output, args, representatives, extension_words, extension_pairs, forbidden_words)
+        write_metadata(meta_output, args, representatives, extension_words, extension_pairs,
+                       forbidden_words, states=states)
 
         # Create both files after all calculations. If either save fails,
         # remove files created in this attempt. Exclusive mode protects existing files.

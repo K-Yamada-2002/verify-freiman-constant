@@ -47,6 +47,11 @@ def verify_table(data, name, binary, work):
         command.extend(['--' + key.replace('_', '-'), str(meta[key])])
     if meta['macro']:
         command.append('--macro')
+    if 'additional_states' in meta:
+        # Recreate named-state input from metadata, e.g. two references for '33'.
+        state_path = work / (name + '-states.json')
+        state_path.write_text(json.dumps({'states': meta['additional_states']}))
+        command.extend(['--states', state_path])
     run(command)
     if generated.with_suffix('.dat').read_bytes() != input_path.read_bytes():
         raise ValueError('Regenerated input differs: ' + name)
