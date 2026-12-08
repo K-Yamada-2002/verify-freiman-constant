@@ -37,7 +37,7 @@ def parse_args():
     parser.add_argument('--memory', type=int, default=2,
                         help='Trailing digits retained in each state')
     parser.add_argument('--states', type=Path,
-                        help='JSON states section to append after the ordinary states')
+                        help='JSON states and optional rows defining extra ratio cuts and bands')
     parser.add_argument('--length', type=int, default=3,
                         help='Maximum total extension length in ordinary pairs')
     parser.add_argument('--lower-tail-depth', type=int, default=10,
@@ -272,7 +272,30 @@ def expand_transition_candidates(states, words, pairs, forbidden_words):
     return expanded_words, list(pairs) + sorted(extra_pairs), targets
 
 
-def write_header(output, args, *, state_count, extension_count, pair_count):
+def build_grids(args, rows):
+    """Return exact (ratio_cuts, bands), extending the ordinary grids.
+
+    Keep the original bands in ID order and append each new band once.
+    Sort and deduplicate ratio cuts. Each row's ratio must fit the original
+    outer cuts. Example: base=3/2, low=-1, high=0 starts with [2/3,1,3/2];
+    a row ratio [3/4,5/4] gives [2/3,3/4,1,5/4,3/2]. Its band
+    [21/128,23/128] is appended unless that exact band already exists.
+    """
+    cuts = [args.base**k for k in range(args.low, args.high + 2)]
+    bands = [(Fraction(0), Fraction(1))]
+    bands += [(Fraction(i, args.grid), Fraction(i + 2, args.grid))
+              for i in range(args.grid - 1)]
+    lower, upper = cuts[0], cuts[-1]
+    for row in rows:
+        if not lower <= row['ratio'][0] < row['ratio'][1] <= upper:
+            raise ValueError(f'Row ratio is outside the base grid: {row["ratio"]}')
+        cuts.extend(row['ratio'])
+        if row['band'] not in bands:
+            bands.append(row['band'])
+    return sorted(set(cuts)), bands
+
+
+def write_header(output, args, *, state_count, extension_count, pair_count, bin_count, type_count):
     """Write one ASCII header line to the open .dat file.
 
     The fields appear in this order, followed by a newline.
@@ -282,9 +305,9 @@ def write_header(output, args, *, state_count, extension_count, pair_count):
     S counts the prefix states available on either side.
     E counts the transition candidates, including the empty word at ID 0.
     The same word may have several IDs selecting different destinations.
-    L and H are the first and last ratio-bin exponents, from --low and
-    --high. Both are inclusive. Bin k runs from base**k to base**(k+1).
-    T counts the relative interval types and comes directly from --grid.
+    L is --low; H=L+bin_count-1. These are inclusive bin labels.
+    Without added cuts they are the usual exponents, and bin k runs from
+    base**k to base**(k+1). T counts all bands, including added ones.
     P counts the pairs of left and right candidate IDs.
     """
     header = (
@@ -292,32 +315,26 @@ def write_header(output, args, *, state_count, extension_count, pair_count):
         state_count,
         extension_count,
         args.low,
-        args.high,
-        args.grid,
+        args.low + bin_count - 1,
+        type_count,
         pair_count,
     )
     output.write(' '.join(map(str, header)) + '\n')
 
 
-def write_relative_intervals(output, grid):
-    """Write grid relative intervals immediately after the header.
-
-    Type 0 is [0, 1]. Then write [i/grid, (i+2)/grid] for i from 0 through
-    grid-2, in increasing order. Adjacent intervals in this second group
-    overlap by 1/grid. For grid=4 the types are [0, 1], [0, 1/2],
-    [1/4, 3/4], and [1/2, 1].
+def write_relative_intervals(output, bands):
+    """Write the exact bands immediately after the header, in type-ID order.
 
     In a parent interval [a, b], a relative interval [p, q] selects
     [a + p*(b-a), a + q*(b-a)]. Each line stores the two numerators over
-    DENOMINATOR, separated by one space. Grid divides DENOMINATOR, so the
-    numerators are exact integers.
+    DENOMINATOR. Endpoints must be exactly representable; do not round a band.
+    Example: [21/128,23/128] writes '46179488366592 50577534877696'.
     """
-    step = DENOMINATOR // grid
-    output.write(f'0 {DENOMINATOR}\n')
-    for offset in range(grid - 1):
-        lower = offset * step
-        upper = (offset + 2) * step
-        output.write(f'{lower} {upper}\n')
+    for lower, upper in bands:
+        scaled = (DENOMINATOR * lower, DENOMINATOR * upper)
+        if any(value.denominator != 1 for value in scaled):
+            raise ValueError(f'Band endpoints must be multiples of 1/2^48: {(lower, upper)}')
+        output.write(f'{int(scaled[0])} {int(scaled[1])}\n')
 
 
 def write_extension_pairs(output, pairs):
@@ -333,19 +350,19 @@ def write_extension_pairs(output, pairs):
         output.write(f'{left} {right} {flag}\n')
 
 
-def write_ratio_cuts(output, base, low, high):
+def write_ratio_cuts(output, cuts):
     """Write the boundaries of the derivative-ratio bins after the pairs.
 
-    Bin k is [base**k, base**(k+1)] for k from low through high. Write
-    high-low+2 lines, one per boundary from base**low to base**(high+1).
-    For base=3/2, low=-1, and high=0, the cuts are 2/3, 1, and 3/2.
+    Write one line per exact cut, including boundaries inserted from rows.
+    For base=3/2 and exponents -1 through 0, the original cuts are
+    2/3, 1, 3/2. A row ratio [3/4,5/4] inserts two more lines.
 
     Each line encloses one boundary using two numerators over 2**48.
     Multiply the exact rational boundary by DENOMINATOR, then take its
     floor and ceiling. The two numerators coincide for an exact cut.
     """
-    for exponent in range(low, high + 2):
-        scaled = DENOMINATOR * base**exponent
+    for cut in cuts:
+        scaled = DENOMINATOR * cut
         output.write(f'{floor(scaled)} {ceil(scaled)}\n')
 
 
@@ -484,10 +501,27 @@ def read_anchor(record):
     raise ValueError(f'Invalid derivative reference: {record!r}')
 
 
+def read_state_spec(path):
+    """Load the states/rows JSON, rejecting duplicate keys anywhere in it."""
+    def unique_object(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError(f'Duplicate JSON key: {key!r}')
+            result[key] = value
+        return result
+
+    with Path(path).open() as source:
+        data = json.load(source, object_pairs_hook=unique_object)
+    if not isinstance(data, dict) or not isinstance(data.get('states'), dict):
+        raise ValueError('Expected a JSON object containing a states object')
+    return data
+
+
 def read_states(path, representatives, forbidden_words, *, state_options=None):
     """Return ordinary states followed by the JSON's named states, in ID order.
 
-    Read only the top-level 'states' section; successor rows are not used yet.
+    Read the top-level 'states' section; read_rows handles the row intervals.
     Each name maps to {'word': '33', 'r': ['13/43','19/62'], 'anchor': ...}.
     With 22 ordinary states, two names for word '33' get IDs 22 and 23,
     even if their suffix keys agree. null means the lower-tail reference.
@@ -509,18 +543,7 @@ def read_states(path, representatives, forbidden_words, *, state_options=None):
     if path is None:
         return states
 
-    def unique_object(pairs):
-        result = {}
-        for key, value in pairs:
-            if key in result:
-                raise ValueError(f'Duplicate JSON key: {key!r}')
-            result[key] = value
-        return result
-
-    with Path(path).open() as source:
-        data = json.load(source, object_pairs_hook=unique_object)
-    if not isinstance(data, dict) or not isinstance(data.get('states'), dict):
-        raise ValueError('Expected a JSON object containing a states object')
+    data = read_state_spec(path)
     memory = len(next(iter(representatives))[2])
     for name, record in data['states'].items():
         if (not name.strip() or not isinstance(record, dict)
@@ -542,6 +565,49 @@ def read_states(path, representatives, forbidden_words, *, state_options=None):
         except (ValueError, TypeError, ZeroDivisionError) as error:
             raise ValueError(f'Invalid parameters for state {name!r}: {error}') from error
     return states
+
+
+def read_rows(path, states):
+    """Return the optional rows with exact rational ratio and band endpoints.
+
+    Each row names two registered states and supplies ratio and band pairs.
+    Example input: {'states': ['periodic','lower'], 'ratio': ['3/4','5/4'],
+    'band': ['21/128','23/128']}. Return the same three fields, converting
+    each interval to a pair of Fractions. Successor fields are not used here.
+    Ratios are positive; bands lie in [0,1] and use exact dyadic endpoints.
+    """
+    if path is None:
+        return []
+    records = read_state_spec(path).get('rows', [])
+    if not isinstance(records, list):
+        raise ValueError('Expected rows to be a list')
+    names = {state.name for state in states if state.name is not None}
+    rows = []
+    for record in records:
+        if not isinstance(record, dict) or not {'states', 'ratio', 'band'} <= record.keys():
+            raise ValueError('Each row must specify states, ratio, and band')
+        pair = record['states']
+        if (not isinstance(pair, list) or len(pair) != 2
+                or any(not isinstance(name, str) or name not in names for name in pair)):
+            raise ValueError(f'Row must name two registered states: {pair!r}')
+        row = {'states': list(pair)}
+        for field in ('ratio', 'band'):
+            interval = record[field]
+            if (not isinstance(interval, list) or len(interval) != 2
+                    or any(type(x) not in (str, int) for x in interval)):
+                raise ValueError(f'Row {field} needs two exact rational endpoints')
+            try:
+                lower, upper = map(Fraction, interval)
+            except (ValueError, ZeroDivisionError) as error:
+                raise ValueError(f'Invalid row {field}: {interval!r}') from error
+            if not lower < upper or (field == 'ratio' and lower <= 0):
+                raise ValueError(f'Invalid row {field}: {interval!r}')
+            if field == 'band' and (not 0 <= lower < upper <= 1
+                    or any((DENOMINATOR * x).denominator != 1 for x in (lower, upper))):
+                raise ValueError(f'Row band must lie in [0,1] with dyadic endpoints: {interval!r}')
+            row[field] = (lower, upper)
+        rows.append(row)
+    return rows
 
 
 def derivative_scale_bounds(word, extension, r_bounds, forbidden_words, *,
@@ -745,7 +811,7 @@ def write_state_data(output, representatives, extension_words, forbidden_words, 
 
 
 def write_metadata(output, args, representatives, extension_words, extension_pairs, forbidden_words,
-                   *, states=None, extension_targets=None):
+                   *, states=None, extension_targets=None, rows=(), ratio_cuts=None, bands=None):
     """Write JSON settings and labels in the same ID order as the V2 numeric input.
 
     Store words as digit arrays, including [] for the empty extension.
@@ -760,9 +826,8 @@ def write_metadata(output, args, representatives, extension_words, extension_pai
     state_keys = sorted(representatives) if states is None else [state.key for state in states]
     prototypes = ([representatives[key] for key in state_keys] if states is None
                   else [state.word for state in states])
-    bands = [(Fraction(0), Fraction(1))]
-    bands += [(Fraction(i, args.grid), Fraction(i + 2, args.grid))
-              for i in range(args.grid - 1)]
+    if ratio_cuts is None or bands is None:
+        ratio_cuts, bands = build_grids(args, rows)
     metadata = {
         # Generation settings. Base is normalized, so '1.02' becomes '51/50'.
         'format': 'FREIMAN_DYADIC_GRAPH_V2',
@@ -775,7 +840,7 @@ def write_metadata(output, args, representatives, extension_words, extension_pai
         'grid': args.grid,
         'base': str(args.base),
         'low': args.low,
-        'high': args.high,
+        'high': args.low + len(ratio_cuts) - 2,
         # Labels indexed by state ID, extension ID, pair ID, and interval type.
         'keys': [[matched, parity, list(map(int, suffix))]
                  for matched, parity, suffix in state_keys],
@@ -798,6 +863,14 @@ def write_metadata(output, args, representatives, extension_words, extension_pai
         # Repeated '33' entries can therefore select IDs 22 and 23 separately.
         metadata['extension_targets'] = ([None] * len(extension_words) if extension_targets is None
                                          else extension_targets)
+    if rows:
+        # Bin labels now index the explicit cuts; save seed exponents separately.
+        # Example: seed [-1,0] plus cuts 3/4,5/4 has four labels -1,0,1,2.
+        metadata['base_exponents'] = [args.low, args.high]
+        metadata['ratio_cuts'] = list(map(str, ratio_cuts))
+        metadata['additional_rows'] = [
+            {'states': row['states'], 'ratio': list(map(str, row['ratio'])),
+             'band': list(map(str, row['band']))} for row in rows]
     json.dump(metadata, output, indent=2)
     output.write('\n')
 
@@ -810,6 +883,8 @@ if __name__ == '__main__':
     forbidden_words = tuple(args.forbidden.split(','))
     representatives = representative_prefixes(args.memory, forbidden_words)
     states = read_states(args.states, representatives, forbidden_words)
+    rows = read_rows(args.states, states)
+    ratio_cuts, bands = build_grids(args, rows)
     extension_words, extension_pairs = candidate_extensions(args, representatives, forbidden_words)
     # Add destination choices without changing the original word/pair IDs.
     # With the original certificate's settings and examples/states.json,
@@ -823,7 +898,8 @@ if __name__ == '__main__':
         # One line with the format tag, counts, and ratio-bin limits.
         #   FREIMAN_DYADIC_GRAPH_V2 26 4 -1 0 4 6
         write_header(output, args, state_count=len(states),
-                     extension_count=len(extension_words), pair_count=len(extension_pairs))
+                     extension_count=len(extension_words), pair_count=len(extension_pairs),
+                     bin_count=len(ratio_cuts) - 1, type_count=len(bands))
 
         # Write grid lines of scaled endpoints, starting with [0, 1].
         # The four lines below are the complete output of this step for --grid 4.
@@ -831,7 +907,8 @@ if __name__ == '__main__':
         #   0 140737488355328
         #   70368744177664 211106232532992
         #   140737488355328 281474976710656
-        write_relative_intervals(output, args.grid)
+        # Row bands follow the original types; [21/128,23/128] gets a new ID.
+        write_relative_intervals(output, bands)
 
         # Write one left ID, right ID, and flag per line. The example has six pairs.
         #   0 1 0
@@ -847,7 +924,8 @@ if __name__ == '__main__':
         #   187649984473770 187649984473771
         #   281474976710656 281474976710656
         #   422212465065984 422212465065984
-        write_ratio_cuts(output, args.base, args.low, args.high)
+        # Insert row ratio endpoints in sorted order, e.g. 3/4 between 2/3 and 1.
+        write_ratio_cuts(output, ratio_cuts)
 
         # Write each state's width, information, endpoints, and transitions.
         # With the example's four extension words, state (0, 0, '12') begins with
@@ -861,7 +939,8 @@ if __name__ == '__main__':
         # In the example, extensions is [[], [1], [2], [3]], and
         # lower_tail_depth is 0. A decimal base such as '1.5' becomes '3/2'.
         write_metadata(meta_output, args, representatives, extension_words, extension_pairs,
-                       forbidden_words, states=states, extension_targets=extension_targets)
+                       forbidden_words, states=states, extension_targets=extension_targets,
+                       rows=rows, ratio_cuts=ratio_cuts, bands=bands)
 
         # Create both files after all calculations. If either save fails,
         # remove files created in this attempt. Exclusive mode protects existing files.

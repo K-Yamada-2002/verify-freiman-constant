@@ -62,8 +62,8 @@ FREIMAN_DYADIC_GRAPH_V2 S E L H T P
 |---|---|
 | `S` | Number of one-sided states; the same state list serves left and right |
 | `E` | Number of transition candidates, including the empty word at ID 0; words may repeat for different destinations |
-| `L`, `H` | First and last derivative-ratio bin exponents, both inclusive |
-| `T` | Number of relative interval types, equal to `--grid` |
+| `L`, `H` | First and last derivative-ratio bin labels, both inclusive; exponents for the ordinary grid |
+| `T` | Number of relative interval types, including any added row bands |
 | `P` | Number of candidate pairs of extension words |
 
 Let `B = H-L+1`. Read the remaining records in this exact order:
@@ -163,11 +163,12 @@ S_ratio = |F_b'(xi_b)| / |F_a'(xi_a)|.
 
 Here `F_w` is the continued-fraction map defined below, and `xi_w` is the tail
 giving the lower endpoint for word `w`. `S_ratio` is not the state count `S`.
-Bin exponent `k` denotes `[base^k, base^(k+1)]`; boundaries are included.
+On the ordinary grid, bin exponent `k` denotes `[base^k, base^(k+1)]`;
+boundaries are included. Added row cuts use the explicit boundary list below.
 
 The example has two bins, exponents `-1` and `0`, and three cuts:
 `2/3`, `1`, `3/2`. Each line encloses **one cut**, rather than storing both
-ends of a bin. In general, cuts run from exponent `L` through `H+1`.
+ends of a bin. There are always `H-L+2` cut records.
 
 ## 4. One state block
 
@@ -295,9 +296,40 @@ A fixed-destination candidate writes `-1` for a parent with a different resultin
 key, an illegal append, or an `r` image outside that destination. Without named
 states, generated input and metadata stay byte-for-byte unchanged.
 
-The reader uses only the JSON's `states` section, including when given a research
-fixture that also contains `rows`. Loading that fixture does not import its
-successor menus or establish its closure or the Freiman ray.
+The optional `rows` section also supplies ratio cuts and relative bands, as below.
+Successor menus are not imported yet. Loading a research fixture does not
+establish its closure or the Freiman ray.
+
+### Additional row intervals
+
+`prepare.py --states FILE` also reads each row's `states`, `ratio`, and `band`.
+Each entry in `rows` has this form; see [examples/rows.json](examples/rows.json)
+for a complete file including the named state definitions:
+
+```json
+{"states": ["periodic", "lower"],
+ "ratio": ["3/4", "5/4"], "band": ["21/128", "23/128"]}
+```
+
+Both names must be registered states. Endpoints are exact rational strings or
+integers, never JSON floats. Require a positive ratio interval inside the base
+grid's outer cuts, and `0 <= band[0] < band[1] <= 1`. Band endpoints must be
+exact multiples of `1/2^48`; they are written without rounding. Other row fields,
+including research successor menus, are not consumed in this stage.
+
+Insert each ratio endpoint into the sorted, deduplicated cut list. For seed
+`base=3/2`, `low=-1`, `high=0`, cuts `[2/3,1,3/2]` become
+`[2/3,3/4,1,5/4,3/2]`. Keep the first bin label `L=-1`; with four bins the
+last label is `H=2`. Refined labels are consecutive indices starting at `L`,
+not exponents: label 1 now denotes `[1,5/4]`. The interval verifier uses the
+explicit `ratio_cuts` rather than powers of `base` for these tables.
+
+Keep existing type IDs, then append each distinct row band in first-appearance
+order. With `grid=4`, `[21/128,23/128]` gets type ID 4, so `T=5`. The `.dat`
+layout is unchanged: it contains `H-L+2` cut records and `T` relative intervals.
+Metadata saves the exact row intervals and the seed exponents for regeneration.
+This creates numeric input and metadata only; adoption-array transfer and
+adoption of the named rows are separate steps.
 
 ### Endpoint records
 
@@ -401,9 +433,11 @@ empty word. Exact rational values are strings, not JSON decimal numbers.
 | `length` | Maximum total appended length for ordinary pairs |
 | `lower_tail_depth` | Maximum length of the extra minimizing-tail branch candidates |
 | `macro` | Boolean; adds pairs of rotations of `131213` when true; only supported for `31313` |
-| `grid` | Relative interval count `T` |
+| `grid` | Subdivision count for the original relative intervals; added bands increase `T` |
 | `base` | Exact ratio-grid base, e.g. `"51/50"` |
-| `low`, `high` | Inclusive bin exponents `L,H` |
+| `low`, `high` | Inclusive bin labels `L,H`; exponents when no cuts are inserted |
+| `base_exponents` | With additional rows: original CLI exponent range `[low,high]`, before inserting cuts |
+| `ratio_cuts` | With additional rows: exact sorted boundaries; bin label `k` uses entries `k-L` and `k-L+1` |
 | `keys` | State keys `[matched_prefix_length, parity, suffix_digits]`, in state-ID order |
 | `prototypes` | Representative words, in the same state-ID order |
 | `extensions` | Appended words, in candidate-ID order; repeated words can select different destinations |
@@ -414,6 +448,7 @@ empty word. Exact rational values are strings, not JSON decimal numbers.
 | `prehistory_interval` | `['1/4','4/5']`, the `z` range used to bound `r` |
 | `named_state_ids` | Optional map from each added state's name to its independent ID |
 | `additional_states` | Optional exact JSON state definitions, sufficient to recreate `--states` input |
+| `additional_rows` | Optional named state pairs with exact ratio and band intervals, sufficient for grid regeneration |
 
 `matched_prefix_length` is the length of the longest suffix matching a
 **proper prefix** of a forbidden word. Thus `3131` in the default language
@@ -453,15 +488,15 @@ This is raw binary, with **one byte per row**, not one bit and not text.
 Each byte must be 0 (excluded) or 1 (adopted). A row is the tuple
 
 ```text
-(left_state_id, right_state_id, ratio_bin_exponent, relative_type_id).
+(left_state_id, right_state_id, ratio_bin_label, relative_type_id).
 ```
 
 The type ID varies fastest, then the bin, right state, and left state.
-For state count `S`, bin count `B`, type count `T`, and first exponent `L`:
+For state count `S`, bin count `B`, type count `T`, and first bin label `L`:
 
 ```python
 state_pair_id = left_state_id * S + right_state_id
-offset = ((state_pair_id * B + (bin_exponent - L)) * T + type_id)
+offset = ((state_pair_id * B + (bin_label - L)) * T + type_id)
 adopted = alive[offset] == 1
 ```
 
@@ -485,7 +520,7 @@ child type. It computes the child ratio enclosure as
 throughout the resulting bin range. Equal positive constant tags cancel
 exactly and retain the parent bin. Images not certified inside the grid are
 discarded. Each entry stores both extension IDs, both child state IDs, the
-inclusive first/last bin exponents, and the type ID. This function keeps each
+inclusive first/last bin labels, and the type ID. This function keeps each
 type separate.
 For parent `(8,17,-20,3)` in `original`, one returned entry is
 `(0,1,8,0,-44,-43,3)`: append nothing on the left and `1` on the right, reach
@@ -576,7 +611,8 @@ row is:
 
 `a,b` are prefixes read **outward from the center**. Fixed prefixes may
 contain 4; the generated continuations use 1,2,3. `state_pair_id` identifies
-their combined state, while `bin` is an exponent, not a zero-based bin ID.
+their combined state, while `bin` is a label starting at `L`, not a zero-based
+bin ID. It is an exponent on ordinary grids; refined grids use `ratio_cuts`.
 `types` lists the adopted relative intervals used to cover the requested `band`.
 For this row, types 3–27 cover `[1/16,7/8]` exactly.
 

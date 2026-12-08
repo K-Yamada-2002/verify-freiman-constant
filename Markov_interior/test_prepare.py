@@ -1,5 +1,7 @@
 """Check exact state data, candidate destinations, and input reproduction."""
 from io import StringIO
+from contextlib import redirect_stderr
+from fractions import Fraction
 from itertools import product
 import json
 from pathlib import Path
@@ -8,14 +10,18 @@ import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 from sage.all import QQ, continued_fraction
 
-from prepare import (DENOMINATOR, candidate_extensions, compute_state_data, derivative_scale_bounds,
+from prepare import (DENOMINATOR, build_grids, candidate_extensions, compute_state_data, derivative_scale_bounds,
                      expand_transition_candidates, extension_r_bounds,
                      normalized_width_bounds, periodic_tail_value, prefix_state_key,
-                     read_states, representative_prefixes, state_r_bounds,
-                     tail_endpoints, write_state_data)
+                     read_rows, read_states, representative_prefixes, state_r_bounds,
+                     tail_endpoints, write_header, write_ratio_cuts, write_relative_intervals,
+                     write_state_data)
+from verify import run, verify_table
+from verify_intervals import check_ratio_bin
 
 FORBIDDEN = ('31313',)
 WORDS = ['', '1', '2', '3', '33']
@@ -367,6 +373,123 @@ class NamedStateTests(unittest.TestCase):
             for suffix in ('.dat', '.meta.json'):
                 self.assertEqual((work / ('first' + suffix)).read_bytes(),
                                  (work / ('second' + suffix)).read_bytes())
+
+
+class RowGridTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix='row-grid-test-')
+        self.addCleanup(self.temporary.cleanup)
+        self.work = Path(self.temporary.name)
+        self.spec = self.work / 'rows.json'
+        self.example = json.loads((HERE / 'examples/rows.json').read_text())
+        self.spec.write_text(json.dumps(self.example))
+        representatives = representative_prefixes(2, FORBIDDEN)
+        self.states = read_states(self.spec, representatives, FORBIDDEN)
+        self.args = SimpleNamespace(base=Fraction(3, 2), low=-1, high=0, grid=4)
+        self.rows = read_rows(self.spec, self.states)
+
+    def test_rows_return_named_pairs_and_exact_intervals(self):
+        self.assertEqual(self.rows, [{'states': ['periodic', 'lower'],
+                                     'ratio': (Fraction(3, 4), Fraction(5, 4)),
+                                     'band': (Fraction(21, 128), Fraction(23, 128))}])
+        self.assertEqual(read_rows(None, self.states), [])
+        self.example.pop('rows')
+        self.spec.write_text(json.dumps(self.example))
+        self.assertEqual(read_rows(self.spec, self.states), [])
+
+    def test_invalid_row_names_and_intervals_are_rejected(self):
+        original = self.example['rows'][0]
+        changes = [{'states': ['unknown', 'lower']}, {'states': [22, 23]},
+                   {'states': ['periodic']}, {'ratio': [0.75, '5/4']},
+                   {'ratio': [True, '5/4']}, {'ratio': ['0', '1']},
+                   {'ratio': ['5/4', '3/4']}, {'ratio': ['3/4', '3/4']},
+                   {'ratio': ['1/0', '2']}, {'band': ['-1/128', '1/8']},
+                   {'band': ['1/8', '2']}, {'band': ['1/3', '2/3']},
+                   {'band': ['0', '1/562949953421312']}]
+        records = [None, {}, *({**original, **change} for change in changes)]
+        for record in records:
+            with self.subTest(record=record), self.assertRaises(ValueError):
+                self.spec.write_text(json.dumps({**self.example, 'rows': [record]}))
+                read_rows(self.spec, self.states)
+        for records in (None, {}):
+            with self.subTest(rows=records), self.assertRaises(ValueError):
+                self.spec.write_text(json.dumps({**self.example, 'rows': records}))
+                read_rows(self.spec, self.states)
+
+    def test_grids_insert_cuts_and_preserve_existing_band_ids(self):
+        cuts, bands = build_grids(self.args, self.rows * 2)
+        self.assertEqual(cuts, list(map(Fraction, ('2/3', '3/4', '1', '5/4', '3/2'))))
+        self.assertEqual(bands[:4], [(Fraction(0), Fraction(1)),
+                                    (Fraction(0), Fraction(1, 2)),
+                                    (Fraction(1, 4), Fraction(3, 4)),
+                                    (Fraction(1, 2), Fraction(1))])
+        self.assertEqual(bands[4:], [(Fraction(21, 128), Fraction(23, 128))])
+        existing = [{'ratio': (Fraction(2, 3), Fraction(3, 2)), 'band': bands[1]}]
+        self.assertEqual(build_grids(self.args, existing), build_grids(self.args, []))
+        for ratio in ((Fraction(1, 2), Fraction(1)), (Fraction(1), Fraction(2))):
+            with self.subTest(ratio=ratio), self.assertRaisesRegex(ValueError, 'outside the base grid'):
+                build_grids(self.args, [{**self.rows[0], 'ratio': ratio}])
+
+    def test_writers_use_actual_counts_and_exact_band_numerators(self):
+        cuts, bands = build_grids(self.args, self.rows)
+        output = StringIO()
+        write_header(output, self.args, state_count=24, extension_count=4, pair_count=6,
+                     bin_count=len(cuts) - 1, type_count=len(bands))
+        write_relative_intervals(output, bands)
+        write_ratio_cuts(output, cuts)
+        lines = output.getvalue().splitlines()
+        self.assertEqual(lines[0], 'FREIMAN_DYADIC_GRAPH_V2 24 4 -1 2 5 6')
+        self.assertEqual(lines[5], '46179488366592 50577534877696')
+        for cut, line in zip(cuts, lines[6:]):
+            lo, hi = map(int, line.split())
+            self.assertLessEqual(Fraction(lo, DENOMINATOR), cut)
+            self.assertGreaterEqual(Fraction(hi, DENOMINATOR), cut)
+            self.assertLessEqual(hi - lo, 1)
+
+    def test_ratio_check_uses_inserted_cuts_and_includes_shared_boundaries(self):
+        meta = {'low': -1, 'high': 2, 'base': '3/2', 'language': '31313',
+                'ratio_cuts': ['2/3', '3/4', '1', '5/4', '3/2']}
+        # Equal prefixes give S=1: shared boundary of refined labels 0 and 1.
+        for label in (0, 1):
+            check_ratio_bin({'a': '33', 'b': '33', 'bin': label}, meta)
+        with self.assertRaisesRegex(ValueError, 'outside bin'):
+            check_ratio_bin({'a': '33', 'b': '33', 'bin': 2}, meta)
+        for cuts in (['2/3', '1'], ['0', '3/4', '1', '5/4', '3/2'],
+                     ['2/3', '1', '3/4', '5/4', '3/2']):
+            with self.subTest(cuts=cuts), self.assertRaisesRegex(ValueError, 'Invalid explicit ratio cuts'):
+                check_ratio_bin({'a': '33', 'b': '33', 'bin': 1}, {**meta, 'ratio_cuts': cuts})
+        check_ratio_bin({'a': '33', 'b': '33', 'bin': 0},
+                        {'low': -1, 'high': 0, 'base': '3/2', 'language': '31313'})
+
+    def test_cli_metadata_regenerates_rows_without_the_original_spec(self):
+        command = [sys.executable, '-B', str(HERE / 'prepare.py'), '--forbidden', '31313',
+                   '--length', '1', '--lower-tail-depth', '0', '--grid', '4',
+                   '--base', '3/2', '--low', '-1', '--high', '0',
+                   '--states', str(self.spec), '--output', str(self.work / 'refined')]
+        subprocess.run(command, check=True, capture_output=True, text=True)
+        meta = json.loads((self.work / 'refined.meta.json').read_text())
+        self.assertEqual((meta['low'], meta['high'], meta['base_exponents']), (-1, 2, [-1, 0]))
+        self.assertEqual(meta['ratio_cuts'], ['2/3', '3/4', '1', '5/4', '3/2'])
+        self.assertEqual(meta['additional_rows'], self.example['rows'])
+        size = len(meta['keys'])**2 * 4 * 5
+        (self.work / 'refined.alive.bin').write_bytes(b'\x01' + b'\x00' * (size - 1))
+        self.spec.unlink()
+        replay_work = self.work / 'reproduced'
+        replay_work.mkdir()
+
+        def regenerate_only(command):
+            if command[0] == sys.executable:
+                return run(command)  # Run real regeneration; mock only C++ replay here.
+            self.assertEqual(command[0], Path('mock-kernel'))
+            Path(command[2]).write_text(json.dumps({'closed_family_found': True}))
+            return ''
+
+        with patch('verify.run', side_effect=regenerate_only), redirect_stderr(StringIO()):
+            result = verify_table(self.work, 'refined', Path('mock-kernel'), replay_work)
+        self.assertEqual(result['candidate_rows'], size)
+        for suffix in ('.dat', '.meta.json'):
+            self.assertEqual((self.work / ('refined' + suffix)).read_bytes(),
+                             (replay_work / ('refined-input' + suffix)).read_bytes())
 
 
 if __name__ == '__main__':

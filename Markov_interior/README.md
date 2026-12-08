@@ -56,6 +56,19 @@ See [FORMAT.md](FORMAT.md#named-additional-states) for the input fields and
 current transition rules. This command creates numeric input and metadata;
 it does not create an adoption array or prove closure.
 
+To also insert row ratio boundaries and relative bands, use
+[examples/rows.json](examples/rows.json):
+
+```sh
+sage -python -B Markov_interior/prepare.py --forbidden 31313 \
+  --states Markov_interior/examples/rows.json --base 3/2 --low -1 --high 0 \
+  --grid 4 --output /tmp/refined-table
+```
+
+The cuts become `[2/3,3/4,1,5/4,3/2]`, and `[21/128,23/128]` is appended
+as interval type 4. Existing `.alive.bin` arrays require transfer to the new
+dimensions; this command writes only `.dat` and `.meta.json`.
+
 Replay one fixed adoption table directly:
 
 ```sh

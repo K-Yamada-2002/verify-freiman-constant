@@ -81,7 +81,7 @@ struct ActiveChild {
     int right_extension_id;
     int left_state_id;
     int right_state_id;
-    int first_bin;  // Inclusive exponents, not zero-based bin indices.
+    int first_bin;  // Inclusive labels, not zero-based bin indices.
     int last_bin;
     int type_id;
 };
@@ -204,7 +204,7 @@ Header read_header(istream& input) {
         throw runtime_error("Invalid counts or bin range in V2 header");
     }
 
-    // Widen before subtraction: even valid int exponents can have a large span.
+    // Widen before subtraction: even valid int labels can have a large span.
     header.bin_count = static_cast<long long>(header.high) - header.low + 1;
     // One byte per (left state, right state, bin, type). Reject size overflow.
     size_t dimensions[] = {size_t(header.state_count), size_t(header.state_count),
@@ -344,7 +344,7 @@ InputData read_input(istream& input) {
         data.pairs.push_back(pair);
     }
 
-    // 3. B+1 enclosing pairs for the cuts at exponents low through high+1.
+    // 3. B+1 enclosing pairs for the cuts at bin labels low through high+1.
     for (size_t cut_id = 0; cut_id <= header.bin_count; cut_id++) {
         string label = "ratio cut " + to_string(cut_id);
         Interval cut = read_interval(input, label);

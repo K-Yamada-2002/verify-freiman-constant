@@ -125,21 +125,32 @@ def derivative_ratio(a, b, forbidden_words):
 
 
 def check_ratio_bin(row, meta):
-    """Check the concrete derivative ratio against the stored bin exponent.
+    """Check the concrete derivative ratio against the stored bin boundaries.
 
-    Require low <= bin <= high and base**bin <= S <= base**(bin+1).
+    Require low <= bin <= high and the bin's lower <= S <= upper.
+    Refined tables use ratio_cuts[bin-low:bin-low+2]; otherwise use base powers.
+    Example: cuts [2/3,3/4,1,5/4,3/2] and low=-1 give bin 1=[1,5/4].
     Both boundaries are included. For the '322'/'431' example, base=51/50
     and bin=-20 give [0.6729713331..., 0.6864307598...], containing S.
     All comparisons use exact rational and algebraic values.
     """
-    exponent = row['bin']
-    if not meta['low'] <= exponent <= meta['high']:
-        raise ValueError(f'Ratio-bin exponent {exponent} is outside the table range')
+    label = row['bin']
+    if type(label) is not int or not meta['low'] <= label <= meta['high']:
+        raise ValueError(f'Ratio-bin label {label!r} is outside the table range')
     forbidden_words = tuple(meta['language'].split(','))
     scale = derivative_ratio(row['a'], row['b'], forbidden_words)
-    base = QQ(meta['base'])
-    if not base**exponent <= scale <= base**(exponent + 1):
-        raise ValueError(f'Derivative ratio S={scale} is outside bin {exponent} '
+    if 'ratio_cuts' in meta:
+        cuts = list(map(QQ, meta['ratio_cuts']))
+        if (len(cuts) != meta['high'] - meta['low'] + 2 or cuts[0] <= 0
+                or any(a >= b for a, b in zip(cuts, cuts[1:]))):
+            raise ValueError('Invalid explicit ratio cuts')
+        offset = label - meta['low']
+        lower, upper = cuts[offset:offset + 2]
+    else:
+        base = QQ(meta['base'])
+        lower, upper = base**label, base**(label + 1)
+    if not lower <= scale <= upper:
+        raise ValueError(f'Derivative ratio S={scale} is outside bin {label} '
                          f'for a={row["a"]!r}, b={row["b"]!r}')
 
 

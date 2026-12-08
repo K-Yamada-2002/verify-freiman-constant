@@ -43,14 +43,22 @@ def verify_table(data, name, binary, work):
     generated = work / (name + '-input')
     command = [sys.executable, '-B', HERE / 'prepare.py', '--output', generated,
                '--forbidden', meta['language']]
-    for key in ('memory', 'length', 'lower_tail_depth', 'grid', 'base', 'low', 'high'):
-        command.extend(['--' + key.replace('_', '-'), str(meta[key])])
+    settings = {key: meta[key] for key in
+                ('memory', 'length', 'lower_tail_depth', 'grid', 'base', 'low', 'high')}
+    # Refined bin labels may end above the seed grid's final exponent.
+    # Example: labels -1..2 can come from seed exponents -1..0.
+    settings['low'], settings['high'] = meta.get('base_exponents', (meta['low'], meta['high']))
+    for key, value in settings.items():
+        command.extend(['--' + key.replace('_', '-'), str(value)])
     if meta['macro']:
         command.append('--macro')
-    if 'additional_states' in meta:
-        # Recreate named-state input from metadata, e.g. two references for '33'.
+    if 'additional_states' in meta or 'additional_rows' in meta:
+        # Recreate both state definitions and row intervals, without the source JSON.
+        spec = {'states': meta.get('additional_states', {})}
+        if 'additional_rows' in meta:
+            spec['rows'] = meta['additional_rows']
         state_path = work / (name + '-states.json')
-        state_path.write_text(json.dumps({'states': meta['additional_states']}))
+        state_path.write_text(json.dumps(spec))
         command.extend(['--states', state_path])
     run(command)
     if generated.with_suffix('.dat').read_bytes() != input_path.read_bytes():
