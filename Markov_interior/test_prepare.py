@@ -1,5 +1,6 @@
-"""Check explicit state geometry with SageMath's exact arithmetic."""
+"""Check exact state data, candidate destinations, and input reproduction."""
 from io import StringIO
+from itertools import product
 import json
 from pathlib import Path
 import subprocess
@@ -10,9 +11,10 @@ import unittest
 
 from sage.all import QQ, continued_fraction
 
-from prepare import (DENOMINATOR, candidate_extensions, derivative_scale_bounds,
+from prepare import (DENOMINATOR, candidate_extensions, compute_state_data, derivative_scale_bounds,
+                     expand_transition_candidates, extension_r_bounds,
                      normalized_width_bounds, periodic_tail_value, prefix_state_key,
-                     read_states, representative_prefixes, state_geometry, state_r_bounds,
+                     read_states, representative_prefixes, state_r_bounds,
                      tail_endpoints, write_state_data)
 
 FORBIDDEN = ('31313',)
@@ -20,13 +22,30 @@ WORDS = ['', '1', '2', '3', '33']
 HERE = Path(__file__).resolve().parent
 
 
-class StateGeometryTests(unittest.TestCase):
-    def geometry(self, **options):
-        key = prefix_state_key('33', 2, FORBIDDEN)
-        return state_geometry(key, '33', WORDS, FORBIDDEN, **options)
+def state_blocks(text, candidate_count):
+    """Read numeric state blocks independently of the generator's writers."""
+    lines, cursor, blocks = text.splitlines(), 0, []
+    while cursor < len(lines):
+        header = list(map(int, lines[cursor + 1].split()))
+        first_transition = cursor + 2 + header[-1]
+        blocks.append({
+            'state_data': lines[cursor:first_transition],
+            'transitions': [None if line == '-1' else list(map(int, line.split()))
+                            for line in lines[first_transition:first_transition + candidate_count]],
+        })
+        cursor = first_transition + candidate_count
+    if cursor != len(lines):
+        raise ValueError('Incomplete state block')
+    return blocks
 
-    def test_default_geometry_keeps_the_lower_endpoint_reference(self):
-        result = self.geometry()
+
+class StateDataTests(unittest.TestCase):
+    def state_data(self, **options):
+        key = prefix_state_key('33', 2, FORBIDDEN)
+        return compute_state_data(key, '33', WORDS, FORBIDDEN, **options)
+
+    def test_default_state_data_keeps_the_lower_endpoint_reference(self):
+        result = self.state_data()
         xi, omega = tail_endpoints('33', '', FORBIDDEN)
         expected = [(omega - xi) * (1 + r * xi) / (1 + r * omega)
                     for r in result['r_bounds']]
@@ -35,9 +54,9 @@ class StateGeometryTests(unittest.TestCase):
         self.assertEqual(result['anchor_id'], 0)
 
     def test_explicit_box_and_reference_do_not_change_interval_endpoints(self):
-        original = self.geometry()
+        original = self.state_data()
         zeta = periodic_tail_value('', '3')
-        explicit = self.geometry(r_bounds=('3/10', '31/100'), anchor=zeta)
+        explicit = self.state_data(r_bounds=('3/10', '31/100'), anchor=zeta)
         self.assertEqual(explicit['r_bounds'], (QQ('3/10'), QQ('31/100')))
         self.assertEqual(explicit['anchor'], zeta)
         for endpoint, index in original['endpoints'].items():
@@ -51,16 +70,16 @@ class StateGeometryTests(unittest.TestCase):
         self.assertEqual(result, (QQ('7/12'), QQ('3/5')))
 
     def test_single_point_box(self):
-        result = self.geometry(r_bounds=('3/10', '3/10'), anchor=QQ('1/2'))
+        result = self.state_data(r_bounds=('3/10', '3/10'), anchor=QQ('1/2'))
         self.assertEqual(result['width_bounds'][0], result['width_bounds'][1])
 
     def test_invalid_parameters_are_rejected(self):
         for interval in (('-1/10', '1/3'), ('1/3', '1/4'), ('1/3', '2'), ('1/3',)):
             with self.subTest(interval=interval), self.assertRaises(ValueError):
-                self.geometry(r_bounds=interval)
+                self.state_data(r_bounds=interval)
         for anchor in (QQ(-1), QQ(2)):
             with self.subTest(anchor=anchor), self.assertRaises(ValueError):
-                self.geometry(anchor=anchor)
+                self.state_data(anchor=anchor)
 
     def test_periodic_return_has_an_exact_constant_scale(self):
         zeta = periodic_tail_value('', '3')
@@ -120,12 +139,15 @@ class StateGeometryTests(unittest.TestCase):
         self.assertGreaterEqual(len(tags), 2)
         self.assertEqual(len(set(tags)), 1)
 
-    def test_writer_rejects_a_child_box_that_loses_incoming_images(self):
+    def test_writer_omits_a_child_box_that_loses_incoming_images(self):
         representatives = representative_prefixes(2, FORBIDDEN)
         key = prefix_state_key('33', 2, FORBIDDEN)
-        with self.assertRaisesRegex(ValueError, 'Child r interval is not preserved'):
-            write_state_data(StringIO(), representatives, WORDS, FORBIDDEN, 0,
-                             state_options={key: {'r_bounds': ('3/10', '3/10')}})
+        output = StringIO()
+        write_state_data(output, representatives, WORDS, FORBIDDEN, 0,
+                         state_options={key: {'r_bounds': ('3/10', '3/10')}})
+        blocks = state_blocks(output.getvalue(), len(WORDS))
+        parent_id = sorted(representatives).index(key)
+        self.assertIsNone(blocks[parent_id]['transitions'][WORDS.index('33')])
         with self.assertRaisesRegex(ValueError, 'unknown state key'):
             write_state_data(StringIO(), representatives, WORDS, FORBIDDEN, 0,
                              state_options={(999, 0, '33'): {}})
@@ -221,6 +243,105 @@ class NamedStateTests(unittest.TestCase):
         self.assertEqual(cursor, len(lines))
         self.assertNotEqual(blocks[-2], blocks[-1])
 
+    def test_ordinary_candidates_remain_unchanged(self):
+        states = read_states(None, self.representatives, FORBIDDEN)
+        pairs = [(0, 1, 0), (4, 4, 1)]
+        words, expanded_pairs, targets = expand_transition_candidates(states, WORDS, pairs, FORBIDDEN)
+        self.assertEqual((words, expanded_pairs, targets), (WORDS, pairs, [None] * len(WORDS)))
+        self.assertEqual(extension_r_bounds((QQ('5/14'), QQ('9/23')), '1'),
+                         (QQ('23/32'), QQ('14/19')))
+
+    def test_variants_preserve_the_original_word_pairs_and_branch_flags(self):
+        states = self.read(self.example)
+        args = SimpleNamespace(length=2, lower_tail_depth=2, macro=False)
+        old_words, old_pairs = candidate_extensions(args, self.representatives, FORBIDDEN)
+        words, pairs, targets = expand_transition_candidates(states, old_words, old_pairs, FORBIDDEN)
+        self.assertEqual(words[:len(old_words)], old_words)
+        self.assertEqual(pairs[:len(old_pairs)], old_pairs)
+        self.assertEqual(targets[:len(old_words)], [None] * len(old_words))
+        self.assertEqual(len(set(zip(words, targets))), len(words))
+        projected = {(old_words.index(words[i]), old_words.index(words[j]), flag)
+                     for i, j, flag in pairs}
+        self.assertEqual(projected, set(old_pairs))
+        for left, right, flag in old_pairs:
+            left_ids = [i for i, word in enumerate(words) if word == old_words[left]]
+            right_ids = [i for i, word in enumerate(words) if word == old_words[right]]
+            self.assertTrue({(i, j, flag) for i, j in product(left_ids, right_ids)} <= set(pairs))
+        self.assertTrue(all(words[i] or words[j] for i, j, _ in pairs))
+
+    def test_periodic_return_and_reference_changes_are_written_separately(self):
+        states = self.read(self.example)
+        words, pairs, targets = expand_transition_candidates(states, WORDS, [(4, 4, 0)], FORBIDDEN)
+        output = StringIO()
+        write_state_data(output, self.representatives, words, FORBIDDEN, 2,
+                         states=states, extension_targets=targets)
+        blocks = state_blocks(output.getvalue(), len(words))
+        periodic, lower = states[-2:]
+        periodic_slot = next(i for i, item in enumerate(zip(words, targets)) if item == ('33', periodic.id))
+        lower_slot = next(i for i, item in enumerate(zip(words, targets)) if item == ('33', lower.id))
+        self.assertIn((periodic_slot, lower_slot, 0), pairs)
+        constant_tags = []
+        for parent in states[-2:]:
+            for slot, child in ((periodic_slot, periodic), (lower_slot, lower)):
+                record = blocks[parent.id]['transitions'][slot]
+                self.assertEqual(record[0], child.id)
+                self.assertEqual(record[1], 1)  # '33' shares the minimizing tail's first digit.
+                scale = derivative_scale_bounds(parent.word, '33', parent.r_bounds, FORBIDDEN,
+                                                parent_anchor=parent.anchor, child_anchor=child.anchor)
+                self.assertEqual(record[3:5], [(DENOMINATOR * scale[0]).floor(),
+                                               (DENOMINATOR * scale[1]).ceil()])
+                self.assertEqual(record[5:], blocks[parent.id]['transitions'][WORDS.index('33')][5:])
+                if parent.id == child.id == periodic.id:
+                    zeta = periodic_tail_value('', '3')
+                    self.assertEqual(scale, (zeta**4, zeta**4))
+                    self.assertGreater(record[2], 0)
+                if record[2]:
+                    constant_tags.append((record[2], scale[0]))
+        self.assertEqual(len({tag for tag, _ in constant_tags}),
+                         len({value for _, value in constant_tags}))
+        # Empty-word variants can change reference without changing the interval.
+        empty_slot = next(i for i, item in enumerate(zip(words, targets)) if item == ('', lower.id))
+        record = blocks[periodic.id]['transitions'][empty_slot]
+        self.assertEqual((record[0], record[1], record[5:]), (lower.id, 0, [0, 1]))
+        self.assertNotEqual(record[3:5], [DENOMINATOR, DENOMINATOR])
+
+    def test_narrow_destination_requires_whole_image_and_matching_suffix(self):
+        states = self.read({'states': {'narrow': {
+            'word': '33', 'r': ['30277/100000', '30278/100000'], 'anchor': None}}})
+        words, _, targets = expand_transition_candidates(states, WORDS, [(4, 4, 0)], FORBIDDEN)
+        narrow = states[-1]
+        slot = next(i for i, item in enumerate(zip(words, targets)) if item == ('33', narrow.id))
+        output = StringIO()
+        write_state_data(output, self.representatives, words, FORBIDDEN, 0,
+                         states=states, extension_targets=targets)
+        blocks = state_blocks(output.getvalue(), len(words))
+        ordinary = next(s for s in states if s.name is None and s.key == narrow.key)
+        image = extension_r_bounds(ordinary.r_bounds, '33')
+        self.assertLess(narrow.r_bounds[0], image[0])
+        self.assertLess(image[0], narrow.r_bounds[1])
+        self.assertGreater(image[1], narrow.r_bounds[1])
+        self.assertIsNone(blocks[ordinary.id]['transitions'][slot])
+        self.assertEqual(blocks[narrow.id]['transitions'][slot][0], narrow.id)
+        empty_slot = next(i for i, item in enumerate(zip(words, targets))
+                          if item == ('', ordinary.id))
+        self.assertEqual(blocks[narrow.id]['transitions'][empty_slot][0], ordinary.id)
+        wrong_key = next(s for s in states if s.key != narrow.key)
+        self.assertIsNone(blocks[wrong_key.id]['transitions'][empty_slot])
+
+    def test_illegal_appends_stay_unusable_for_every_target(self):
+        states = self.read(self.example)
+        words = ['', '3', '31313']
+        words, pairs, targets = expand_transition_candidates(states, words, [(0, 1, 0), (0, 2, 0)], FORBIDDEN)
+        self.assertEqual([word for word in words if word == '31313'], ['31313'])
+        output = StringIO()
+        write_state_data(output, self.representatives, words, FORBIDDEN, 0,
+                         states=states, extension_targets=targets)
+        blocks = state_blocks(output.getvalue(), len(words))
+        self.assertTrue(all(block['transitions'][2] is None for block in blocks))
+        parent = next(s for s in states if s.word == '3131')
+        self.assertTrue(all(blocks[parent.id]['transitions'][i] is None
+                            for i, word in enumerate(words) if word == '3'))
+
     def test_cli_and_metadata_reproduce_named_states(self):
         with tempfile.TemporaryDirectory(prefix='named-state-cli-') as directory:
             work = Path(directory)
@@ -234,6 +355,8 @@ class NamedStateTests(unittest.TestCase):
             meta = json.loads((work / 'first.meta.json').read_text())
             self.assertEqual(meta['named_state_ids'], {'periodic': 22, 'lower': 23})
             self.assertEqual(len(meta['keys']), 24)
+            self.assertEqual(len(meta['extension_targets']), len(meta['extensions']))
+            self.assertTrue(any(target == 22 for target in meta['extension_targets']))
             self.assertEqual(meta['keys'][-2], meta['keys'][-1])
             self.assertEqual((work / 'first.dat').read_text().splitlines()[0].split()[1], '24')
             spec.unlink()

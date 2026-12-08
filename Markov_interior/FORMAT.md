@@ -61,7 +61,7 @@ FREIMAN_DYADIC_GRAPH_V2 S E L H T P
 | Field | Meaning |
 |---|---|
 | `S` | Number of one-sided states; the same state list serves left and right |
-| `E` | Number of extension words, including the empty word at ID 0 |
+| `E` | Number of transition candidates, including the empty word at ID 0; words may repeat for different destinations |
 | `L`, `H` | First and last derivative-ratio bin exponents, both inclusive |
 | `T` | Number of relative interval types, equal to `--grid` |
 | `P` | Number of candidate pairs of extension words |
@@ -218,12 +218,12 @@ For retained suffix `12`, this gives
 `r=(1+z)/(3+2*z) in [5/14,9/23]`. Concrete starting words are checked
 against this range separately; a representative labels the state.
 
-The Python generation functions also accept explicit geometry. For example:
+The Python generation functions also accept explicit state parameters. For example:
 
 ```python
-state = state_geometry(key, '33', extensions, ('31313',),
-                       r_bounds=('3/10', '31/100'),
-                       anchor=periodic_tail_value('', '3'))
+state_data = compute_state_data(key, '33', extensions, ('31313',),
+                                r_bounds=('3/10', '31/100'),
+                                anchor=periodic_tail_value('', '3'))
 ```
 
 This uses a closed rational `r` interval and the derivative at `[0;overline(3)]`.
@@ -235,8 +235,8 @@ a general reference. `derivative_scale_bounds` accepts `parent_anchor` and
 
 `write_state_data(..., state_options={key: {'r_bounds': (lo, hi), 'anchor': z}})`
 applies these choices by state key, including the destination's reference and
-`r` range in transition calculations. Every incoming `r` image must still fit
-its destination; otherwise generation fails. These are generation-function
+`r` range in transition calculations. A transition whose whole `r` image does
+not fit its destination writes `-1`. These are generation-function
 arguments for overriding ordinary states in memory. To save and regenerate
 explicit state definitions, use the named JSON states below.
 
@@ -274,10 +274,28 @@ unknown state fields, illegal words, and invalid numerical ranges are errors.
 Ordinary states have `name=None`. Pass this list as `states=` to
 `write_state_data` and `write_metadata`; the header uses the list's full length.
 
-Currently, an empty extension stays in the same state, including its reference;
-nonempty extensions enter ordinary states. Every `r` image is checked against
-its destination. Named destinations and successor rows are not implemented yet:
-the reader uses only the JSON's `states` section, including when given a research
+`expand_transition_candidates` keeps the original word IDs and pairs first.
+For these IDs, the empty extension stays in the same state; a nonempty extension
+enters the ordinary suffix state. It then appends candidates selecting other
+registered destinations. A destination is eligible only if its suffix key
+(including parity and forbidden-prefix match) agrees and its `r` interval
+contains the **whole** image under the appended word. Appending digit `d`
+sends `[lo,hi]` to `[1/(d+hi),1/(d+lo)]`. A mere intersection is insufficient.
+
+For example, if `'33'` has original ID 12, additional IDs can append the same
+`'33'` and select state 22 (`periodic`) or 23 (`lower`). These have the same
+physical child endpoints, but their derivative scales use different references.
+An empty-word candidate can also change reference when the destination's `r`
+interval contains the parent's interval. Each original pair expands into all
+combinations of its two words' variants, retaining its branch flag. No new
+word pairs, and no empty/empty pairs, are introduced.
+
+Each state block has `E` transition rows, including the extra candidates.
+A fixed-destination candidate writes `-1` for a parent with a different resulting
+key, an illegal append, or an `r` image outside that destination. Without named
+states, generated input and metadata stay byte-for-byte unchanged.
+
+The reader uses only the JSON's `states` section, including when given a research
 fixture that also contains `rows`. Loading that fixture does not import its
 successor menus or establish its closure or the Freiman ray.
 
@@ -388,7 +406,8 @@ empty word. Exact rational values are strings, not JSON decimal numbers.
 | `low`, `high` | Inclusive bin exponents `L,H` |
 | `keys` | State keys `[matched_prefix_length, parity, suffix_digits]`, in state-ID order |
 | `prototypes` | Representative words, in the same state-ID order |
-| `extensions` | Appended words, in extension-ID order |
+| `extensions` | Appended words, in candidate-ID order; repeated words can select different destinations |
+| `extension_targets` | With named states: one entry per candidate; null selects the original default, an integer fixes the destination state ID |
 | `pairs` | The same triples as the `.dat` pair section, in the same order |
 | `bands` | Exact relative endpoint pairs, in type-ID order |
 | `radicand` | Quadratic-field radicand: 5 for `313`, 462 for `31313`, 41667 for `31313,13131` |
@@ -615,9 +634,9 @@ requires a matching adoption array. V1 and V2 `.dat` files are not interchangeab
 |---|---|
 | Header | `prepare.py: write_header` |
 | Relative intervals | `prepare.py: write_relative_intervals` |
-| Extension pairs | `prepare.py: candidate_extensions`, `write_extension_pairs` |
+| Extension pairs | `prepare.py: candidate_extensions`, `expand_transition_candidates`, `write_extension_pairs` |
 | Ratio cuts | `prepare.py: write_ratio_cuts` |
-| State bounds, endpoints, transitions | `prepare.py: state_geometry`, `derivative_scale_bounds`, `write_state_data` |
+| State bounds, endpoints, transitions | `prepare.py: compute_state_data`, `derivative_scale_bounds`, `write_state_data` |
 | Metadata | `prepare.py: write_metadata` |
 | Regeneration and adoption-array shape | `verify.py: verify_table` |
 | Interval arithmetic and numeric-format adapters | `interval.hpp: Interval`, `WeightedIntervalSum` |

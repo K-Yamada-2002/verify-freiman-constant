@@ -43,7 +43,7 @@ commands. The source comments explain the mathematical calculations.
 ## Individual stages
 
 Append named states during input generation, keeping distinct derivative references
-for the same suffix (the JSON's successor rows are not read yet):
+for the same suffix and enumerating all compatible destinations:
 
 ```sh
 sage -python -B Markov_interior/prepare.py --forbidden 31313 \
@@ -51,6 +51,7 @@ sage -python -B Markov_interior/prepare.py --forbidden 31313 \
 ```
 
 The exact definitions and name-to-ID mapping are saved in `.meta.json`.
+Candidates with the same appended word but different destinations get separate IDs.
 See [FORMAT.md](FORMAT.md#named-additional-states) for the input fields and
 current transition rules. This command creates numeric input and metadata;
 it does not create an adoption array or prove closure.

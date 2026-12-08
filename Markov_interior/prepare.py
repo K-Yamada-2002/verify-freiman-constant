@@ -1,4 +1,4 @@
-"""Write exact geometry input and JSON labels. Run with SageMath's Python."""
+"""Write exact numeric input and JSON labels. Run with SageMath's Python."""
 import argparse
 from contextlib import ExitStack
 from dataclasses import dataclass
@@ -206,6 +206,72 @@ def candidate_extensions(args, representatives, forbidden_words):
     return list(word_ids), sorted(pairs)
 
 
+def extension_r_bounds(r_bounds, extension):
+    """Return the exact r image after appending the extension.
+
+    Each digit d sends [lo, hi] to [1/(d+hi), 1/(d+lo)].
+    Example: appending '1' to [5/14,9/23] gives [23/32,14/19].
+    """
+    lower, upper = r_bounds
+    for digit in map(int, extension):
+        lower, upper = 1 / (digit + upper), 1 / (digit + lower)
+    return lower, upper
+
+
+def expand_transition_candidates(states, words, pairs, forbidden_words):
+    """Return (words, pairs, targets), adding alternative destination IDs.
+
+    Keep every original word ID. Its target is None: stay in the same state
+    for the empty word, otherwise enter the ordinary suffix state.
+    Append a slot (word, target ID) for each other reachable destination.
+    A destination must have the resulting suffix key and contain the whole
+    r image. References may differ; the writer computes their scale later.
+
+    Example: if '33' has ID 12 and periodic state 22 is reachable, append
+    another '33' with target 22. One slot can serve several parent states;
+    parents whose r image does not fit write -1 in that slot.
+    Expand each original pair only among variants of those same two words.
+    Thus (12,12,0) also permits the periodic/periodic choice, but no new
+    digit strings or branch permissions are introduced.
+    """
+    targets = [None] * len(words)
+    if all(state.name is None for state in states):
+        return words, pairs, targets
+
+    states_by_key = {}
+    ordinary_ids = {}
+    for state in states:
+        states_by_key.setdefault(state.key, []).append(state)
+        if state.name is None:
+            ordinary_ids[state.key] = state.id
+
+    alternatives = set()
+    for parent in states:
+        for word_id, extension in enumerate(words):
+            word = parent.word + extension
+            if any(bad in word for bad in forbidden_words):
+                continue
+            key = prefix_state_key(word, len(parent.key[2]), forbidden_words)
+            default_id = ordinary_ids[key] if extension else parent.id
+            lower, upper = extension_r_bounds(parent.r_bounds, extension)
+            for child in states_by_key[key]:
+                if child.id != default_id and child.r_bounds[0] <= lower <= upper <= child.r_bounds[1]:
+                    alternatives.add((word_id, child.id))
+
+    # Preserve the old IDs, then append variants in (word ID, state ID) order.
+    # The words list can now contain repeated strings with different targets.
+    expanded_words = list(words)
+    variants = [[i] for i in range(len(words))]
+    for word_id, child_id in sorted(alternatives):
+        variants[word_id].append(len(expanded_words))
+        expanded_words.append(words[word_id])
+        targets.append(child_id)
+    extra_pairs = {(i, j, flag) for left, right, flag in pairs
+                   for i, j in product(variants[left], variants[right])
+                   if (i, j) != (left, right)}
+    return expanded_words, list(pairs) + sorted(extra_pairs), targets
+
+
 def write_header(output, args, *, state_count, extension_count, pair_count):
     """Write one ASCII header line to the open .dat file.
 
@@ -214,11 +280,12 @@ def write_header(output, args, *, state_count, extension_count, pair_count):
         FREIMAN_DYADIC_GRAPH_V2 S E L H T P
 
     S counts the prefix states available on either side.
-    E counts the extension words, including the empty word.
+    E counts the transition candidates, including the empty word at ID 0.
+    The same word may have several IDs selecting different destinations.
     L and H are the first and last ratio-bin exponents, from --low and
     --high. Both are inclusive. Bin k runs from base**k to base**(k+1).
     T counts the relative interval types and comes directly from --grid.
-    P counts the candidate pairs of left and right extension words.
+    P counts the pairs of left and right candidate IDs.
     """
     header = (
         'FREIMAN_DYADIC_GRAPH_V2',
@@ -257,7 +324,7 @@ def write_extension_pairs(output, pairs):
     """Write one line per pair, after the relative intervals.
 
     Each line has the left extension ID, right extension ID, and flag,
-    separated by spaces. IDs are zero-based positions in the shared word
+    separated by spaces. IDs are zero-based positions in the shared candidate
     list. For example, '0 1 0' appends nothing on the left and the digit 1
     on the right. Flag 0 imposes no branch condition. Flag 1 requires both
     one-sided transitions to be eligible for the extremal branch.
@@ -349,7 +416,7 @@ def normalized_width_bounds(xi, omega, parity, r_bounds, anchor):
     return min(widths), max(widths)
 
 
-def state_geometry(state, word, extension_words, forbidden_words, *, r_bounds=None, anchor=None):
+def compute_state_data(state, word, extension_words, forbidden_words, *, r_bounds=None, anchor=None):
     """Return width, r bounds, parity, anchor ID, and the exact endpoint-to-ID dict.
 
     Defaults use state_r_bounds() and the tail giving the lower endpoint.
@@ -378,7 +445,7 @@ def state_geometry(state, word, extension_words, forbidden_words, *, r_bounds=No
         raise ValueError(f'Invalid derivative reference for {word!r}: {anchor}')
 
     endpoint_ids = {}
-    for extension in extension_words:
+    for extension in dict.fromkeys(extension_words):
         if any(bad in word + extension for bad in forbidden_words):
             continue
         for endpoint in tail_endpoints(word, extension, forbidden_words):
@@ -433,9 +500,9 @@ def read_states(path, representatives, forbidden_words, *, state_options=None):
     states = []
 
     def append(key, word, name=None, anchor_record=None, **options):
-        geometry = state_geometry(key, word, [''], forbidden_words, **options)
+        data = compute_state_data(key, word, [''], forbidden_words, **options)
         states.append(State(len(states), name, key, word,
-                            geometry['r_bounds'], geometry['anchor'], anchor_record))
+                            data['r_bounds'], data['anchor'], anchor_record))
 
     for key, word in sorted(representatives.items()):
         append(key, word, **state_options.get(key, {}))
@@ -508,16 +575,17 @@ def derivative_scale_bounds(word, extension, r_bounds, forbidden_words, *,
 
 
 def write_state_data(output, representatives, extension_words, forbidden_words, lower_tail_depth,
-                     *, state_options=None, states=None):
-    """Compute and write each state's geometry, in sorted state-key order.
+                     *, state_options=None, states=None, extension_targets=None):
+    """Compute and write each state's numeric data, in state-ID order.
 
-    Take one representative word, compute its geometry, then write its block.
+    Take one representative word, compute its data, then write its block.
     states is the ID-ordered list from read_states(); omitted means ordinary states.
     Named states retain separate IDs even when they share an ordinary suffix key.
     state_options supplies optional r_bounds and anchor by state key. For example,
     {key: {'anchor': periodic_tail_value('', '3')}} changes that state's reference.
-    Narrowing r_bounds is allowed only if every incoming transition still fits;
-    a failed containment raises an error rather than writing an invalid edge.
+    extension_targets comes from expand_transition_candidates(): None selects
+    the default destination, while an integer selects that exact state ID.
+    A mismatched suffix or an r image outside the destination writes -1.
     The first line stores the width's lower and upper numerators.
     The second line stores parity, lower and upper r numerators, anchor
     ID, and endpoint count. Bounds are rounded outward over 2**48.
@@ -527,8 +595,8 @@ def write_state_data(output, representatives, extension_words, forbidden_words, 
     the empty extension uses IDs (0, 1), and extension '1' uses (2, 1)
     in the first state. The shared upper endpoint appears once in the list.
 
-    Finish the block with one transition row per extension word, in ID order.
-    An illegal extension writes '-1'. A legal row contains seven integers
+    Finish with one row per candidate ID, including repeated extension words.
+    An unusable candidate writes '-1'. A legal row contains seven integers
 
         child_id tail_flag constant_tag scale_lower scale_upper endpoint0 endpoint1
 
@@ -562,14 +630,20 @@ def write_state_data(output, representatives, extension_words, forbidden_words, 
         states = read_states(None, representatives, forbidden_words, state_options=state_options)
     elif state_options:
         raise ValueError('Pass resolved states or state_options, not both')
+    if extension_targets is None:
+        extension_targets = [None] * len(extension_words)
+    if (len(extension_targets) != len(extension_words)
+            or any(target is not None and (type(target) is not int or not 0 <= target < len(states))
+                   for target in extension_targets)):
+        raise ValueError('Expected one valid destination ID or None per candidate')
     ordinary_ids = {state.key: state.id for state in states if state.name is None}
-    geometries = [state_geometry(state.key, state.word, extension_words, forbidden_words,
-                                 r_bounds=state.r_bounds, anchor=state.anchor) for state in states]
+    state_data = [compute_state_data(state.key, state.word, extension_words, forbidden_words,
+                                     r_bounds=state.r_bounds, anchor=state.anchor) for state in states]
     constant_scale_ids = {}
-    for definition in states:
-        state_key, word = definition.key, definition.word
-        state = geometries[definition.id]
-        lower, upper = state['width_bounds']
+    for parent in states:
+        state_key, word = parent.key, parent.word
+        parent_data = state_data[parent.id]
+        lower, upper = parent_data['width_bounds']
         width_lower = (DENOMINATOR * lower).floor()
         width_upper = (DENOMINATOR * upper).ceil()
         # 1. Append the normalized-width lower and upper numerators over 2**48.
@@ -577,13 +651,13 @@ def write_state_data(output, representatives, extension_words, forbidden_words, 
         #   124905066861958 126493390753360
         output.write(f'{width_lower} {width_upper}\n')
 
-        r_lower, r_upper = state['r_bounds']
+        r_lower, r_upper = parent_data['r_bounds']
         state_header = (
-            state['parity'],
+            parent_data['parity'],
             (DENOMINATOR * r_lower).floor(),
             (DENOMINATOR * r_upper).ceil(),
-            state['anchor_id'],
-            len(state['endpoints']),
+            parent_data['anchor_id'],
+            len(parent_data['endpoints']),
         )
         # 2. Append parity, r lower/upper numerators, anchor ID, and endpoint count.
         # State 0 in the small example writes
@@ -598,19 +672,19 @@ def write_state_data(output, representatives, extension_words, forbidden_words, 
         #   100866487089948 100866487089949
         #   124330156573740 124330156573741
         #   86238011931456 86238011931457
-        for endpoint in state['endpoints']:
+        for endpoint in parent_data['endpoints']:
             lower = (DENOMINATOR * endpoint).floor()
             upper = (DENOMINATOR * endpoint).ceil()
             output.write(f'{lower} {upper}\n')
 
-        # 4. Append one transition row per extension, including the empty word.
+        # 4. Append one transition row per candidate, including the empty word.
         # State 0 in the small example writes all four rows for '', '1', '2', '3'.
         #   0 0 1 281474976710656 281474976710656 0 1
         #   11 0 0 71969748764786 73068384612800 2 1
         #   4 0 0 33841015631187 34016662693599 3 4
         #   12 0 2 19607523429388 19607523429389 0 5
         minimizing_tail = lower_tail_prefix(word, lower_tail_depth, forbidden_words)
-        for extension in extension_words:
+        for extension, target in zip(extension_words, extension_targets):
             extended_word = word + extension
             # Default state 0 rejects '313231313', which contains '31313'.
             if any(bad in extended_word for bad in forbidden_words):
@@ -620,28 +694,34 @@ def write_state_data(output, representatives, extension_words, forbidden_words, 
             # Appending '1' to state (0, 0, '12') gives (1, 1, '21'), ID 11.
             memory = len(state_key[2])
             child_key = prefix_state_key(extended_word, memory, forbidden_words)
-            # Empty extension keeps this exact state, including its reference.
-            # Other extensions currently enter the ordinary suffix state.
-            # Example: named state 22 keeps ID 22 for '', not the ordinary '33' ID.
-            child_id = definition.id if not extension else ordinary_ids[child_key]
-            child = geometries[child_id]
+            # Original IDs use the ordinary destination (or self for '').
+            # Extra IDs select a registered state, e.g. '33' -> periodic ID 22.
+            if target is None:
+                child_id = parent.id if not extension else ordinary_ids[child_key]
+            else:
+                child_id = target
+            if states[child_id].key != child_key:
+                output.write('-1\n')
+                continue
+            child_data = state_data[child_id]
 
-            # Appending digit d maps r to 1/(d+r). Check the whole parent's
-            # interval maps inside the child's interval before using this edge.
-            image_lower, image_upper = state['r_bounds']
-            for digit in map(int, extension):
-                image_lower, image_upper = 1 / (digit + image_upper), 1 / (digit + image_lower)
-            child_lower, child_upper = child['r_bounds']
+            # Require the whole r image, not just an intersection, to fit.
+            # An image [23/32,14/19] cannot enter a box [0.72,0.73].
+            image_lower, image_upper = extension_r_bounds(parent_data['r_bounds'], extension)
+            child_lower, child_upper = child_data['r_bounds']
             if not child_lower <= image_lower <= image_upper <= child_upper:
-                raise ValueError(f'Child r interval is not preserved by {word!r} + {extension!r}')
+                output.write('-1\n')
+                continue
 
             # Evaluate the derivative scale at both r endpoints. A constant
             # gets one global tag, reused wherever the exact same value occurs.
             # The empty extension has scale 1, receives tag 1, and reuses it.
             # Default state 0 with extension '3' has scale xi**2 and gets tag 2.
+            # Periodic state 22 returning via '33' instead has scale anchor**4;
+            # targeting lower state 23 uses its lower-tail reference instead.
             scale_lower, scale_upper = derivative_scale_bounds(
-                word, extension, state['r_bounds'], forbidden_words,
-                parent_anchor=state['anchor'], child_anchor=child['anchor'])
+                word, extension, parent_data['r_bounds'], forbidden_words,
+                parent_anchor=parent_data['anchor'], child_anchor=child_data['anchor'])
             constant_tag = 0
             if scale_lower == scale_upper:
                 constant_tag = constant_scale_ids.setdefault(scale_lower, len(constant_scale_ids) + 1)
@@ -653,7 +733,7 @@ def write_state_data(output, representatives, extension_words, forbidden_words, 
 
             # Look up the child ends in the parent's exact endpoint dictionary.
             # Extension '1' from default state 0 reuses endpoint IDs (2, 1).
-            endpoint0, endpoint1 = (state['endpoints'][value]
+            endpoint0, endpoint1 = (parent_data['endpoints'][value]
                                    for value in tail_endpoints(word, extension, forbidden_words))
             record = (
                 child_id, int(follows_tail), constant_tag,
@@ -665,7 +745,7 @@ def write_state_data(output, representatives, extension_words, forbidden_words, 
 
 
 def write_metadata(output, args, representatives, extension_words, extension_pairs, forbidden_words,
-                   *, states=None):
+                   *, states=None, extension_targets=None):
     """Write JSON settings and labels in the same ID order as the V2 numeric input.
 
     Store words as digit arrays, including [] for the empty extension.
@@ -703,7 +783,7 @@ def write_metadata(output, args, representatives, extension_words, extension_pai
         'extensions': [list(map(int, word)) for word in extension_words],
         'pairs': extension_pairs,
         'bands': [[str(lower), str(upper)] for lower, upper in bands],
-        # Exact-arithmetic conventions used for state geometry.
+        # Exact-arithmetic conventions used for state data.
         'radicand': {'313': 5, '31313': 462, '31313,13131': 41667}[args.forbidden],
         'prehistory_interval': ['1/4', '4/5'],
     }
@@ -714,6 +794,10 @@ def write_metadata(output, args, representatives, extension_words, extension_pai
         metadata['additional_states'] = {
             state.name: {'word': state.word, 'r': list(map(str, state.r_bounds)),
                          'anchor': state.anchor_record} for state in named_states}
+        # Parallel to extensions: null is the default, an ID fixes the target.
+        # Repeated '33' entries can therefore select IDs 22 and 23 separately.
+        metadata['extension_targets'] = ([None] * len(extension_words) if extension_targets is None
+                                         else extension_targets)
     json.dump(metadata, output, indent=2)
     output.write('\n')
 
@@ -727,6 +811,11 @@ if __name__ == '__main__':
     representatives = representative_prefixes(args.memory, forbidden_words)
     states = read_states(args.states, representatives, forbidden_words)
     extension_words, extension_pairs = candidate_extensions(args, representatives, forbidden_words)
+    # Add destination choices without changing the original word/pair IDs.
+    # With the original certificate's settings and examples/states.json,
+    # '33' at IDs 12, 96, 97 selects default, periodic 22, lower 23.
+    extension_words, extension_pairs, extension_targets = expand_transition_candidates(
+        states, extension_words, extension_pairs, forbidden_words)
     path = args.output.expanduser().with_suffix('.dat')
     meta_path = path.with_suffix('.meta.json')
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -766,13 +855,13 @@ if __name__ == '__main__':
         #   0 100526777396662 110142382191127 0 6
         # followed by six endpoint rows and four transition rows.
         write_state_data(output, representatives, extension_words, forbidden_words,
-                         args.lower_tail_depth, states=states)
+                         args.lower_tail_depth, states=states, extension_targets=extension_targets)
 
         # Write matching settings and ID labels to the JSON buffer.
         # In the example, extensions is [[], [1], [2], [3]], and
         # lower_tail_depth is 0. A decimal base such as '1.5' becomes '3/2'.
         write_metadata(meta_output, args, representatives, extension_words, extension_pairs,
-                       forbidden_words, states=states)
+                       forbidden_words, states=states, extension_targets=extension_targets)
 
         # Create both files after all calculations. If either save fails,
         # remove files created in this attempt. Exclusive mode protects existing files.
