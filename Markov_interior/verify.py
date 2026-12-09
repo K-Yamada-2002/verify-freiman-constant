@@ -11,6 +11,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from prepare import format_tag
+
 HERE = Path(__file__).resolve().parent
 
 
@@ -29,8 +31,9 @@ def verify_table(data, name, binary, work):
     input_path, meta_path = source.with_suffix('.dat'), source.with_suffix('.meta.json')
     alive_path = data / (name + '.alive.bin')
     meta, alive = json.loads(meta_path.read_text()), alive_path.read_bytes()
-    if meta.get('format') != 'FREIMAN_DYADIC_GRAPH_V2':
-        raise ValueError('Expected V2 metadata: ' + name)
+    bits = meta.get('dyadic_bits', 48)
+    if meta.get('format') != format_tag(bits):
+        raise ValueError('Metadata format and dyadic precision differ: ' + name)
 
     # 1. Require one Boolean byte per (left state, right state, ratio bin, band).
     size = len(meta['keys']) ** 2 * (meta['high'] - meta['low'] + 1) * len(meta['bands'])
@@ -43,6 +46,8 @@ def verify_table(data, name, binary, work):
     generated = work / (name + '-input')
     command = [sys.executable, '-B', HERE / 'prepare.py', '--output', generated,
                '--forbidden', meta['language']]
+    if bits != 48:
+        command.extend(['--bits', str(bits)])
     settings = {key: meta[key] for key in
                 ('memory', 'length', 'lower_tail_depth', 'grid', 'base', 'low', 'high')}
     # Refined bin labels may end above the seed grid's final exponent.
@@ -86,11 +91,19 @@ def verify(data, tables_only=False):
 
     with tempfile.TemporaryDirectory(prefix='markov-interior-v2-verify-') as temporary:
         work = Path(temporary)
-        binary = work / 'kernel'
-        # Compile the V2 coverage verifier.
-        run(['c++', '-O3', '-std=c++17', '-pthread', HERE / 'kernel.cpp', '-o', binary])
-        tables = {name: verify_table(data, name, binary, work)
-                  for name in ('original', 'table')}
+        binaries, tables = {}, {}
+        for name in ('original', 'table'):
+            meta = json.loads((data / (name + '.meta.json')).read_text())
+            bits = meta.get('dyadic_bits', 48)
+            if meta.get('format') != format_tag(bits):
+                raise ValueError('Metadata format and dyadic precision differ: ' + name)
+            if bits not in binaries:
+                binary = work / f'kernel-{bits}'
+                # Compile once per precision; --bits 56 needs the matching C++ unit.
+                run(['c++', '-O3', '-std=c++17', '-pthread',
+                     f'-DMARKOV_INTERIOR_DYADIC_BITS={bits}', HERE / 'kernel.cpp', '-o', binary])
+                binaries[bits] = binary
+            tables[name] = verify_table(data, name, binaries[bits], work)
 
         intervals = None
         if not tables_only:

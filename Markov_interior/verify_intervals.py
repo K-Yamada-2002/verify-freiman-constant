@@ -9,7 +9,7 @@ from pathlib import Path
 from sage.all import AA, QQ, continued_fraction
 from sage.rings.continued_fraction import last_two_convergents
 
-from prepare import (extremal_tail_cycle, periodic_tail_value, prefix_state_key,
+from prepare import (extremal_tail_cycle, format_tag, periodic_tail_value, prefix_state_key,
                      state_r_bounds, tail_endpoints)
 
 HERE = Path(__file__).resolve().parent
@@ -45,7 +45,7 @@ def read_inputs(data):
     tables = {}
     for name in ('original', 'table'):
         meta = json.loads((data / (name + '.meta.json')).read_text())
-        if meta.get('format') != 'FREIMAN_DYADIC_GRAPH_V2':
+        if meta.get('format') != format_tag(meta.get('dyadic_bits', 48)):
             raise ValueError('Expected V2 metadata: ' + name)
         if meta['language'] != roots[name]['language']:
             raise ValueError('Root and table languages differ: ' + name)

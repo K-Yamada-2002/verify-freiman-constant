@@ -7,7 +7,12 @@
 #include <limits>
 #include <stdexcept>
 
-inline constexpr int64_t DENOMINATOR = int64_t(1) << 48;
+#ifndef MARKOV_INTERIOR_DYADIC_BITS
+#define MARKOV_INTERIOR_DYADIC_BITS 48
+#endif
+static_assert(MARKOV_INTERIOR_DYADIC_BITS == 48 || MARKOV_INTERIOR_DYADIC_BITS == 56,
+              "Numeric V2 inputs use either 48 or 56 dyadic bits");
+inline constexpr int64_t DENOMINATOR = int64_t(1) << MARKOV_INTERIOR_DYADIC_BITS;
 
 // Closed intervals with outward rounding. The public interface fixes the input
 // format, not the arithmetic backend: from_numerators(D/4,D/2) means [1/4,1/2].

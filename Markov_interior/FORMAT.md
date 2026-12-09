@@ -30,11 +30,19 @@ mathematical code uses the interval operators and `is_nonnegative()`.
 The denominator is part of the file interface, independent of the internal
 arithmetic implementation.
 
-The common denominator is fixed in the code, not stored in the header:
+The default common denominator is:
 
 ```text
 D = 2^48 = 281474976710656
 ```
+
+`prepare.py --bits 56` selects `D=2^56=72057594037927936` and header tag
+`FREIMAN_DYADIC_GRAPH_V2_D56`. Compile the kernel with
+`-DMARKOV_INTERIOR_DYADIC_BITS=56` to read it. An unflagged build uses 48 bits;
+each build rejects the other tag. All records have the same layout, and every
+bound numerator uses the selected denominator. The numeric examples below use
+the default 48 bits. Metadata omits `dyadic_bits` at 48 bits and records 56
+otherwise; `verify.py` uses that value for regeneration and compilation.
 
 A bound record `lo hi` means the closed interval `[lo/D, hi/D]`.
 For a single exact number `x`, the generator writes
@@ -314,7 +322,7 @@ for a complete file including the named state definitions:
 Both names must be registered states. Endpoints are exact rational strings or
 integers, never JSON floats. Require a positive ratio interval inside the base
 grid's outer cuts, and `0 <= band[0] < band[1] <= 1`. Band endpoints must be
-exact multiples of `1/2^48`; they are written without rounding. Optional
+exact multiples of `1/D` at the selected precision; they are written without rounding. Optional
 `successors` are read as described below.
 
 Insert each ratio endpoint into the sorted, deduplicated cut list. For seed
@@ -468,7 +476,8 @@ empty word. Exact rational values are strings, not JSON decimal numbers.
 
 | Field | Meaning |
 |---|---|
-| `format` | `"FREIMAN_DYADIC_GRAPH_V2"` |
+| `format` | `"FREIMAN_DYADIC_GRAPH_V2"` at 48 bits, or `"FREIMAN_DYADIC_GRAPH_V2_D56"` at 56 bits |
+| `dyadic_bits` | Optional precision: absent means 48; value 56 selects denominator `2^56` and the D56 format tag |
 | `language` | Comma-separated forbidden words |
 | `forbidden` | The same words as digit arrays |
 | `memory` | Number of trailing digits in a state key |

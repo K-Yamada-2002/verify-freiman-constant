@@ -81,6 +81,18 @@ These pairs use flag 0 independently of `--length` and `--lower-tail-depth`.
 The source row's appends and destinations must pass legality, suffix-key, and
 whole-interval `r` checks. The command still creates no adoption array.
 
+Use `prepare.py --bits 56` for denominator `2^56`. The default is `2^48`,
+with unchanged saved inputs. Compile its matching kernel with:
+
+```sh
+c++ -O3 -std=c++17 -pthread -DMARKOV_INTERIOR_DYADIC_BITS=56 \
+  Markov_interior/kernel.cpp -o /tmp/markov-kernel-56
+```
+
+The 56-bit header is `FREIMAN_DYADIC_GRAPH_V2_D56`; a kernel rejects a different
+precision tag. `verify.py` reads `dyadic_bits` from metadata and regenerates
+and compiles at that precision, supporting 48/56-bit tables in the same run.
+
 Replay one fixed adoption table directly:
 
 ```sh

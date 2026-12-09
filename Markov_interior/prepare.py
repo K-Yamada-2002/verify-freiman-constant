@@ -16,6 +16,13 @@ UNRESTRICTED = 0
 REQUIRE_BRANCH = 1
 
 
+def format_tag(bits):
+    """Identify the denominator in the header: 48 uses V2, 56 uses V2_D56."""
+    if type(bits) is not int or bits not in (48, 56):
+        raise ValueError('Dyadic precision must be 48 or 56 bits')
+    return 'FREIMAN_DYADIC_GRAPH_V2' + ('_D56' if bits == 56 else '')
+
+
 @dataclass(frozen=True)
 class State:
     id: int
@@ -38,6 +45,8 @@ def parse_args():
                         help='Trailing digits retained in each state')
     parser.add_argument('--states', type=Path,
                         help='JSON states and optional rows defining extra ratio cuts and bands')
+    parser.add_argument('--bits', type=int, choices=(48, 56), default=48,
+                        help='Dyadic denominator 2^bits; default 48 preserves the saved inputs')
     parser.add_argument('--length', type=int, default=3,
                         help='Maximum total extension length in ordinary pairs')
     parser.add_argument('--lower-tail-depth', type=int, default=10,
@@ -53,8 +62,8 @@ def parse_args():
     parser.add_argument('--high', type=int, default=140,
                         help='Last ratio-bin exponent, inclusive')
     args = parser.parse_args()
-    if args.grid < 2 or DENOMINATOR % args.grid != 0:
-        parser.error('--grid must be a power of two from 2 through 2^48')
+    if args.grid < 2 or (1 << args.bits) % args.grid != 0:
+        parser.error(f'--grid must be a power of two from 2 through 2^{args.bits}')
     if args.memory < 2 or args.length < 1 or args.lower_tail_depth < 0:
         parser.error('Require --memory >= 2, --length >= 1, and --lower-tail-depth >= 0')
     if args.macro and args.forbidden != '31313':
@@ -372,6 +381,7 @@ def write_header(output, args, *, state_count, extension_count, pair_count, bin_
         FREIMAN_DYADIC_GRAPH_V2 S E L H T P
 
     S counts the prefix states available on either side.
+    The format tag gains _D56 when --bits 56 selects denominator 2^56.
     E counts the transition candidates, including the empty word at ID 0.
     The same word may have several IDs selecting different destinations.
     L is --low; H=L+bin_count-1. These are inclusive bin labels.
@@ -380,7 +390,7 @@ def write_header(output, args, *, state_count, extension_count, pair_count, bin_
     P counts the pairs of left and right candidate IDs.
     """
     header = (
-        'FREIMAN_DYADIC_GRAPH_V2',
+        format_tag(DENOMINATOR.bit_length() - 1),
         state_count,
         extension_count,
         args.low,
@@ -397,12 +407,13 @@ def write_relative_intervals(output, bands):
     In a parent interval [a, b], a relative interval [p, q] selects
     [a + p*(b-a), a + q*(b-a)]. Each line stores the two numerators over
     DENOMINATOR. Endpoints must be exactly representable; do not round a band.
-    Example: [21/128,23/128] writes '46179488366592 50577534877696'.
+    At the default 48 bits, [21/128,23/128] writes
+    '46179488366592 50577534877696'.
     """
     for lower, upper in bands:
         scaled = (DENOMINATOR * lower, DENOMINATOR * upper)
         if any(value.denominator != 1 for value in scaled):
-            raise ValueError(f'Band endpoints must be multiples of 1/2^48: {(lower, upper)}')
+            raise ValueError(f'Band endpoints must be multiples of 1/{DENOMINATOR}: {(lower, upper)}')
         output.write(f'{int(scaled[0])} {int(scaled[1])}\n')
 
 
@@ -426,7 +437,7 @@ def write_ratio_cuts(output, cuts):
     For base=3/2 and exponents -1 through 0, the original cuts are
     2/3, 1, 3/2. A row ratio [3/4,5/4] inserts two more lines.
 
-    Each line encloses one boundary using two numerators over 2**48.
+    Each line encloses one boundary using two numerators over DENOMINATOR.
     Multiply the exact rational boundary by DENOMINATOR, then take its
     floor and ceiling. The two numerators coincide for an exact cut.
     """
@@ -758,7 +769,7 @@ def write_state_data(output, representatives, extension_words, forbidden_words, 
     A mismatched suffix or an r image outside the destination writes -1.
     The first line stores the width's lower and upper numerators.
     The second line stores parity, lower and upper r numerators, anchor
-    ID, and endpoint count. Bounds are rounded outward over 2**48.
+    ID, and endpoint count. Bounds are rounded outward over DENOMINATOR.
     Then write one lower/upper numerator pair per distinct endpoint.
     The endpoint ID is its zero-based row number within this list.
     IDs follow first appearance in the candidate words. For example,
@@ -773,7 +784,7 @@ def write_state_data(output, representatives, extension_words, forbidden_words, 
     Tail flag 1 requires a nonempty extension of at most lower_tail_depth
     digits, matching the minimizing tail through its next-to-last digit.
     Equal positive constant tags certify exactly equal, r-independent scales
-    across all parent states. Scale bounds are numerators over 2**48, and
+    across all parent states. Scale bounds are numerators over DENOMINATOR, and
     the two endpoint IDs refer to this parent's endpoint list.
     With --length 1 and --lower-tail-depth 0 in the default language,
     state 0 has six endpoints and four extensions. Its complete block is
@@ -816,7 +827,7 @@ def write_state_data(output, representatives, extension_words, forbidden_words, 
         lower, upper = parent_data['width_bounds']
         width_lower = (DENOMINATOR * lower).floor()
         width_upper = (DENOMINATOR * upper).ceil()
-        # 1. Append the normalized-width lower and upper numerators over 2**48.
+        # 1. Append the normalized-width bounds in the chosen dyadic unit.
         # State 0 in the small example above writes
         #   124905066861958 126493390753360
         output.write(f'{width_lower} {width_upper}\n')
@@ -934,7 +945,7 @@ def write_metadata(output, args, representatives, extension_words, extension_pai
         ratio_cuts, bands = build_grids(args, rows)
     metadata = {
         # Generation settings. Base is normalized, so '1.02' becomes '51/50'.
-        'format': 'FREIMAN_DYADIC_GRAPH_V2',
+        'format': format_tag(DENOMINATOR.bit_length() - 1),
         'language': args.forbidden,
         'forbidden': [list(map(int, word)) for word in forbidden_words],
         'memory': args.memory,
@@ -981,6 +992,10 @@ def write_metadata(output, args, representatives, extension_words, extension_pai
                 # Example: ['31','321'] must remain registered after the JSON is gone.
                 record['successors'] = row['successors']
             metadata['additional_rows'].append(record)
+    if DENOMINATOR != 1 << 48:
+        # Record only non-default precision; old metadata stays byte-for-byte equal.
+        # dyadic_bits=56 means each bound numerator is divided by 2^56.
+        metadata['dyadic_bits'] = DENOMINATOR.bit_length() - 1
     json.dump(metadata, output, indent=2)
     output.write('\n')
 
@@ -990,6 +1005,9 @@ if __name__ == '__main__':
     #   sage -python -B Markov_interior/prepare.py --output /tmp/demo --grid 4 \
     #       --length 1 --lower-tail-depth 0 --base 3/2 --low -1 --high 0
     args = parse_args()
+    # Choose one denominator for every numeric section in this run.
+    # Example: --bits 56 writes exactly 1 as 72057594037927936 twice.
+    DENOMINATOR = 1 << args.bits
     forbidden_words = tuple(args.forbidden.split(','))
     representatives = representative_prefixes(args.memory, forbidden_words)
     states = read_states(args.states, representatives, forbidden_words)

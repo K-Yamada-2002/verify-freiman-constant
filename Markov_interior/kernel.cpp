@@ -17,6 +17,11 @@ using namespace std;
 const string usage =
     "Usage: kernel input.dat output.json [adopted.alive.bin | --round-limit N]\n";
 
+// The tag fixes the unit of every numerator; reject a different precision.
+// Example: a D56 build reads 72057594037927936 as 1, not as 256.
+const char* const input_format = MARKOV_INTERIOR_DYADIC_BITS == 48
+    ? "FREIMAN_DYADIC_GRAPH_V2" : "FREIMAN_DYADIC_GRAPH_V2_D56";
+
 struct Arguments {
     string input_path;
     string output_path;
@@ -192,8 +197,8 @@ Header read_header(istream& input) {
     Header header;
     if (!(fields >> format >> header.state_count >> header.extension_count
                  >> header.low >> header.high >> header.type_count >> header.pair_count)
-        || format != "FREIMAN_DYADIC_GRAPH_V2") {
-        throw runtime_error("Expected a V2 header with six integer fields");
+        || format != input_format) {
+        throw runtime_error(string("Expected ") + input_format + " with six integer fields");
     }
     string extra;
     if (fields >> extra) {
