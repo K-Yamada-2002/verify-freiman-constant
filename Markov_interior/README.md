@@ -69,6 +69,18 @@ The cuts become `[2/3,3/4,1,5/4,3/2]`, and `[21/128,23/128]` is appended
 as interval type 4. Existing `.alive.bin` arrays require transfer to the new
 dimensions; this command writes only `.dat` and `.meta.json`.
 
+Use [examples/successors.json](examples/successors.json) to also register explicit
+append pairs such as `31/321`, with optional named destinations:
+
+```sh
+sage -python -B Markov_interior/prepare.py --forbidden 31313 \
+  --states Markov_interior/examples/successors.json --output /tmp/successor-table
+```
+
+These pairs use flag 0 independently of `--length` and `--lower-tail-depth`.
+The source row's appends and destinations must pass legality, suffix-key, and
+whole-interval `r` checks. The command still creates no adoption array.
+
 Replay one fixed adoption table directly:
 
 ```sh

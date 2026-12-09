@@ -17,7 +17,8 @@ from sage.all import QQ, continued_fraction
 from prepare import (DENOMINATOR, build_grids, candidate_extensions, compute_state_data, derivative_scale_bounds,
                      expand_transition_candidates, extension_r_bounds,
                      normalized_width_bounds, periodic_tail_value, prefix_state_key,
-                     read_rows, read_states, representative_prefixes, state_r_bounds,
+                     read_rows, read_states, read_successors, register_successors,
+                     representative_prefixes, state_r_bounds,
                      tail_endpoints, write_header, write_ratio_cuts, write_relative_intervals,
                      write_state_data)
 from verify import run, verify_table
@@ -490,6 +491,154 @@ class RowGridTests(unittest.TestCase):
         for suffix in ('.dat', '.meta.json'):
             self.assertEqual((self.work / ('refined' + suffix)).read_bytes(),
                              (replay_work / ('refined-input' + suffix)).read_bytes())
+
+
+class SuccessorTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix='successor-test-')
+        self.addCleanup(self.temporary.cleanup)
+        self.work = Path(self.temporary.name)
+        self.spec = self.work / 'input.json'
+        self.example = json.loads((HERE / 'examples/successors.json').read_text())
+        self.representatives = representative_prefixes(2, FORBIDDEN)
+        self.load()
+
+    def load(self):
+        self.spec.write_text(json.dumps(self.example))
+        self.states = read_states(self.spec, self.representatives, FORBIDDEN)
+        self.rows = read_rows(self.spec, self.states)
+
+    def candidates(self, length=1, depth=0):
+        args = SimpleNamespace(length=length, lower_tail_depth=depth, macro=False)
+        words, pairs = candidate_extensions(args, self.representatives, FORBIDDEN)
+        return expand_transition_candidates(self.states, words, pairs, FORBIDDEN)
+
+    def test_reader_keeps_append_words_and_optional_targets(self):
+        self.assertEqual(self.rows[0]['successors'], self.example['rows'][0]['successors'])
+        self.assertEqual(read_successors([{'append': ['', '3'], 'states': [None, 'lower']}],
+                                        {'periodic', 'lower'}),
+                         [{'append': ['', '3'], 'states': [None, 'lower']}])
+
+    def test_invalid_successor_shapes_are_rejected(self):
+        records = [None, {}, [None], [{}], [{'append': ['1', '2'], 'flag': 0}],
+                   [{'append': '12'}], [{'append': ['1']}], [{'append': ['', '']}],
+                   [{'append': [1, '2']}], [{'append': ['4', '2']}],
+                   [{'append': ['0', '2']}], [{'append': ['1 ', '2']}],
+                   [{'append': ['1', '2'], 'states': None}],
+                   [{'append': ['1', '2'], 'states': ['lower']}],
+                   [{'append': ['1', '2'], 'states': ['unknown', None]}],
+                   [{'append': ['1', '2'], 'states': [22, 23]}]]
+        for moves in records:
+            with self.subTest(moves=moves), self.assertRaises(ValueError):
+                read_successors(moves, {'periodic', 'lower'})
+
+    def test_long_pairs_append_ids_once_and_preserve_all_existing_ids(self):
+        words, pairs, targets = self.candidates()
+        move = {'append': ['31', '321']}
+        rows = [{**self.rows[0], 'successors': [move, move]}]
+        new_words, new_pairs, new_targets = register_successors(
+            self.states, words, pairs, targets, rows, FORBIDDEN)
+        self.assertEqual(new_words, words + ['31', '321'])
+        self.assertEqual(new_targets, targets + [None, None])
+        self.assertEqual(new_pairs, pairs + [(len(words), len(words) + 1, 0)])
+        self.assertEqual(register_successors(self.states, words, pairs, targets, [], FORBIDDEN),
+                         (words, pairs, targets))
+
+    def test_named_targets_reuse_candidates_and_add_an_unrestricted_pair(self):
+        words, pairs, targets = self.candidates(length=2, depth=2)
+        left = next(i for i, entry in enumerate(zip(words, targets)) if entry == ('33', 22))
+        right = next(i for i, entry in enumerate(zip(words, targets)) if entry == ('33', 23))
+        self.assertIn((left, right, 1), pairs)
+        rows = [{**self.rows[0], 'successors': [self.rows[0]['successors'][1]]}]
+        new_words, new_pairs, new_targets = register_successors(
+            self.states, words, pairs, targets, rows, FORBIDDEN)
+        self.assertEqual((new_words, new_targets), (words, targets))
+        self.assertEqual(new_pairs, pairs + [(left, right, 0)])
+
+    def test_writer_uses_requested_references_and_the_actual_child_endpoints(self):
+        words, pairs, targets = self.candidates()
+        words, pairs, targets = register_successors(
+            self.states, words, pairs, targets, self.rows, FORBIDDEN)
+        output = StringIO()
+        write_state_data(output, self.representatives, words, FORBIDDEN, 0,
+                         states=self.states, extension_targets=targets)
+        blocks = state_blocks(output.getvalue(), len(words))
+        named = {state.name: state for state in self.states if state.name is not None}
+        ordinary = {state.key: state for state in self.states if state.name is None}
+        for move in self.rows[0]['successors']:
+            for source, extension, name in zip(self.rows[0]['states'], move['append'],
+                                               move.get('states', [None, None])):
+                parent = named[source]
+                key = prefix_state_key(parent.word + extension, 2, FORBIDDEN)
+                child = ordinary[key] if name is None else named[name]
+                target = None if name is None else child.id
+                slot = list(zip(words, targets)).index((extension, target))
+                record = blocks[parent.id]['transitions'][slot]
+                self.assertEqual(record[0], child.id)
+                scale = derivative_scale_bounds(parent.word, extension, parent.r_bounds, FORBIDDEN,
+                                                parent_anchor=parent.anchor, child_anchor=child.anchor)
+                self.assertEqual(record[3:5], [(DENOMINATOR * scale[0]).floor(),
+                                               (DENOMINATOR * scale[1]).ceil()])
+                for endpoint_id, endpoint in zip(record[5:], tail_endpoints(parent.word, extension, FORBIDDEN)):
+                    lo, hi = map(int, blocks[parent.id]['state_data'][2 + endpoint_id].split())
+                    self.assertLessEqual(QQ((lo, DENOMINATOR)), endpoint)
+                    self.assertGreaterEqual(QQ((hi, DENOMINATOR)), endpoint)
+
+    def test_empty_extension_can_keep_or_change_reference(self):
+        words, pairs, targets = self.candidates()
+        moves = [{'append': ['', '33'], 'states': [None, 'periodic']},
+                 {'append': ['', '33'], 'states': ['lower', None]}]
+        rows = [{**self.rows[0], 'successors': moves}]
+        words, pairs, targets = register_successors(self.states, words, pairs, targets, rows, FORBIDDEN)
+        output = StringIO()
+        write_state_data(output, self.representatives, words, FORBIDDEN, 0,
+                         states=self.states, extension_targets=targets)
+        blocks = state_blocks(output.getvalue(), len(words))
+        default = list(zip(words, targets)).index(('', None))
+        changed = list(zip(words, targets)).index(('', 23))
+        self.assertEqual(blocks[22]['transitions'][default][0], 22)
+        self.assertEqual(blocks[22]['transitions'][changed][0], 23)
+        self.assertNotEqual(blocks[22]['transitions'][changed][3:5], [DENOMINATOR, DENOMINATOR])
+
+    def test_wrong_keys_narrow_targets_and_forbidden_appends_are_rejected(self):
+        for name, word, interval, extension, error in (
+                ('wrong', '22', None, '33', 'wrong key'),
+                ('narrow', '33', ['3/10', '3/10'], '33', 'r image does not fit'),
+                ('edge', '3131', None, '3', 'Illegal successor')):
+            with self.subTest(name=name):
+                key = prefix_state_key(word, 2, FORBIDDEN)
+                record = {'word': word, 'r': interval or list(map(str, state_r_bounds(key, word))),
+                          'anchor': None}
+                self.example['states'][name] = record
+                row = self.example['rows'][0]
+                row['states'] = ['edge' if name == 'edge' else 'periodic', 'lower']
+                move = {'append': [extension, '1']}
+                if name != 'edge':
+                    move['states'] = [name, None]
+                row['successors'] = [move]
+                self.load()
+                words, pairs, targets = self.candidates()
+                with self.assertRaisesRegex(ValueError, error):
+                    register_successors(self.states, words, pairs, targets, self.rows, FORBIDDEN)
+
+    def test_cli_metadata_preserves_successors_and_reproduces_candidate_ids(self):
+        command = [sys.executable, '-B', str(HERE / 'prepare.py'), '--forbidden', '31313',
+                   '--length', '1', '--lower-tail-depth', '0', '--grid', '4',
+                   '--base', '3/2', '--low', '-1', '--high', '0', '--states', str(self.spec)]
+        subprocess.run(command + ['--output', str(self.work / 'first')],
+                       check=True, capture_output=True, text=True)
+        meta = json.loads((self.work / 'first.meta.json').read_text())
+        self.assertEqual(meta['additional_rows'], self.example['rows'])
+        first = meta['extensions'].index([3, 1])
+        second = meta['extensions'].index([3, 2, 1])
+        self.assertIn([first, second, 0], meta['pairs'])
+        self.spec.unlink()
+        self.spec.write_text(json.dumps({'states': meta['additional_states'], 'rows': meta['additional_rows']}))
+        subprocess.run(command + ['--output', str(self.work / 'second')],
+                       check=True, capture_output=True, text=True)
+        for suffix in ('.dat', '.meta.json'):
+            self.assertEqual((self.work / ('first' + suffix)).read_bytes(),
+                             (self.work / ('second' + suffix)).read_bytes())
 
 
 if __name__ == '__main__':

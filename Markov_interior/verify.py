@@ -53,7 +53,7 @@ def verify_table(data, name, binary, work):
     if meta['macro']:
         command.append('--macro')
     if 'additional_states' in meta or 'additional_rows' in meta:
-        # Recreate both state definitions and row intervals, without the source JSON.
+        # Restore states, row intervals, and successor choices from metadata.
         spec = {'states': meta.get('additional_states', {})}
         if 'additional_rows' in meta:
             spec['rows'] = meta['additional_rows']

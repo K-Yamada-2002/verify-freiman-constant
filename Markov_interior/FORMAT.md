@@ -296,9 +296,9 @@ A fixed-destination candidate writes `-1` for a parent with a different resultin
 key, an illegal append, or an `r` image outside that destination. Without named
 states, generated input and metadata stay byte-for-byte unchanged.
 
-The optional `rows` section also supplies ratio cuts and relative bands, as below.
-Successor menus are not imported yet. Loading a research fixture does not
-establish its closure or the Freiman ray.
+The optional `rows` section also supplies ratio cuts, relative bands, and explicit
+successor choices, as below. Loading a research fixture does not establish its
+closure or the Freiman ray.
 
 ### Additional row intervals
 
@@ -314,8 +314,8 @@ for a complete file including the named state definitions:
 Both names must be registered states. Endpoints are exact rational strings or
 integers, never JSON floats. Require a positive ratio interval inside the base
 grid's outer cuts, and `0 <= band[0] < band[1] <= 1`. Band endpoints must be
-exact multiples of `1/2^48`; they are written without rounding. Other row fields,
-including research successor menus, are not consumed in this stage.
+exact multiples of `1/2^48`; they are written without rounding. Optional
+`successors` are read as described below.
 
 Insert each ratio endpoint into the sorted, deduplicated cut list. For seed
 `base=3/2`, `low=-1`, `high=0`, cuts `[2/3,1,3/2]` become
@@ -330,6 +330,48 @@ layout is unchanged: it contains `H-L+2` cut records and `T` relative intervals.
 Metadata saves the exact row intervals and the seed exponents for regeneration.
 This creates numeric input and metadata only; adoption-array transfer and
 adoption of the named rows are separate steps.
+
+### Explicit successor choices
+
+Each row can add a `successors` list; see
+[examples/successors.json](examples/successors.json):
+
+```json
+"successors": [
+  {"append": ["31", "321"]},
+  {"append": ["33", "33"], "states": ["periodic", "lower"]}
+]
+```
+
+Each `append` contains two digit strings in 1–3. Either may be empty, but
+not both: a step must extend at least one side. Optional `states` contains
+two registered names or nulls. Omission/null selects the usual destination:
+the current state for an empty word, otherwise the ordinary resulting suffix
+state. A name selects that exact state, including its `r` range and reference.
+
+`read_successors` checks the record structure and retains the digit strings
+and optional names. After automatic candidate expansion, `register_successors`
+checks each append against the source state named by its row: no forbidden word,
+the correct destination key, and the whole `r` image inside the destination.
+An invalid explicit choice raises an error rather than silently omitting it.
+
+Reuse IDs by `(appended word, target ID or null)`; append missing candidates in
+first-appearance order. For example, starting with four default candidates
+`['','1','2','3']`, `31/321` adds IDs 4 and 5, then writes pair `4 5 0`.
+Existing automatic candidate and pair IDs remain in place. Both automatic
+destination expansion and explicit successor registration use
+`make_candidate_register`: it reuses `(word,target)` IDs and appends missing
+candidates to both label lists. Explicit pairs use flag 0 regardless of their
+lengths or the minimizing tail. If flag 1 already
+exists for the same two IDs, keep it and add flag 0; repeated flag-0 pairs
+are written only once.
+
+These are shared candidate pairs: the kernel can try them at any parent where
+both transition records are usable. Each state writes one record per candidate,
+using the selected child's reference for the scale and writing `-1` when the
+candidate cannot be used there. Metadata retains successor choices inside
+`additional_rows`, so regeneration requires no original JSON file. Registration
+does not adopt the source rows or prove their coverage.
 
 ### Endpoint records
 
@@ -448,7 +490,7 @@ empty word. Exact rational values are strings, not JSON decimal numbers.
 | `prehistory_interval` | `['1/4','4/5']`, the `z` range used to bound `r` |
 | `named_state_ids` | Optional map from each added state's name to its independent ID |
 | `additional_states` | Optional exact JSON state definitions, sufficient to recreate `--states` input |
-| `additional_rows` | Optional named state pairs with exact ratio and band intervals, sufficient for grid regeneration |
+| `additional_rows` | Optional named state pairs with exact ratio/band intervals and successor choices, sufficient for regeneration |
 
 `matched_prefix_length` is the length of the longest suffix matching a
 **proper prefix** of a forbidden word. Thus `3131` in the default language
@@ -670,7 +712,7 @@ requires a matching adoption array. V1 and V2 `.dat` files are not interchangeab
 |---|---|
 | Header | `prepare.py: write_header` |
 | Relative intervals | `prepare.py: write_relative_intervals` |
-| Extension pairs | `prepare.py: candidate_extensions`, `expand_transition_candidates`, `write_extension_pairs` |
+| Extension pairs | `prepare.py: candidate_extensions`, `expand_transition_candidates`, `register_successors`, `write_extension_pairs` |
 | Ratio cuts | `prepare.py: write_ratio_cuts` |
 | State bounds, endpoints, transitions | `prepare.py: compute_state_data`, `derivative_scale_bounds`, `write_state_data` |
 | Metadata | `prepare.py: write_metadata` |

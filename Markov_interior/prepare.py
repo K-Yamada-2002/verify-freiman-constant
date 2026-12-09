@@ -218,6 +218,27 @@ def extension_r_bounds(r_bounds, extension):
     return lower, upper
 
 
+def make_candidate_register(words, targets):
+    """Return register(word, target), updating the supplied lists in place.
+
+    Reuse IDs by (word, target); append both lists only for a new candidate.
+    Example: with words=['','33'] and targets=[None,None], registering
+    ('33',22) returns ID 2. Repeating it returns 2 without appending;
+    ('33',None) still returns the original ID 1.
+    """
+    candidate_ids = {(word, target): i for i, (word, target) in enumerate(zip(words, targets))}
+
+    def register(word, target):
+        candidate = (word, target)
+        if candidate not in candidate_ids:
+            candidate_ids[candidate] = len(words)
+            words.append(word)
+            targets.append(target)
+        return candidate_ids[candidate]
+
+    return register
+
+
 def expand_transition_candidates(states, words, pairs, forbidden_words):
     """Return (words, pairs, targets), adding alternative destination IDs.
 
@@ -261,15 +282,63 @@ def expand_transition_candidates(states, words, pairs, forbidden_words):
     # Preserve the old IDs, then append variants in (word ID, state ID) order.
     # The words list can now contain repeated strings with different targets.
     expanded_words = list(words)
+    register = make_candidate_register(expanded_words, targets)
     variants = [[i] for i in range(len(words))]
     for word_id, child_id in sorted(alternatives):
-        variants[word_id].append(len(expanded_words))
-        expanded_words.append(words[word_id])
-        targets.append(child_id)
+        variants[word_id].append(register(words[word_id], child_id))
     extra_pairs = {(i, j, flag) for left, right, flag in pairs
                    for i, j in product(variants[left], variants[right])
                    if (i, j) != (left, right)}
     return expanded_words, list(pairs) + sorted(extra_pairs), targets
+
+
+def register_successors(states, words, pairs, targets, rows, forbidden_words):
+    """Return (words, pairs, targets) with the rows' successor choices added.
+
+    Reuse candidate IDs by (appended word, target); None means the usual
+    destination: self for '', otherwise the ordinary suffix state. A named
+    target selects that exact state. Check legality, suffix key, and the
+    whole r image for the parent named in the row before registering it.
+
+    Example: starting with words ['', '1', '2', '3'] and default targets,
+    {'append': ['31','321']} adds IDs 4 and 5 and pair (4,5,0). The pair
+    writer emits '4 5 0'; the state writer computes the seven-integer
+    transition record for each side. A named '33' target reuses its existing
+    candidate ID when available. All original candidate and pair IDs stay.
+    Explicit pairs use flag 0; their lengths need not satisfy --length.
+    These are shared candidates, still checked separately for every parent.
+    """
+    words, pairs, targets = list(words), list(pairs), list(targets)
+    register = make_candidate_register(words, targets)
+    pair_set = set(pairs)
+    named_states = {state.name: state for state in states if state.name is not None}
+    ordinary_states = {state.key: state for state in states if state.name is None}
+    for row in rows:
+        parents = [named_states[name] for name in row['states']]
+        for move in row.get('successors', []):
+            choices = []
+            for parent, extension, name in zip(parents, move['append'],
+                                               move.get('states', [None, None]), strict=True):
+                word = parent.word + extension
+                if any(bad in word for bad in forbidden_words):
+                    raise ValueError(f'Illegal successor: {parent.name!r} + {extension!r}')
+                key = prefix_state_key(word, len(parent.key[2]), forbidden_words)
+                if name is None:
+                    child = parent if not extension else ordinary_states[key]
+                else:
+                    child = named_states[name]
+                if child.key != key:
+                    raise ValueError(f'Successor target has the wrong key: {parent.name!r} + {extension!r} -> {name!r}')
+                lower, upper = extension_r_bounds(parent.r_bounds, extension)
+                if not child.r_bounds[0] <= lower <= upper <= child.r_bounds[1]:
+                    raise ValueError(f'Successor r image does not fit: {parent.name!r} + {extension!r} -> {name!r}')
+                target = None if name is None else child.id
+                choices.append(register(extension, target))
+            pair = (*choices, UNRESTRICTED)
+            if pair not in pair_set:
+                pairs.append(pair)
+                pair_set.add(pair)
+    return words, pairs, targets
 
 
 def build_grids(args, rows):
@@ -567,13 +636,46 @@ def read_states(path, representatives, forbidden_words, *, state_options=None):
     return states
 
 
+def read_successors(records, names):
+    """Read append pairs and optional named destinations from a row's JSON.
+
+    Example: {'append': ['33','33'], 'states': ['periodic',None]} selects
+    periodic on the left and the usual destination on the right. Keep names
+    here; register_successors resolves IDs and checks the actual transitions.
+    Each word uses digits 1-3; one may be empty, but not both.
+    """
+    if not isinstance(records, list):
+        raise ValueError('Expected successors to be a list')
+    successors = []
+    for record in records:
+        if (not isinstance(record, dict) or 'append' not in record
+                or record.keys() - {'append', 'states'}):
+            raise ValueError('Each successor must specify append and optionally states')
+        words = record['append']
+        if (not isinstance(words, list) or len(words) != 2
+                or any(not isinstance(word, str) or any(d not in DIGITS for d in word) for word in words)
+                or not any(words)):
+            raise ValueError(f'Successor needs two words in digits 1-3, not both empty: {words!r}')
+        move = {'append': list(words)}
+        if 'states' in record:
+            pair = record['states']
+            if (not isinstance(pair, list) or len(pair) != 2
+                    or any(name is not None and (not isinstance(name, str) or name not in names)
+                           for name in pair)):
+                raise ValueError(f'Successor states must be registered names or null: {pair!r}')
+            move['states'] = list(pair)
+        successors.append(move)
+    return successors
+
+
 def read_rows(path, states):
     """Return the optional rows with exact rational ratio and band endpoints.
 
     Each row names two registered states and supplies ratio and band pairs.
     Example input: {'states': ['periodic','lower'], 'ratio': ['3/4','5/4'],
     'band': ['21/128','23/128']}. Return the same three fields, converting
-    each interval to a pair of Fractions. Successor fields are not used here.
+    each interval to a pair of Fractions. Preserve optional successor choices
+    after validating their word pairs and target names with read_successors.
     Ratios are positive; bands lie in [0,1] and use exact dyadic endpoints.
     """
     if path is None:
@@ -606,6 +708,8 @@ def read_rows(path, states):
                     or any((DENOMINATOR * x).denominator != 1 for x in (lower, upper))):
                 raise ValueError(f'Row band must lie in [0,1] with dyadic endpoints: {interval!r}')
             row[field] = (lower, upper)
+        if 'successors' in record:
+            row['successors'] = read_successors(record['successors'], names)
         rows.append(row)
     return rows
 
@@ -868,9 +972,15 @@ def write_metadata(output, args, representatives, extension_words, extension_pai
         # Example: seed [-1,0] plus cuts 3/4,5/4 has four labels -1,0,1,2.
         metadata['base_exponents'] = [args.low, args.high]
         metadata['ratio_cuts'] = list(map(str, ratio_cuts))
-        metadata['additional_rows'] = [
-            {'states': row['states'], 'ratio': list(map(str, row['ratio'])),
-             'band': list(map(str, row['band']))} for row in rows]
+        metadata['additional_rows'] = []
+        for row in rows:
+            record = {'states': row['states'], 'ratio': list(map(str, row['ratio'])),
+                      'band': list(map(str, row['band']))}
+            if 'successors' in row:
+                # Keep append words and optional names so regeneration restores IDs.
+                # Example: ['31','321'] must remain registered after the JSON is gone.
+                record['successors'] = row['successors']
+            metadata['additional_rows'].append(record)
     json.dump(metadata, output, indent=2)
     output.write('\n')
 
@@ -891,6 +1001,10 @@ if __name__ == '__main__':
     # '33' at IDs 12, 96, 97 selects default, periodic 22, lower 23.
     extension_words, extension_pairs, extension_targets = expand_transition_candidates(
         states, extension_words, extension_pairs, forbidden_words)
+    # Add explicit pairs such as '31'/'321', even when --length is only 3.
+    # Existing words/targets reuse their IDs; new candidates follow all old ones.
+    extension_words, extension_pairs, extension_targets = register_successors(
+        states, extension_words, extension_pairs, extension_targets, rows, forbidden_words)
     path = args.output.expanduser().with_suffix('.dat')
     meta_path = path.with_suffix('.meta.json')
     path.parent.mkdir(parents=True, exist_ok=True)
