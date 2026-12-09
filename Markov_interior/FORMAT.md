@@ -18,7 +18,7 @@ certifies closure by uniform overlap of child intervals. Search remains
 unfinished; it is not needed to replay the saved adoption arrays.
 
 ## 1. Numbers and IDs
-
+s
 The `.dat` file is ASCII text: a format tag followed by space-separated integers,
 with one record per line. It contains no comments or blank separator lines.
 All IDs start at zero.
@@ -666,6 +666,21 @@ their combined state, while `bin` is a label starting at `L`, not a zero-based
 bin ID. It is an exponent on ordinary grids; refined grids use `ratio_cuts`.
 `types` lists the adopted relative intervals used to cover the requested `band`.
 For this row, types 3–27 cover `[1/16,7/8]` exactly.
+
+`state_pair_id` can also select named states. With 24 one-sided states,
+551 selects `(22,23)`. Both prefixes may be `'3333'` and have the same suffix
+key, while state 22 uses a periodic reference and state 23 uses the lower tail.
+The verifier decodes the selected IDs and checks each prefix's key against
+that exact state. It then checks `r=q_previous/q` against the state's exact
+interval from `additional_states` (ordinary states use their default suffix box).
+
+The bin check evaluates `S=|F_b'(xi_b)|/|F_a'(xi_a)|` at those selected
+references, using rational or periodic `anchor` records; null selects the
+lower tail. Equal prefixes can give `S != 1` when the references differ.
+Changing references does not change the physical prefix hulls or `row_interval`.
+The adoption byte must belong to the selected pair, bin, and type; adoption
+of another state with the same key is insufficient. Metadata definitions are
+bound to the numeric table by `verify.py`'s regeneration check.
 
 If the prefix hulls are `[a_min,a_max]` and `[b_min,b_max]`, put
 `A=center+a_min+b_min` and `B=center+a_max+b_max`.

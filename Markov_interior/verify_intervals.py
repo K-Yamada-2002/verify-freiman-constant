@@ -10,7 +10,7 @@ from sage.all import AA, QQ, continued_fraction
 from sage.rings.continued_fraction import last_two_convergents
 
 from prepare import (extremal_tail_cycle, format_tag, periodic_tail_value, prefix_state_key,
-                     state_r_bounds, tail_endpoints)
+                     read_anchor, state_r_bounds, tail_endpoints)
 
 HERE = Path(__file__).resolve().parent
 
@@ -66,51 +66,109 @@ def prefix_r(word):
     return continued_fraction([0, *map(int, reversed(word))]).value()
 
 
-def state_id(word, meta):
-    """Return the table state ID for a legal outward prefix.
+def state_id(word, meta, index=None):
+    """Return a prefix's state ID, checking a supplied ID instead of choosing one.
 
     Compute (matched forbidden-prefix length, parity, retained suffix),
     then find its position in meta['keys']. Fixed prefixes may contain 4.
     In the original table, '322' gives key [0, 1, [2, 2]] and ID 8,
     while '431' gives key [2, 1, [3, 1]] and ID 17.
+    If index is supplied, its key must match. This keeps named states distinct:
+    '3333' can match both named IDs 22 and 23 although their references differ.
     """
     forbidden_words = tuple(meta['language'].split(','))
-    if not word or any(digit not in '1234' for digit in word):
+    if not isinstance(word, str) or not word or any(digit not in '1234' for digit in word):
         raise ValueError(f'Invalid outward prefix: {word!r}')
     if any(bad in word for bad in forbidden_words):
         raise ValueError(f'Forbidden word in outward prefix: {word!r}')
 
     matched, parity, suffix = prefix_state_key(word, meta['memory'], forbidden_words)
     key = [matched, parity, list(map(int, suffix))]
+    if index is not None:
+        if type(index) is not int or not 0 <= index < len(meta['keys']):
+            raise ValueError(f'Invalid state ID: {index!r}')
+        if meta['keys'][index] != key:
+            raise ValueError(f'State {index} key does not match prefix {word!r}: {key}')
+        return index
     try:
         return meta['keys'].index(key)
     except ValueError as error:
         raise ValueError(f'No table state for prefix {word!r}: {key}') from error
 
 
+def state_pair_ids(row, meta):
+    """Decode the selected pair and check each prefix against its state key.
+
+    For 24 states, pair 551 means (22,23): 551 = 22*24+23. Choose these
+    exact IDs, even when an ordinary state has the same suffix key.
+    """
+    count = len(meta['keys'])
+    pair = row['state_pair_id']
+    if type(pair) is not int or not 0 <= pair < count**2:
+        raise ValueError(f'Invalid state_pair_id: {pair!r}')
+    left, right = divmod(pair, count)
+    return state_id(row['a'], meta, left), state_id(row['b'], meta, right)
+
+
+def state_parameters(index, meta):
+    """Return the selected state's exact (r interval, derivative reference).
+
+    Ordinary states use their suffix r range and lower-tail reference.
+    Named states use additional_states, including point r intervals and
+    rational or periodic references. null still selects the lower tail.
+    Example: named '33' with r=['3/10','3/10'] and periodic anchor '3'
+    returns ((3/10,3/10), [0;overline(3)]), not the ordinary suffix box.
+    """
+    if type(index) is not int or not 0 <= index < len(meta['keys']):
+        raise ValueError(f'Invalid state ID: {index!r}')
+    matched, parity, digits = meta['keys'][index]
+    key = (matched, parity, ''.join(map(str, digits)))
+    word = ''.join(map(str, meta['prototypes'][index]))
+    forbidden = tuple(meta['language'].split(','))
+    names = [name for name, state in meta.get('named_state_ids', {}).items() if state == index]
+    if len(names) > 1:
+        raise ValueError(f'Multiple named states use ID {index}')
+    if not names and meta['keys'][index] in meta['keys'][:index]:
+        raise ValueError(f'Missing named definition for state {index}')
+    if names:
+        record = meta['additional_states'][names[0]]
+        if record['word'] != word:
+            raise ValueError(f'Named state {index} prototype differs from its definition')
+        r_bounds = tuple(map(QQ, record['r']))
+        reference = read_anchor(record['anchor'])
+        anchor = tail_endpoints(word, '', forbidden)[0] if reference is None else AA(reference)
+    else:
+        r_bounds = state_r_bounds(key, word)
+        anchor = tail_endpoints(word, '', forbidden)[0]
+    if len(r_bounds) != 2 or not 0 <= r_bounds[0] <= r_bounds[1] <= 1:
+        raise ValueError(f'Invalid r interval for state {index}: {r_bounds}')
+    if not 0 <= anchor <= 1:
+        raise ValueError(f'Invalid derivative reference for state {index}: {anchor}')
+    return r_bounds, anchor
+
+
 def check_prefix_r(word, index, meta):
     """Check that a concrete word's r lies in the range of its identified state.
 
-    Use the state's representative to reconstruct its allowed interval.
+    Read the chosen state's interval, including a named state's explicit box.
     For '322', r=7/17 lies in state 8's [9/22, 14/33]. For '431',
     r=13/17 equals the lower bound of state 17's [13/17, 19/24].
     """
-    matched, parity, digits = meta['keys'][index]
-    suffix = ''.join(map(str, digits))
-    representative = ''.join(map(str, meta['prototypes'][index]))
-    lower, upper = state_r_bounds((matched, parity, suffix), representative)
+    (lower, upper), _ = state_parameters(index, meta)
     r = prefix_r(word)
     if not lower <= r <= upper:
         raise ValueError(f'Prefix {word!r} has r={r} outside state {index} range [{lower}, {upper}]')
 
 
-def derivative_ratio(a, b, forbidden_words):
+def derivative_ratio(a, b, forbidden_words, *, left_anchor=None, right_anchor=None):
     """Return exact S = |F_b'(xi_b)| / |F_a'(xi_a)| for two concrete prefixes.
 
     Sage evaluates [0; word] to obtain its denominator q. Together with
-    r=q_previous/q and the tail xi giving the lower endpoint,
+    r=q_previous/q and the selected derivative reference xi,
     |F_word'(xi)| = 1 / (q*(1+r*xi))**2. Thus
     S = (q_a/q_b)**2 * ((1+r_a*xi_a)/(1+r_b*xi_b))**2.
+    Omitted anchors keep the lower-tail convention. Explicit anchors change
+    the normalization only; the physical prefix intervals stay the same.
 
     For a='322', b='431', and forbidden_words=('31313',), both q values
     are 17, r_a=7/17, r_b=13/17, and S is about 0.682309983966688.
@@ -118,8 +176,8 @@ def derivative_ratio(a, b, forbidden_words):
     q_a = continued_fraction([0, *map(int, a)]).value().denominator()
     q_b = continued_fraction([0, *map(int, b)]).value().denominator()
     r_a, r_b = prefix_r(a), prefix_r(b)
-    xi_a = tail_endpoints(a, '', forbidden_words)[0]
-    xi_b = tail_endpoints(b, '', forbidden_words)[0]
+    xi_a = tail_endpoints(a, '', forbidden_words)[0] if left_anchor is None else left_anchor
+    xi_b = tail_endpoints(b, '', forbidden_words)[0] if right_anchor is None else right_anchor
     correction = (1 + r_a * xi_a) / (1 + r_b * xi_b)
     return (q_a / q_b)**2 * correction**2
 
@@ -132,13 +190,23 @@ def check_ratio_bin(row, meta):
     Example: cuts [2/3,3/4,1,5/4,3/2] and low=-1 give bin 1=[1,5/4].
     Both boundaries are included. For the '322'/'431' example, base=51/50
     and bin=-20 give [0.6729713331..., 0.6864307598...], containing S.
+    A state_pair_id selects both references from metadata; without one,
+    this standalone ratio check keeps the usual lower-tail references.
     All comparisons use exact rational and algebraic values.
     """
     label = row['bin']
     if type(label) is not int or not meta['low'] <= label <= meta['high']:
         raise ValueError(f'Ratio-bin label {label!r} is outside the table range')
     forbidden_words = tuple(meta['language'].split(','))
-    scale = derivative_ratio(row['a'], row['b'], forbidden_words)
+    left_anchor = right_anchor = None
+    if 'state_pair_id' in row:
+        left, right = state_pair_ids(row, meta)
+        _, left_anchor = state_parameters(left, meta)
+        _, right_anchor = state_parameters(right, meta)
+    # Pair (22,23) can use periodic on the left and lower-tail on the right.
+    # Even equal prefixes then generally give S != 1; use the selected anchors.
+    scale = derivative_ratio(row['a'], row['b'], forbidden_words,
+                             left_anchor=left_anchor, right_anchor=right_anchor)
     if 'ratio_cuts' in meta:
         cuts = list(map(QQ, meta['ratio_cuts']))
         if (len(cuts) != meta['high'] - meta['low'] + 2 or cuts[0] <= 0
@@ -586,25 +654,18 @@ def check_rows(roots, tables):
     With S one-sided states, pair (left, right) has ID left*S + right.
     The original row with a='322' and b='431' has S=22, left=8,
     and right=17, so its stored state_pair_id must equal 8*22 + 17 = 193.
-    Both prefixes must also satisfy their states' denominator-ratio bounds.
+    Decode the supplied ID so named aliases remain distinct. Both prefixes
+    must satisfy the chosen r bounds; their references determine the S bin.
     """
     intervals = {}
     for name in ('original', 'table'):
         intervals[name] = []
         table = tables[name]
         meta = table['meta']
-        state_count = len(meta['keys'])
         for row in roots[name]['rows']:
-            # 1. Identify both states and check their combined ID.
-            # For the example above, (8, 17) becomes 193.
-            left = state_id(row['a'], meta)
-            right = state_id(row['b'], meta)
-            expected = left * state_count + right
-            if row['state_pair_id'] != expected:
-                raise ValueError(
-                    f'{name}.rows: state_pair_id mismatch for '
-                    f'a={row["a"]!r}, b={row["b"]!r}: '
-                    f'expected {expected}, got {row["state_pair_id"]}')
+            # 1. Decode the selected pair and check both prefix keys.
+            # Example: 193 selects (8,17) at S=22; 551 selects (22,23) at S=24.
+            left, right = state_pair_ids(row, meta)
 
             # 2. Check the concrete r values against the two state intervals.
             check_prefix_r(row['a'], left, meta)
