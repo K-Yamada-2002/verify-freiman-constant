@@ -306,7 +306,9 @@ def register_successors(states, words, pairs, targets, rows, forbidden_words):
 
     Reuse candidate IDs by (appended word, target); None means the usual
     destination: self for '', otherwise the ordinary suffix state. A named
-    target selects that exact state. Check legality, suffix key, and the
+    target selects that exact state. {'ordinary': True} explicitly selects
+    the ordinary suffix state, including for an empty extension.
+    Check legality, suffix key, and the
     whole r image for the parent named in the row before registering it.
 
     Example: starting with words ['', '1', '2', '3'] and default targets,
@@ -326,22 +328,27 @@ def register_successors(states, words, pairs, targets, rows, forbidden_words):
         parents = [named_states[name] for name in row['states']]
         for move in row.get('successors', []):
             choices = []
-            for parent, extension, name in zip(parents, move['append'],
-                                               move.get('states', [None, None]), strict=True):
+            for parent, extension, destination in zip(parents, move['append'],
+                                                      move.get('states', [None, None]), strict=True):
                 word = parent.word + extension
                 if any(bad in word for bad in forbidden_words):
                     raise ValueError(f'Illegal successor: {parent.name!r} + {extension!r}')
                 key = prefix_state_key(word, len(parent.key[2]), forbidden_words)
-                if name is None:
+                if destination is None:
                     child = parent if not extension else ordinary_states[key]
+                elif isinstance(destination, dict):
+                    # {'append': ['1',''], 'states': [None, {'ordinary': True}]}
+                    # sends the unchanged right prefix to its ordinary state.
+                    # Its r interval must fit and its reference may change.
+                    child = ordinary_states[key]
                 else:
-                    child = named_states[name]
+                    child = named_states[destination]
                 if child.key != key:
-                    raise ValueError(f'Successor target has the wrong key: {parent.name!r} + {extension!r} -> {name!r}')
+                    raise ValueError(f'Successor target has the wrong key: {parent.name!r} + {extension!r} -> {destination!r}')
                 lower, upper = extension_r_bounds(parent.r_bounds, extension)
                 if not child.r_bounds[0] <= lower <= upper <= child.r_bounds[1]:
-                    raise ValueError(f'Successor r image does not fit: {parent.name!r} + {extension!r} -> {name!r}')
-                target = None if name is None else child.id
+                    raise ValueError(f'Successor r image does not fit: {parent.name!r} + {extension!r} -> {destination!r}')
+                target = None if destination is None else child.id
                 choices.append(register(extension, target))
             pair = (*choices, UNRESTRICTED)
             if pair not in pair_set:
@@ -648,11 +655,13 @@ def read_states(path, representatives, forbidden_words, *, state_options=None):
 
 
 def read_successors(records, names):
-    """Read append pairs and optional named destinations from a row's JSON.
+    """Read append pairs and optional destination choices from a row's JSON.
 
     Example: {'append': ['33','33'], 'states': ['periodic',None]} selects
-    periodic on the left and the usual destination on the right. Keep names
+    periodic on the left and the usual destination on the right. Keep choices
     here; register_successors resolves IDs and checks the actual transitions.
+    {'ordinary': True} selects the ordinary state even for an empty word;
+    None keeps the current state for an empty word.
     Each word uses digits 1-3; one may be empty, but not both.
     """
     if not isinstance(records, list):
@@ -670,10 +679,16 @@ def read_successors(records, names):
         move = {'append': list(words)}
         if 'states' in record:
             pair = record['states']
-            if (not isinstance(pair, list) or len(pair) != 2
-                    or any(name is not None and (not isinstance(name, str) or name not in names)
-                           for name in pair)):
-                raise ValueError(f'Successor states must be registered names or null: {pair!r}')
+            if not isinstance(pair, list) or len(pair) != 2:
+                raise ValueError(f'Successor states must contain two destination choices: {pair!r}')
+            for destination in pair:
+                if destination is None or (isinstance(destination, str) and destination in names):
+                    continue
+                if (isinstance(destination, dict) and set(destination) == {'ordinary'}
+                        and destination['ordinary'] is True):
+                    continue
+                raise ValueError(f'Successor destination must be a registered name, null, or '
+                                 f'{{"ordinary": true}}: {destination!r}')
             move['states'] = list(pair)
         successors.append(move)
     return successors
@@ -686,7 +701,7 @@ def read_rows(path, states):
     Example input: {'states': ['periodic','lower'], 'ratio': ['3/4','5/4'],
     'band': ['21/128','23/128']}. Return the same three fields, converting
     each interval to a pair of Fractions. Preserve optional successor choices
-    after validating their word pairs and target names with read_successors.
+    after validating their word pairs and destinations with read_successors.
     Ratios are positive; bands lie in [0,1] and use exact dyadic endpoints.
     """
     if path is None:

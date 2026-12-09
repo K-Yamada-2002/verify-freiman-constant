@@ -81,6 +81,11 @@ These pairs use flag 0 independently of `--length` and `--lower-tail-depth`.
 The source row's appends and destinations must pass legality, suffix-key, and
 whole-interval `r` checks. The command still creates no adoption array.
 
+To enter an ordinary state without appending digits, use
+`{"append": ["1", ""], "states": [null, {"ordinary": true}]}`; see
+[examples/ordinary_successor.json](examples/ordinary_successor.json).
+An omitted/null destination still keeps the current state for an empty word.
+
 Use `prepare.py --bits 56` for denominator `2^56`. The default is `2^48`,
 with unchanged saved inputs. Compile its matching kernel with:
 

@@ -518,6 +518,8 @@ class SuccessorTests(unittest.TestCase):
         self.assertEqual(read_successors([{'append': ['', '3'], 'states': [None, 'lower']}],
                                         {'periodic', 'lower'}),
                          [{'append': ['', '3'], 'states': [None, 'lower']}])
+        choices = [{'append': ['1', ''], 'states': ['ordinary', {'ordinary': True}]}]
+        self.assertEqual(read_successors(choices, {'ordinary'}), choices)
 
     def test_invalid_successor_shapes_are_rejected(self):
         records = [None, {}, [None], [{}], [{'append': ['1', '2'], 'flag': 0}],
@@ -527,7 +529,13 @@ class SuccessorTests(unittest.TestCase):
                    [{'append': ['1', '2'], 'states': None}],
                    [{'append': ['1', '2'], 'states': ['lower']}],
                    [{'append': ['1', '2'], 'states': ['unknown', None]}],
-                   [{'append': ['1', '2'], 'states': [22, 23]}]]
+                   [{'append': ['1', '2'], 'states': [22, 23]}],
+                   [{'append': ['1', ''], 'states': [None, {}]}],
+                   [{'append': ['1', ''], 'states': [None, {'ordinary': False}]}],
+                   [{'append': ['1', ''], 'states': [None, {'ordinary': 1}]}],
+                   [{'append': ['1', ''], 'states': [None, {'ordinary': 'true'}]}],
+                   [{'append': ['1', ''], 'states': [None, {'ordinary': True, 'extra': 0}]}],
+                   [{'append': ['', ''], 'states': [None, {'ordinary': True}]}]]
         for moves in records:
             with self.subTest(moves=moves), self.assertRaises(ValueError):
                 read_successors(moves, {'periodic', 'lower'})
@@ -599,6 +607,82 @@ class SuccessorTests(unittest.TestCase):
         self.assertEqual(blocks[22]['transitions'][default][0], 22)
         self.assertEqual(blocks[22]['transitions'][changed][0], 23)
         self.assertNotEqual(blocks[22]['transitions'][changed][3:5], [DENOMINATOR, DENOMINATOR])
+
+    def test_empty_ordinary_selector_uses_the_ordinary_id_and_reference(self):
+        words, pairs, targets = self.candidates()
+        ordinary = next(state for state in self.states
+                        if state.name is None and state.key == self.states[22].key)
+        ordinary_slot = list(zip(words, targets)).index(('', ordinary.id))
+        move = {'append': ['31', ''], 'states': [None, {'ordinary': True}]}
+        rows = [{**self.rows[0], 'states': ['lower', 'periodic'], 'successors': [move, move]}]
+        new_words, new_pairs, new_targets = register_successors(
+            self.states, words, pairs, targets, rows, FORBIDDEN)
+        self.assertEqual(new_words, words + ['31'])
+        self.assertEqual(new_targets, targets + [None])
+        self.assertEqual(new_pairs, pairs + [(len(words), ordinary_slot, 0)])
+        output = StringIO()
+        write_state_data(output, self.representatives, new_words, FORBIDDEN, 0,
+                         states=self.states, extension_targets=new_targets)
+        blocks = state_blocks(output.getvalue(), len(new_words))
+        parent = self.states[22]
+        record = blocks[parent.id]['transitions'][ordinary_slot]
+        self.assertEqual(record[0], ordinary.id)
+        default = blocks[parent.id]['transitions'][0]
+        self.assertEqual(default[0], parent.id)
+        self.assertEqual(record[5:], default[5:])  # Same cylinder, different reference.
+        lower, upper = derivative_scale_bounds(parent.word, '', parent.r_bounds, FORBIDDEN,
+                                               parent_anchor=parent.anchor, child_anchor=ordinary.anchor)
+        self.assertEqual(record[3:5], [(DENOMINATOR * lower).floor(), (DENOMINATOR * upper).ceil()])
+        self.assertNotEqual(record[3:5], [DENOMINATOR, DENOMINATOR])
+        wrong = next(state for state in self.states if state.key != ordinary.key)
+        self.assertIsNone(blocks[wrong.id]['transitions'][ordinary_slot])
+
+    def test_nonempty_ordinary_selector_resolves_and_deduplicates_a_fixed_target(self):
+        words, pairs, targets = self.candidates()
+        move = {'append': ['33', '33'], 'states': [{'ordinary': True}, {'ordinary': True}]}
+        rows = [{**self.rows[0], 'successors': [move, move]}]
+        ordinary = next(state for state in self.states
+                        if state.name is None and state.key == self.states[22].key)
+        new_words, new_pairs, new_targets = register_successors(
+            self.states, words, pairs, targets, rows, FORBIDDEN)
+        self.assertEqual(new_words, words + ['33'])
+        self.assertEqual(new_targets, targets + [ordinary.id])
+        self.assertEqual(new_pairs, pairs + [(len(words), len(words), 0)])
+
+    def test_empty_ordinary_selector_requires_the_whole_parent_r_interval(self):
+        self.example['states']['periodic']['r'] = ['0', '1']
+        self.example['rows'][0].update(
+            states=['lower', 'periodic'],
+            successors=[{'append': ['1', ''], 'states': [None, {'ordinary': True}]}])
+        self.load()
+        words, pairs, targets = self.candidates()
+        with self.assertRaisesRegex(ValueError, 'r image does not fit'):
+            register_successors(self.states, words, pairs, targets, self.rows, FORBIDDEN)
+
+    def test_cli_metadata_preserves_ordinary_selector_at_both_precisions(self):
+        spec = json.loads((HERE / 'examples/ordinary_successor.json').read_text())
+        self.spec.write_text(json.dumps(spec))
+        for bits in (48, 56):
+            with self.subTest(bits=bits):
+                command = [sys.executable, '-B', str(HERE / 'prepare.py'), '--bits', str(bits),
+                           '--forbidden', '31313', '--length', '1', '--lower-tail-depth', '0',
+                           '--grid', '4', '--base', '3/2', '--low', '-1', '--high', '0',
+                           '--states', str(self.spec)]
+                first, second = self.work / f'ordinary-first-{bits}', self.work / f'ordinary-second-{bits}'
+                subprocess.run(command + ['--output', str(first)], check=True, capture_output=True, text=True)
+                meta = json.loads(first.with_suffix('.meta.json').read_text())
+                self.assertEqual(meta['additional_rows'], spec['rows'])
+                periodic = meta['named_state_ids']['periodic']
+                ordinary = meta['keys'].index(meta['keys'][periodic])
+                right = next(i for i, (word, target) in enumerate(zip(meta['extensions'], meta['extension_targets']))
+                             if word == [] and target == ordinary)
+                self.assertNotEqual(ordinary, periodic)
+                self.assertIn([meta['extensions'].index([1]), right, 0], meta['pairs'])
+                self.spec.unlink()
+                self.spec.write_text(json.dumps({'states': meta['additional_states'], 'rows': meta['additional_rows']}))
+                subprocess.run(command + ['--output', str(second)], check=True, capture_output=True, text=True)
+                for suffix in ('.dat', '.meta.json'):
+                    self.assertEqual(first.with_suffix(suffix).read_bytes(), second.with_suffix(suffix).read_bytes())
 
     def test_wrong_keys_narrow_targets_and_forbidden_appends_are_rejected(self):
         for name, word, interval, extension, error in (

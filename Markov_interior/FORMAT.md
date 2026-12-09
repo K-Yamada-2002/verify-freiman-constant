@@ -353,9 +353,27 @@ Each row can add a `successors` list; see
 
 Each `append` contains two digit strings in 1–3. Either may be empty, but
 not both: a step must extend at least one side. Optional `states` contains
-two registered names or nulls. Omission/null selects the usual destination:
+two registered names, nulls, or `{"ordinary": true}` objects.
+Omission/null selects the usual destination:
 the current state for an empty word, otherwise the ordinary resulting suffix
 state. A name selects that exact state, including its `r` range and reference.
+
+Use `{"ordinary": true}` to select the ordinary resulting suffix state even
+when no digit is appended. For example:
+
+```json
+{"append": ["1", ""], "states": [null, {"ordinary": true}]}
+```
+
+The left side appends `1` and takes its usual destination. The right side
+keeps its prefix word but enters the ordinary state with the same key,
+using that state's `r` range and reference. The whole parent's `r` interval
+must fit. With a periodic parent this can change the derivative reference;
+the physical cylinder endpoints stay unchanged. The resolved ordinary ID
+is stored in `extension_targets`, and any matching candidate ID is reused.
+The object form does not reserve a state name: the string `"ordinary"` can
+still name an explicitly registered state. See the complete
+[example](examples/ordinary_successor.json).
 
 `read_successors` checks the record structure and retains the digit strings
 and optional names. After automatic candidate expansion, `register_successors`
