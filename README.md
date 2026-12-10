@@ -11,14 +11,14 @@ and a C++17 compiler; compilation and input regeneration are automatic.
 
 ```sh
 # V2: the three below-c_F targets and [c_F,6] in M and L.
-sage -python -B Markov_interior/verify.py --output /tmp/markov-v2-verified.json
+sage -python -B verify.py --output /tmp/markov-v2-verified.json
 
 # Complete Freiman-ray verification.
-python3 -B -S Freiman/verify.py
+python3 -B -S old/Freiman/verify.py
 ```
 
-See the [interior-interval instructions](Markov_interior/README.md) or
-[Freiman-ray instructions](Freiman/README.md) for options and individual stages.
+See the [interior-interval instructions](doc/VERIFICATION.md) or
+[Freiman-ray instructions](old/Freiman/README.md) for options and individual stages.
 
 ## Intervals below Hall's ray
 
@@ -32,14 +32,14 @@ both the Markov and Lagrange spectra:
 The second interval extends the original $[4.52578,4.52754]$ at both ends.
 The verifier checks all three inclusions with exact rational endpoints.
 The interiors of the two displayed intervals therefore give explicit open
-sets in both spectra below Hall's ray. [Proof](Markov_interior/old/PROOF.md)
-and [reproduction instructions](Markov_interior/README.md).
+sets in both spectra below Hall's ray. [Proof](old/V1/PROOF.md)
+and [reproduction instructions](doc/VERIFICATION.md).
 
 ## The Freiman half-line and Lean verification
 
 We also prove $[c_F,\infty)\subseteq M\cap L$ by combining exact finite
 certificates with an infinite continued-fraction argument. Optimality of
-the endpoint is outside the scope of this construction. [Proof and verifier](Freiman/README.md).
+the endpoint is outside the scope of this construction. [Proof and verifier](old/Freiman/README.md).
 
 Lean proves checker soundness for two Markov-spectrum inclusions. Compiled
 execution of the checkers verifies the concrete certificates for each:
@@ -49,9 +49,9 @@ execution of the checkers verifies the concrete certificates for each:
 
 ## Verification details
 
-### The complete interior-interval proof
+### The current interval proof
 
-[Markov_interior/](Markov_interior/README.md) documents the V2 verifier,
+[The verification guide](doc/VERIFICATION.md) documents the current verifier,
 its source files, and individual stages. The default command checks input
 reproduction and closure of three fixed tables (48/56 bits), the 64
 below-c_F starting records and 85 Freiman records, noncentral bounds,
@@ -59,40 +59,41 @@ and all four interval inclusions. The saved inputs include the Freiman
 adoption array; no working files or new search are needed.
 `--tables-only` is the explicit narrower mode and emits no interval claim.
 
-See [FORMAT.md](Markov_interior/FORMAT.md) for the input layout and examples,
-[certificates/](Markov_interior/certificates/README.md) for proof inputs, and
-[PROOF.md](Markov_interior/old/PROOF.md) for the infinite arguments.
-The unchanged [V1 archive](Markov_interior/old/README.md) also retains deletion
+See [FORMAT.md](FORMAT.md) for the input layout and examples,
+[certificates/](certificates/README.md) for proof inputs, and
+[PROOF.md](old/V1/PROOF.md) for the infinite arguments.
+The unchanged [V1 archive](old/V1/README.md) also retains deletion
 search and independent audits. V2 also implements deletion search.
 
 ### The complete Freiman-ray proof
 
-[Freiman/](Freiman/README.md) contains the compact implementation and fixed
+[Freiman/](old/Freiman/README.md) contains the compact implementation and fixed
 certificates; its mathematical proof is in the root [doc/](doc/README.md).
-To run elsewhere, copy both `Freiman/` and `doc/` under one parent, then run
-`python3 -B -S verify.py` inside `Freiman/`. The verifier also hashes the TeX paper.
+Run `python3 -B -S old/Freiman/verify.py` from this root. The archive
+keeps the source bytes unchanged; `old/doc` links to the shared paper directory.
+See [old/README.md](old/README.md) for the archived layout and commands.
 
 | Source | Responsibility |
 |---|---|
-| [verify.py](Freiman/verify.py) | Default end-to-end verification of the ray |
-| [proof.py](Freiman/proof.py) | Four local endpoint conditions, entry covers, all-position bounds, and the ray chains |
-| [prepare.py](Freiman/prepare.py) | Exact continued-fraction arithmetic and numeric input generation |
-| [kernel.cpp](Freiman/kernel.cpp) | Deletion search and fixed-table replay |
-| [audit.py](Freiman/audit.py) | Independent input semantics, checked every run |
-| [audit.cpp](Freiman/audit.cpp) | Optional separate exhaustive coverage implementation |
+| [verify.py](old/Freiman/verify.py) | Default end-to-end verification of the ray |
+| [proof.py](old/Freiman/proof.py) | Four local endpoint conditions, entry covers, all-position bounds, and the ray chains |
+| [prepare.py](old/Freiman/prepare.py) | Exact continued-fraction arithmetic and numeric input generation |
+| [kernel.cpp](old/Freiman/kernel.cpp) | Deletion search and fixed-table replay |
+| [audit.py](old/Freiman/audit.py) | Independent input semantics, checked every run |
+| [audit.cpp](old/Freiman/audit.cpp) | Optional separate exhaustive coverage implementation |
 
 The fixed inputs are the four files in
-[certificates/](Freiman/certificates/README.md). The original general table and
+[certificates/](old/Freiman/certificates/README.md). The original general table and
 ray certificate bytes are preserved. The finite row universe is 4,801,280
 parameter-box conditions, of which 3,464,816 are adopted.
-[TABLE_FORMAT.md](Freiman/TABLE_FORMAT.md) explains the input and adoption array.
+[TABLE_FORMAT.md](old/Freiman/TABLE_FORMAT.md) explains the input and adoption array.
 
 ```sh
 # Full ray proof, additionally checking every row with the separate C++ implementation.
-python3 -B -S Freiman/verify.py --independent --output /tmp/freiman-proof.json
+python3 -B -S old/Freiman/verify.py --independent --output /tmp/freiman-proof.json
 
 # Only the general table, including exact input regeneration; no ray claim.
-python3 -B -S Freiman/verify.py --table-only
+python3 -B -S old/Freiman/verify.py --table-only
 ```
 
 The whole-ray proof also checks 186 local successors, 379 successors for
@@ -103,20 +104,20 @@ Builds and intermediate reports use a temporary directory; cached success flags
 are not proof inputs. The current directory has no `src/`, role subpackages,
 launcher, historical experiments, or generated executables.
 
-To search the finite universe, compile [kernel.cpp](Freiman/kernel.cpp) and omit
-the adoption array. See the [commands and scope](Freiman/README.md#入力と探索).
+To search the finite universe, compile [kernel.cpp](old/Freiman/kernel.cpp) and omit
+the adoption array. See the [commands and scope](old/Freiman/README.md#入力と探索).
 Historical root/menu discovery, protected-seed expansion, and earlier files are
 retained in Git commit `2ac2b5e20dedd8255954c5a32f5694649defd771`. They are not
 dependencies of either current analytic proof and are omitted from the current tree.
 
 ### Interval proof versus table closure
 
-The original [interval proof](Markov_interior/old/PROOF.md) contains both parts.
+The original [interval proof](old/V1/PROOF.md) contains both parts.
 Closed covers realize every point of admitted initial bands by actual infinite
 continued fractions. The root and noncentral checks make the central value the
 supremum at all positions, proving Markov membership. Growing-block gluing and
 the checked legal-tail bounds give Lagrange membership. All are part of the
-current `Markov_interior/verify.py` result.
+current `verify.py` result.
 
 The [Lean interior-interval proof](Lean/Berstein/README.md) concerns the original
 3,464,816-row table and original interval. The extended table and endpoints have
@@ -157,14 +158,17 @@ M=\left\{\sup_{n\in\mathbb Z}\lambda_n(a)<\infty:
 
 ## Repository map
 
-| Directory | Contents |
+| Path | Contents |
 |---|---|
 | [doc/](doc/README.md) | Detailed proof of the Freiman ray and a draft on intervals in the Markov spectrum |
-| [Freiman/](Freiman/README.md) | Schecker-style computer-assisted proof of $[c_F,\infty)\subset M\cap L$, with exact certificates and reproduction instructions |
-| [Markov_interior/](Markov_interior/README.md) | Complete interval proof, including both tables, root coverage and noncentral bounds |
+| [old/Freiman/](old/Freiman/README.md) | Schecker-style computer-assisted proof of $[c_F,\infty)\subset M\cap L$, with exact certificates and reproduction instructions |
+| [verify.py](verify.py) | Current checker: all three tables, below-c_F intervals and `[c_F,6]` in M and L |
+| [tests/](tests/README.md) | Regression tests, run separately from verification |
+| [research/](research/README.md) | Active certificate generation and conversion tools |
+| [old/](old/README.md) | Unchanged V1, prior V2 snapshot, experiments and legacy implementations |
 | [Lean/](Lean/README.md) | Checker soundness and certificate replay for the original interior interval and the Freiman half-line in $M$ |
 | [Schecker/](Schecker/README.md) | SageMath discovery notebooks and investigation of classical successor lists |
-| [misc/](misc/README.md) | Supporting numerical calculations for classical proofs |
+| [old/misc/](old/misc/README.md) | Supporting numerical calculations for classical proofs |
 
 The English READMEs explain the results, evidence, and reproduction steps.
 Detailed Freiman notes and the original TeX/audit expositions are in Japanese.
@@ -194,14 +198,14 @@ The first two notebooks are discussed in the [Japanese note on Schecker's proof]
   - Supports exhaustive finite surveys of all admissible base intervals with bounded total depth, grouped by parity, observed T-ratio range, and successor-cover type.
   - Uses high-precision numerical arithmetic for discovery; proof candidates still require exact or interval-arithmetic certification.
 
-### `misc/`
+### `old/misc/`
 
 Supporting calculations for classical proofs.
 
-- [hall_proof.ipynb](misc/hall_proof.ipynb) — Numerical checks of inequalities used in Hall's proof [^hall].
+- [hall_proof.ipynb](old/misc/hall_proof.ipynb) — Numerical checks of inequalities used in Hall's proof [^hall].
   - For each of the three interval types, computes lower bounds on the ratios $|M_1|/|I|$ and $|M_2|/|I|$ that appear as lemmas in the argument that certain sums of continued-fraction Cantor sets cover an interval.
 
-- [freiman_judin_proof.ipynb](misc/freiman_judin_proof.ipynb) — Numerical checks of inequalities used in the proof of Freiman and Judin [^freiman-judin].
+- [freiman_judin_proof.ipynb](old/misc/freiman_judin_proof.ipynb) — Numerical checks of inequalities used in the proof of Freiman and Judin [^freiman-judin].
   - Implements a function `ratio_of_intervals` that bounds $|A|/|B|$ when $A$ and $B$ are continued-fraction intervals sharing a common prefix.
   - Applies it to the type-1 and type-2 interval decompositions and verifies that each removed subinterval is shorter than the remaining interval.
 

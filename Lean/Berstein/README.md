@@ -38,7 +38,7 @@ interior-point construction for the `131`-forbidden set.
 
 For the large table, we **execute a checker whose mathematical soundness has
 been proved in Lean**. The sole premise of `Berstein.target_interval_subset`
-in [Berstein/Main.lean](../Berstein/Main.lean) is
+in [Berstein/Main.lean](Main.lean) is
 `Certificate.check input data alive cells = true`. Interval filling,
 noncentral bounds, endpoint semantics, and successor coverage are proved
 rather than left as mathematical assumptions.
@@ -128,8 +128,8 @@ continued-fraction cylinders before interval filling is concluded.
 
 ## Original data and execution records
 
-The checker reads `Freiman/certificates/graph_wide.dat` and
-`Freiman/certificates/graph_wide.alive.bin` directly. The fixed table is not
+The checker reads `old/Freiman/certificates/graph_wide.dat` and
+`old/Freiman/certificates/graph_wide.alive.bin` directly. The fixed table is not
 replaced by a smaller table obtained by deleting rows that fail verification.
 
 | Item | Count |

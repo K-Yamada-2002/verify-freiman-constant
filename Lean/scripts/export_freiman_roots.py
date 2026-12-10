@@ -16,7 +16,7 @@ REPO = HERE.parent
 
 
 def export():
-    source = REPO / "Freiman/certificates/ray.json"
+    source = REPO / "old/Freiman/certificates/ray.json"
     meta = json.loads((source.parent / "graph_wide.meta.json").read_text())
     data = json.loads(source.read_text())
     roots = set()
@@ -50,7 +50,7 @@ def export():
     destination = HERE / "generated/freiman_roots.txt"
     destination.parent.mkdir(exist_ok=True)
     destination.write_text(" ".join(words) + "\n")
-    sys.path.insert(0, str(REPO / "Freiman"))
+    sys.path.insert(0, str(REPO / "old/Freiman"))
     from prepare import K, interval
     intervals = []
     for row in sorted(translation_roots):

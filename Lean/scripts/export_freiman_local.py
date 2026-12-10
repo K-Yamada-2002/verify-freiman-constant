@@ -12,7 +12,7 @@ import hashlib
 
 HERE = Path(__file__).resolve().parents[1]
 REPO = HERE.parent
-sys.path.insert(0, str(REPO / "Freiman"))
+sys.path.insert(0, str(REPO / "old/Freiman"))
 import proof as P
 import prepare as F
 
@@ -64,7 +64,7 @@ def convert_box(a,b,box,to):
 
 
 def export():
-    source=REPO/'Freiman/certificates/ray.json'
+    source=REPO/'old/Freiman/certificates/ray.json'
     ray=json.loads(source.read_text())
     rows={r['name']:r for r in ray['local_conditions']}
     kernel=P.Kernel(source.parent)

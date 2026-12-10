@@ -12,7 +12,7 @@ interior-interval construction.
 | `Freiman` | Checker soundness for the complete half-line `[c_F,∞) ⊆ M`; [verification guide](Freiman/README.md) |
 
 The `Berstein` namespace is retained to preserve existing theorem names and
-imports. The computational project is now [Markov_interior/](../Markov_interior/README.md).
+imports. The computational project is now [root verifier](../doc/VERIFICATION.md).
 New results can add their own libraries to `lakefile.toml` and imports to
 `SpectrumVerification.lean`; reusable lemmas can be shared across those targets.
 No new verification target is claimed merely from reorganizing these files.
@@ -68,7 +68,7 @@ spectrum; Lagrange-spectrum inclusion and optimality below `c_F` are not claimed
 
 ## Data and provenance
 
-The concrete Lean checker reads `../Freiman/certificates/graph_wide.dat` and its
+The concrete Lean checker reads `../old/Freiman/certificates/graph_wide.dat` and its
 adoption array. `scripts/input_semantics.py` contains the independent exact
 arithmetic, input audit, root checks, and three corruption controls used by the
 untrusted semantic-label exporter. Run it separately with:

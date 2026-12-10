@@ -41,8 +41,8 @@ def source_hashes():
     paths += [HERE / "Freiman.lean", HERE / "SpectrumVerification.lean",
               HERE / "lakefile.toml", HERE / "lake-manifest.json", HERE / "lean-toolchain", HERE / "sources.json",
               HERE / "scripts/verify.py", HERE / "scripts/replay.py",
-              REPO / "Freiman/prepare.py", REPO / "Freiman/proof.py"]
-    paths += list((REPO / "Freiman/certificates").glob("*"))
+              REPO / "old/Freiman/prepare.py", REPO / "old/Freiman/proof.py"]
+    paths += list((REPO / "old/Freiman/certificates").glob("*"))
     return {str(p.relative_to(REPO)): sha(p) for p in sorted(set(paths)) if p.is_file()}
 
 
@@ -52,7 +52,7 @@ def generated_hashes():
 
 def read_manifests():
     result = {}
-    ray_sha = sha(REPO / "Freiman/certificates/ray.json")
+    ray_sha = sha(REPO / "old/Freiman/certificates/ray.json")
     for key in ("roots", "finite", "local"):
         result[key] = json.loads((GENERATED / f"freiman_{key}_manifest.json").read_text())
         if result[key]["ray_sha256"] != ray_sha:

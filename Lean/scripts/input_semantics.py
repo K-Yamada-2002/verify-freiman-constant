@@ -464,9 +464,9 @@ def negative_controls(data, meta):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--input', type=Path, default=ROOT / 'Freiman/certificates/graph_wide.dat')
-    parser.add_argument('--meta', type=Path, default=ROOT / 'Freiman/certificates/graph_wide.meta.json')
-    parser.add_argument('--alive', type=Path, default=ROOT / 'Freiman/certificates/graph_wide.alive.bin')
+    parser.add_argument('--input', type=Path, default=ROOT / 'old/Freiman/certificates/graph_wide.dat')
+    parser.add_argument('--meta', type=Path, default=ROOT / 'old/Freiman/certificates/graph_wide.meta.json')
+    parser.add_argument('--alive', type=Path, default=ROOT / 'old/Freiman/certificates/graph_wide.alive.bin')
     parser.add_argument('--output', type=Path, default=ROOT / 'Lean/logs/input_semantics.json')
     args = parser.parse_args()
     contexts = audit_automaton()

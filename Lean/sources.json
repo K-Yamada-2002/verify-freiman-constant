@@ -6,10 +6,10 @@
   ],
   "kernel_rows": 3464816,
   "source_sha256": {
-    "Freiman/certificates/graph_wide.dat": "f920da96f3fc28c6182f4dc9f0a3836dac059186a3f54e33b484198ed51a2234",
-    "Freiman/certificates/graph_wide.meta.json": "487b048ddb9b6e706aa250909c76218049e00008c8c0cc4ab4ebf0714e73bb12",
-    "Freiman/certificates/graph_wide.alive.bin": "a75629b1148bdbc6890d02eb85562b722e0209fb13a0dc5ac3f5fdfc60dc93a5",
-    "Lean/scripts/input_semantics.py": "34190acd99bdc788cc97364ec6623d17c50ab206c323ccda7e1eb9931b3d9760"
+    "old/Freiman/certificates/graph_wide.dat": "f920da96f3fc28c6182f4dc9f0a3836dac059186a3f54e33b484198ed51a2234",
+    "old/Freiman/certificates/graph_wide.meta.json": "487b048ddb9b6e706aa250909c76218049e00008c8c0cc4ab4ebf0714e73bb12",
+    "old/Freiman/certificates/graph_wide.alive.bin": "a75629b1148bdbc6890d02eb85562b722e0209fb13a0dc5ac3f5fdfc60dc93a5",
+    "Lean/scripts/input_semantics.py": "a6750c1dfc0e9b5f4620eccf90b547dcd965907a778bdeb73452dda6027e7d73"
   },
   "vendored_source": {
     "repository": "https://github.com/K-Yamada-2002/hall-ray",
@@ -39,7 +39,8 @@
       "path": "archive/2026-10-26/Berstein/audit/independent_input.py",
       "sha256": "73351a0888873066a8950aa14e2ab66bec746706cd8640a807e96548ba1e178e",
       "current_path": "Lean/scripts/input_semantics.py",
-      "changes": "CLI input/output paths only; mathematical audit and corruption controls preserved."
+      "changes": "CLI input/output paths only; mathematical audit and corruption controls preserved. Certificate paths relocated to old/Freiman; mathematical code unchanged.",
+      "previous_current_sha256": "34190acd99bdc788cc97364ec6623d17c50ab206c323ccda7e1eb9931b3d9760"
     }
   }
 }

@@ -4,8 +4,8 @@ namespace Freiman.RootReplay
 open Berstein Berstein.GraphReplay
 
 def run : IO Unit := do
-  let input ← parseText parseInput "../Freiman/certificates/graph_wide.dat"
-  let alive ← IO.FS.readBinFile "../Freiman/certificates/graph_wide.alive.bin"
+  let input ← parseText parseInput "../old/Freiman/certificates/graph_wide.dat"
+  let alive ← IO.FS.readBinFile "../old/Freiman/certificates/graph_wide.alive.bin"
   let witnesses ← parseText roots "generated/freiman_roots.txt"
   if !(GraphMeaning.check input GraphMeaning.originalMeaning) then
     throw (IO.userError "semantic input rejected")

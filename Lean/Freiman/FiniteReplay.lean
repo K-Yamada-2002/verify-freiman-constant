@@ -51,8 +51,8 @@ def data : TextParser Parsed := do
   pure ⟨spectra,lo,hi,rows⟩
 
 def run : IO Unit := do
-  let input ← parseText parseInput "../Freiman/certificates/graph_wide.dat"
-  let alive ← IO.FS.readBinFile "../Freiman/certificates/graph_wide.alive.bin"
+  let input ← parseText parseInput "../old/Freiman/certificates/graph_wide.dat"
+  let alive ← IO.FS.readBinFile "../old/Freiman/certificates/graph_wide.alive.bin"
   let d ← parseText data "generated/freiman_finite.txt"
   if !(decide (d.lower = Initial.upper ∧ d.upper = Quadratic462.ofRat (13/2))) then
     throw (IO.userError "finite-ray target endpoints differ from the final theorem")

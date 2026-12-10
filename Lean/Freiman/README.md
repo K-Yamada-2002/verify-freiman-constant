@@ -41,7 +41,7 @@ controls. Omit `--reuse-replay` to execute the entire table again. For a fresh
 checkout, prepare witnesses first with `python3 -B scripts/verify.py --prepare`.
 
 The additional pipeline builds the shared Lean project, regenerates untrusted
-finite data from `Freiman/certificates/ray.json`, audits the new theorems, and
+finite data from `old/Freiman/certificates/ray.json`, audits the new theorems, and
 executes the root, finite-chain, and local checkers. It checks:
 
 - 3,464,816 general-table rows through the existing verification pipeline;

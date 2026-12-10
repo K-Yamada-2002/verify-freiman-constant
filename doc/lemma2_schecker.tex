@@ -875,7 +875,7 @@ $C$ の有限窓 $C[-m,m]$ を，$m$ を増やしながら右側へ順に並べ�
 \caption{固定証明書で再検証する項目．}\label{tab:verification}
 \end{table}
 
-主なファイルは，\file{Freiman/} を基準として次の通りである．
+主なファイルは，\file{old/Freiman/} を基準として次の通りである．
 \begin{center}\small
 \begin{tabular}{p{.53\textwidth}p{.37\textwidth}}
 \toprule
@@ -895,7 +895,7 @@ $C$ の有限窓 $C[-m,m]$ を，$m$ を増やしながら右側へ順に並べ�
 リポジトリの根から次を実行する．Python 3 の標準ライブラリと
 C++17 コンパイラを用いる．
 \begin{quote}\small
-\verb|python3 -B -S Freiman/verify.py|
+\verb|python3 -B -S old/Freiman/verify.py|
 \end{quote}
 この実行では一般条件の入力を再生成して固定入力との一致を確認し，
 C++ 検証器を再ビルドして全採用行を検証する．

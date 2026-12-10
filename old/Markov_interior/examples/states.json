@@ -1,0 +1,14 @@
+{
+  "states": {
+    "periodic": {
+      "word": "33",
+      "r": ["13/43", "19/62"],
+      "anchor": {"preperiod": "", "period": "3"}
+    },
+    "lower": {
+      "word": "33",
+      "r": ["13/43", "19/62"],
+      "anchor": null
+    }
+  }
+}

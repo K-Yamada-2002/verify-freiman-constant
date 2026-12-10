@@ -1,0 +1,2522 @@
+{
+  "states": {
+    "endpoint_0_left": {
+      "word": "32113",
+      "r": [
+        "17/61",
+        "17/61"
+      ],
+      "anchor": null
+    },
+    "endpoint_0_right": {
+      "word": "4322",
+      "r": [
+        "30/73",
+        "30/73"
+      ],
+      "anchor": null
+    },
+    "endpoint_1_left": {
+      "word": "32113131213",
+      "r": [
+        "1414/5283",
+        "1414/5283"
+      ],
+      "anchor": null
+    },
+    "endpoint_1_right": {
+      "word": "4322313121",
+      "r": [
+        "4289/5826",
+        "4289/5826"
+      ],
+      "anchor": null
+    },
+    "endpoint_2_left": {
+      "word": "32113131213131213",
+      "r": [
+        "588567416735/2199023255552",
+        "1177134834355/4398046511104"
+      ],
+      "anchor": null
+    },
+    "endpoint_2_right": {
+      "word": "4322313121313121",
+      "r": [
+        "1618986937569/2199023255552",
+        "1618986951667/2199023255552"
+      ],
+      "anchor": null
+    },
+    "endpoint_3_left": {
+      "word": "321131312333333",
+      "r": [
+        "1331621337173/4398046511104",
+        "1331621479943/4398046511104"
+      ],
+      "anchor": {
+        "preperiod": "",
+        "period": "3"
+      }
+    },
+    "endpoint_3_right": {
+      "word": "432231333333",
+      "r": [
+        "1331621337173/4398046511104",
+        "1331622423641/4398046511104"
+      ],
+      "anchor": {
+        "preperiod": "",
+        "period": "3"
+      }
+    },
+    "endpoint_4_left": {
+      "word": "3211313121313123333",
+      "r": [
+        "1331621337173/4398046511104",
+        "41613697307/137438953472"
+      ],
+      "anchor": {
+        "preperiod": "",
+        "period": "3"
+      }
+    },
+    "endpoint_4_right": {
+      "word": "4322313121313333",
+      "r": [
+        "1331621337173/4398046511104",
+        "665877193891/2199023255552"
+      ],
+      "anchor": {
+        "preperiod": "",
+        "period": "3"
+      }
+    },
+    "endpoint_5_left": {
+      "word": "3211313121313121313123333",
+      "r": [
+        "1331621337173/4398046511104",
+        "665819156911/2199023255552"
+      ],
+      "anchor": {
+        "preperiod": "",
+        "period": "3"
+      }
+    },
+    "endpoint_5_right": {
+      "word": "4322313121313121313333",
+      "r": [
+        "1331621337173/4398046511104",
+        "332938597073/1099511627776"
+      ],
+      "anchor": {
+        "preperiod": "",
+        "period": "3"
+      }
+    }
+  },
+  "rows": [
+    {
+      "states": [
+        "endpoint_0_left",
+        "endpoint_0_right"
+      ],
+      "ratio": [
+        "15233518875222301/18014398509481984",
+        "60934075500889237/72057594037927936"
+      ],
+      "band": [
+        "0",
+        "1/8"
+      ],
+      "successors": [
+        {
+          "append": [
+            "131213",
+            "313121"
+          ],
+          "states": [
+            "endpoint_1_left",
+            "endpoint_1_right"
+          ]
+        },
+        {
+          "append": [
+            "131213",
+            "31312"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13121213",
+            "313121"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312133",
+            "313123"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312121",
+            "313121"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312",
+            "313"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131231",
+            "31321"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312312131",
+            "31321313"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131231333",
+            "31321333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131231321",
+            "3132133"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312313",
+            "313213"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131233",
+            "31333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123331",
+            "3133321"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312333133",
+            "313332133"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131233312131",
+            "31333213131"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123331333",
+            "3133321333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123331321",
+            "313332133"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131233313",
+            "31333213"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123333",
+            "3133333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312333331",
+            "313333321"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131233333133",
+            "31333332133"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123333312131",
+            "3133333213131"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312333331333",
+            "313333321333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312333331321",
+            "31333332133"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123333313",
+            "3133333213"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312333333",
+            "313333333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312333333",
+            "31333333"
+          ],
+          "states": [
+            "endpoint_3_left",
+            "endpoint_3_right"
+          ]
+        },
+        {
+          "append": [
+            "13123333333",
+            "3133333333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131233333313",
+            "31333333213"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312333333132",
+            "313333332133"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131233333313213",
+            "3133333321331"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123333331333",
+            "3133333321333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131233333312131",
+            "31333333213131"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131233333312131",
+            "3133333321313"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123333331",
+            "3133333321"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131233333",
+            "31333333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312333313",
+            "313333213"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123333132",
+            "3133332133"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312333313213",
+            "31333321331"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131233331333",
+            "31333321333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312333312131",
+            "313333213131"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312333312131",
+            "31333321313"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131233331",
+            "31333321"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312333",
+            "313333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123313",
+            "3133213"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131233132",
+            "31332133"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123313213",
+            "313321331"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312331333",
+            "313321333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131233121312",
+            "3133213131"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123312131",
+            "313321313"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312331",
+            "313321"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123",
+            "3133"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131213",
+            "31213"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131213213",
+            "3121331"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13121333",
+            "3121333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131212131",
+            "31213131"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131213321",
+            "3121333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312133",
+            "312133"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312",
+            "3121"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13",
+            "3"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "132",
+            "331"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "133",
+            "333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1213",
+            "313"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "133",
+            "33"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1",
+            ""
+          ],
+          "states": [
+            null,
+            {
+              "ordinary": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "states": [
+        "endpoint_1_left",
+        "endpoint_1_right"
+      ],
+      "ratio": [
+        "15233518875222301/18014398509481984",
+        "60934075500889237/72057594037927936"
+      ],
+      "band": [
+        "0",
+        "1/8"
+      ],
+      "successors": [
+        {
+          "append": [
+            "131213",
+            "313121"
+          ],
+          "states": [
+            "endpoint_2_left",
+            "endpoint_2_right"
+          ]
+        },
+        {
+          "append": [
+            "131213",
+            "31312"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13121213",
+            "313121"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312133",
+            "313123"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312121",
+            "313121"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312",
+            "313"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131231",
+            "31321"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123133",
+            "3132133"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123121312",
+            "313213131"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312313333",
+            "3132133333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123133321",
+            "313213333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131231333",
+            "31321333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131231321",
+            "3132133"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312313",
+            "313213"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131233",
+            "31333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123331",
+            "3133321"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312333133",
+            "313332133"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312333121312",
+            "313332131312"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312333121313",
+            "3133321313123"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123331333",
+            "3133321333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123331321",
+            "313332133"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131233313",
+            "31333213"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123333",
+            "3133333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123333",
+            "313333"
+          ],
+          "states": [
+            "endpoint_4_left",
+            "endpoint_4_right"
+          ]
+        },
+        {
+          "append": [
+            "131233333",
+            "31333333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312333313",
+            "313333213"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123333132",
+            "3133332133"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312333313213",
+            "31333321331"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131233331333",
+            "31333321333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123333121313",
+            "31333321313123"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312333313333",
+            "313333213333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312333312131",
+            "31333321313"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131233331",
+            "31333321"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312333",
+            "313333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123313",
+            "3133213"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131233132",
+            "31332133"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123313213",
+            "313321331"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312331333",
+            "313321333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131233121313",
+            "313321313123"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123313333",
+            "3133213333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123312131",
+            "313321313"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312331",
+            "313321"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123",
+            "3133"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131213",
+            "31213"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131213213",
+            "3121331"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13121333",
+            "3121333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131212131",
+            "31213131"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312133",
+            "312133"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312",
+            "3121"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13",
+            "3"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "132",
+            "33"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13213",
+            "331"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1333",
+            "333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "12131",
+            "3131"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1",
+            ""
+          ],
+          "states": [
+            null,
+            {
+              "ordinary": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "states": [
+        "endpoint_2_left",
+        "endpoint_2_right"
+      ],
+      "ratio": [
+        "15233518875222301/18014398509481984",
+        "60934075500889237/72057594037927936"
+      ],
+      "band": [
+        "0",
+        "1/8"
+      ],
+      "successors": [
+        {
+          "append": [
+            "131213",
+            "313121"
+          ],
+          "states": [
+            "endpoint_2_left",
+            "endpoint_2_right"
+          ]
+        },
+        {
+          "append": [
+            "131213",
+            "31312"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13121213",
+            "313121"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312133",
+            "313123"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312121",
+            "313121"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312",
+            "313"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131231",
+            "31321"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123133",
+            "3132133"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123121312",
+            "313213131"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312313333",
+            "3132133333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123133321",
+            "313213333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131231333",
+            "31321333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131231321",
+            "3132133"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312313",
+            "313213"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131233",
+            "31333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123331",
+            "3133321"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312333133",
+            "313332133"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312333121312",
+            "313332131312"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312333121313",
+            "3133321313123"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123331333",
+            "3133321333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123331321",
+            "313332133"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131233313",
+            "31333213"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123333",
+            "3133333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123333",
+            "313333"
+          ],
+          "states": [
+            "endpoint_5_left",
+            "endpoint_5_right"
+          ]
+        },
+        {
+          "append": [
+            "131233333",
+            "31333333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312333313",
+            "313333213"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123333132",
+            "3133332133"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312333313213",
+            "31333321331"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131233331333",
+            "31333321333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123333121313",
+            "31333321313123"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312333313333",
+            "313333213333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312333312131",
+            "31333321313"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131233331",
+            "31333321"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312333",
+            "313333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123313",
+            "3133213"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131233132",
+            "31332133"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123313213",
+            "313321331"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312331333",
+            "313321333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131233121313",
+            "313321313123"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123313333",
+            "3133213333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123312131",
+            "313321313"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312331",
+            "313321"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13123",
+            "3133"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131213",
+            "31213"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131213213",
+            "3121331"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13121333",
+            "3121333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "131212131",
+            "31213131"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312133",
+            "312133"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1312",
+            "3121"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13",
+            "3"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "132",
+            "33"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "13213",
+            "331"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1333",
+            "333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "12131",
+            "3131"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "1",
+            ""
+          ],
+          "states": [
+            null,
+            {
+              "ordinary": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "states": [
+        "endpoint_3_left",
+        "endpoint_3_right"
+      ],
+      "ratio": [
+        "151896002945339355/18014398509481984",
+        "607584015540381227/72057594037927936"
+      ],
+      "band": [
+        "21/128",
+        "23/128"
+      ],
+      "successors": [
+        {
+          "append": [
+            "31",
+            "321"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "3133",
+            "32133"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "312131",
+            "3213131"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "31333",
+            "321333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "31321",
+            "32133"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "313",
+            "3213"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "33",
+            "333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "33",
+            "33"
+          ],
+          "states": [
+            "endpoint_3_left",
+            "endpoint_3_right"
+          ]
+        },
+        {
+          "append": [
+            "333",
+            "3333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "3313",
+            "33213"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "33132",
+            "332133"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "3313213",
+            "3321331"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "331333",
+            "3321333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "3312131",
+            "33213131"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "3312131",
+            "3321313"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "331",
+            "3321"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "3",
+            "33"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "states": [
+        "endpoint_4_left",
+        "endpoint_4_right"
+      ],
+      "ratio": [
+        "151788901892342637/18014398509481984",
+        "607155607600942125/72057594037927936"
+      ],
+      "band": [
+        "21/128",
+        "23/128"
+      ],
+      "successors": [
+        {
+          "append": [
+            "31",
+            "321"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "3133",
+            "32133"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "3121312",
+            "32131312"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "3121313",
+            "321313123"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "31333",
+            "321333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "31321",
+            "32133"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "313",
+            "3213"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "33",
+            "333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "33",
+            "33"
+          ],
+          "states": [
+            "endpoint_4_left",
+            "endpoint_4_right"
+          ]
+        },
+        {
+          "append": [
+            "333",
+            "3333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "3313",
+            "33213"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "33132",
+            "332133"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "3313213",
+            "3321331"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "331333",
+            "3321333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "33121313",
+            "3321313123"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "3313333",
+            "33213333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "3312131",
+            "3321313"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "331",
+            "3321"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "3",
+            "33"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "states": [
+        "endpoint_5_left",
+        "endpoint_5_right"
+      ],
+      "ratio": [
+        "303577774827433009/36028797018963968",
+        "303577774846098297/36028797018963968"
+      ],
+      "band": [
+        "21/128",
+        "23/128"
+      ],
+      "successors": [
+        {
+          "append": [
+            "31",
+            "321"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "3133",
+            "32133"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "3121312",
+            "32131312"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "3121313",
+            "321313123"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "31333",
+            "321333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "31321",
+            "32133"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "313",
+            "3213"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "33",
+            "333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "33",
+            "33"
+          ],
+          "states": [
+            "endpoint_5_left",
+            "endpoint_5_right"
+          ]
+        },
+        {
+          "append": [
+            "333",
+            "3333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "3313",
+            "33213"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "33132",
+            "332133"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "3313213",
+            "3321331"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "331333",
+            "3321333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "33121313",
+            "3321313123"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "3313333",
+            "33213333"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "3312131",
+            "3321313"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "331",
+            "3321"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        },
+        {
+          "append": [
+            "3",
+            "33"
+          ],
+          "states": [
+            null,
+            null
+          ]
+        }
+      ]
+    }
+  ]
+}

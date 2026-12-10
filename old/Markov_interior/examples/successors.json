@@ -1,0 +1,25 @@
+{
+  "states": {
+    "periodic": {
+      "word": "33",
+      "r": ["13/43", "19/62"],
+      "anchor": {"preperiod": "", "period": "3"}
+    },
+    "lower": {
+      "word": "33",
+      "r": ["13/43", "19/62"],
+      "anchor": null
+    }
+  },
+  "rows": [
+    {
+      "states": ["periodic", "lower"],
+      "ratio": ["3/4", "5/4"],
+      "band": ["21/128", "23/128"],
+      "successors": [
+        {"append": ["31", "321"]},
+        {"append": ["33", "33"], "states": ["periodic", "lower"]}
+      ]
+    }
+  ]
+}

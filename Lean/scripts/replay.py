@@ -15,8 +15,8 @@ import subprocess
 HERE = Path(__file__).resolve().parents[1]
 REPO = HERE.parent
 GENERATED = HERE / "generated"
-INPUT = REPO / "Freiman/certificates/graph_wide.dat"
-ALIVE = REPO / "Freiman/certificates/graph_wide.alive.bin"
+INPUT = REPO / "old/Freiman/certificates/graph_wide.dat"
+ALIVE = REPO / "old/Freiman/certificates/graph_wide.alive.bin"
 EXE = HERE / ".lake/build/bin/graphReplay"
 WITNESSES = GENERATED / "witnesses"
 RANGES = [(0, 121), (121, 242), (242, 363), (363, 484)]

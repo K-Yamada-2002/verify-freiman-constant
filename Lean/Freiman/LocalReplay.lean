@@ -5,8 +5,8 @@ namespace Freiman.LocalReplay
 open Berstein Berstein.GraphReplay Freiman.RootReplay HallRay.ContinuedFraction
 
  def run : IO Unit := do
-  let input ← parseText parseInput "../Freiman/certificates/graph_wide.dat"
-  let alive ← IO.FS.readBinFile "../Freiman/certificates/graph_wide.alive.bin"
+  let input ← parseText parseInput "../old/Freiman/certificates/graph_wide.dat"
+  let alive ← IO.FS.readBinFile "../old/Freiman/certificates/graph_wide.alive.bin"
   let cs ← parseText conditions "generated/freiman_local.txt"
   if !(GraphMeaning.check input GraphMeaning.originalMeaning) then throw (IO.userError "input semantics rejected")
   for i in [:cs.size] do
