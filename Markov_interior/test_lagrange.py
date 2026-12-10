@@ -49,9 +49,12 @@ class LagrangeTests(unittest.TestCase):
         # Both saved M families start at B itself. This tests interval checks
         # only; verify.py must replay the tables before accepting the claims.
         report = verify_intervals(Path(__file__).resolve().parent/'certificates')
-        self.assertEqual(len(report['claims']), 3)
+        self.assertEqual(len(report['claims']), 4)
         self.assertTrue(all(claim['in_M'] and claim['in_L'] for claim in report['claims']))
-        for group in report['groups'].values():
+        self.assertEqual(report['claims'][-1]['name'], 'freiman_segment')
+        for name, group in report['groups'].items():
+            if name == 'endpoint':
+                continue
             self.assertEqual(group['gluing_margin'], '0')
             self.assertEqual(group['lagrange_intervals'], group['merged_intervals'])
 

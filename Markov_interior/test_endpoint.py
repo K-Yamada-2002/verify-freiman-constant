@@ -232,6 +232,55 @@ class EndpointTests(unittest.TestCase):
 
 
 class VerificationCommandTests(unittest.TestCase):
+    def test_default_driver_replays_all_three_tables_before_interval_checks(self):
+        for tables_only in (False, True):
+            events = []
+
+            def compile_kernel(bits, work):
+                events.append(('compile', bits))
+                return work/f'kernel-{bits}'
+
+            def replay(data, name, binary, work):
+                events.append(('replay', name))
+                return {'adopted_rows': 1}
+
+            def intervals(data, *, freiman_endpoint):
+                events.append(('intervals', freiman_endpoint))
+                return dict(passed=True, claims=[{'name': 'all targets'}])
+
+            with self.subTest(tables_only=tables_only), \
+                 patch('verify.compile_kernel', side_effect=compile_kernel), \
+                 patch('verify.verify_table', side_effect=replay), \
+                 patch('verify_intervals.verify_intervals', side_effect=intervals):
+                report = verify.verify(tables_only=tables_only)
+            expected = [('compile', 48), ('replay', 'original'), ('replay', 'table'),
+                        ('compile', 56), ('replay', 'endpoint')]
+            if not tables_only:
+                expected.append(('intervals', False))
+            self.assertEqual(events, expected)
+            self.assertEqual(list(report['tables']), ['original', 'table', 'endpoint'])
+            self.assertEqual(report['interval_proof'] is None, tables_only)
+
+    def test_default_driver_rejects_a_failed_freiman_replay(self):
+        with patch('verify.compile_kernel', return_value=Path('unused-kernel')), \
+             patch('verify.verify_table', side_effect=[{}, {}, RuntimeError('endpoint closure failed')]), \
+             patch('verify_intervals.verify_intervals') as intervals:
+            with self.assertRaisesRegex(RuntimeError, 'endpoint closure failed'):
+                verify.verify()
+            intervals.assert_not_called()
+
+    def test_default_driver_requires_the_freiman_input(self):
+        with tempfile.TemporaryDirectory(prefix='missing-freiman-test-') as temporary:
+            data = Path(temporary)
+            for name in ('original', 'table'):
+                (data/(name+'.meta.json')).write_bytes((HERE/'certificates'/(name+'.meta.json')).read_bytes())
+            with patch('verify.compile_kernel', return_value=Path('unused-kernel')), \
+                 patch('verify.verify_table', return_value={}), \
+                 patch('verify_intervals.verify_intervals') as intervals:
+                with self.assertRaises(FileNotFoundError):
+                    verify.verify(data)
+                intervals.assert_not_called()
+
     def test_endpoint_option_uses_common_driver_and_saves_report(self):
         with tempfile.TemporaryDirectory(prefix='endpoint-cli-test-') as temporary:
             output = Path(temporary)/'report.json'

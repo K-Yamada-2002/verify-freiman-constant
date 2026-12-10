@@ -26,39 +26,43 @@ def parse_args():
 def read_inputs(data, *, freiman_endpoint=False):
     """Return (roots, tables) loaded from the V2 certificate directory.
 
-    Roots is the decoded roots.json dict. For example, one entry in
+    Roots combines roots.json and ray.json. For example, one entry in
     roots['original']['rows'] is
 
         {'a': '3223131', 'b': '4313121', 'center': 4, 'band': ['7/8', '31/32'],
          'state_pair_id': 469, 'bin': 18, 'types': [29, 30]}
 
-    Tables maps 'original' and 'table' to dicts containing 'meta' and 'alive'.
+    Tables maps 'original', 'table' and 'endpoint' to 'meta'/'alive' dicts.
     Meta holds the decoded generation settings and ID labels. Alive is a
     bytes object, with 0 for excluded rows and 1 for adopted rows. Its
     row order is (left state, right state, ratio bin, relative interval type).
     For example, tables['original']['meta']['keys'][0] is [0, 0, [1, 1]].
-    With freiman_endpoint=True, read endpoint.* and ray.json instead.
+    With freiman_endpoint=True, read only endpoint.* and ray.json.
     Both certificates supply concrete rows; none are synthesized from metadata.
     """
     # Every interval, including the one touching c_F, is explicit in the JSON.
     # For example, ray.json starts with pair 771, bin -8, type 32 at center 4.
-    path = data / ('ray.json' if freiman_endpoint else 'roots.json')
-    roots = json.loads(path.read_text())
-    if roots.get('schema') != 'markov_interior_roots_v2':
-        raise ValueError('Expected V2 roots certificate')
-
-    tables = {}
-    names = ('endpoint',) if freiman_endpoint else ('original', 'table')
-    for name in names:
-        meta = json.loads((data / (name + '.meta.json')).read_text())
-        if meta.get('format') != format_tag(meta.get('dyadic_bits', 48)):
-            raise ValueError('Expected V2 metadata: ' + name)
-        if meta['language'] != roots[name]['language']:
-            raise ValueError('Root and table languages differ: ' + name)
-        tables[name] = {
-            'meta': meta,
-            'alive': (data / (name + '.alive.bin')).read_bytes(),
-        }
+    sources = [('ray.json', ('endpoint',))]
+    if not freiman_endpoint:
+        sources.insert(0, ('roots.json', ('original', 'table')))
+    roots, tables = {'schema': 'markov_interior_roots_v2'}, {}
+    for filename, names in sources:
+        certificate = json.loads((data / filename).read_text())
+        if certificate.get('schema') != 'markov_interior_roots_v2':
+            raise ValueError('Expected V2 roots certificate: ' + filename)
+        if filename == 'ray.json' and 'target' in certificate:
+            roots['target'] = certificate['target']
+        for name in names:
+            roots[name] = certificate[name]
+            meta = json.loads((data / (name + '.meta.json')).read_text())
+            if meta.get('format') != format_tag(meta.get('dyadic_bits', 48)):
+                raise ValueError('Expected V2 metadata: ' + name)
+            if meta['language'] != roots[name]['language']:
+                raise ValueError('Root and table languages differ: ' + name)
+            tables[name] = {
+                'meta': meta,
+                'alive': (data / (name + '.alive.bin')).read_bytes(),
+            }
     return roots, tables
 
 
@@ -772,7 +776,14 @@ def verify_intervals(data, *, freiman_endpoint=False):
         if not isinstance(target, list) or len(target) != 2 or target[0] != 'c_F' or type(target[1]) not in (str, int):
             raise ValueError('Expected an exact target [c_F, rational upper end]')
         target_upper = QQ(Fraction(target[1]))
-    claims = check_target_intervals(groups, freiman_endpoint=freiman_endpoint, target_upper=target_upper)
+    claims = []
+    if not freiman_endpoint:
+        # Keep the three below-c_F claims tied to their original families.
+        ordinary = {name: groups[name] for name in ('original', 'table')}
+        claims.extend(check_target_intervals(ordinary))
+    # Example: endpoint's exact L component [c_F,6.0289...] covers [c_F,6].
+    claims.extend(check_target_intervals({'endpoint': groups['endpoint']},
+                                        freiman_endpoint=True, target_upper=target_upper))
     combined = merge_intervals(interval for group in groups.values()
                                for interval in group['lagrange_intervals'])
     group_reports = {}
@@ -781,7 +792,7 @@ def verify_intervals(data, *, freiman_endpoint=False):
         group_reports[name] = {key: value for key, value in group.items() if key != 'intervals'}
         group_reports[name]['language'] = tables[name]['meta']['language']
         group_reports[name]['row_count'] = len(group['intervals'])
-        if freiman_endpoint:
+        if name == 'endpoint':
             group_reports[name]['rows'] = roots[name]['rows']
     return serialize_exact({
         'passed': True,

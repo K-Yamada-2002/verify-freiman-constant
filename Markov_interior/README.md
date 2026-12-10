@@ -1,6 +1,7 @@
 # Markov and Lagrange interval verification
 
-Verifies the three [interval claims below Freiman's constant](../README.md#intervals-below-halls-ray).
+Verifies the three [interval claims below Freiman's constant](../README.md#intervals-below-halls-ray)
+and `[c_F,6] subset M intersection L` using the saved certificates.
 Requires SageMath and a C++17 compiler (`c++`). Run all commands below from
 the repository root.
 
@@ -13,9 +14,12 @@ sage -python -B Markov_interior/verify.py --output /tmp/markov-v2-verified.json
 Compilation and input regeneration are automatic. The command checks:
 
 1. Reproduction of the numeric inputs and metadata in `certificates/`.
-2. Closure of both fixed adoption tables: 3,464,816 and 4,260,954 adopted rows.
-3. Starting bands, noncentral bounds, Markov/Lagrange inclusion, and strict
-   separation of all three target intervals below Freiman's constant.
+2. Closure of all three fixed adoption tables: 3,464,816, 4,260,954 and
+   3,551,038 adopted rows. Kernels are compiled once per precision (48/56 bits).
+3. Starting bands, noncentral bounds and Markov/Lagrange inclusion for the
+   three targets below c_F and the closed interval `[c_F,6]`.
+
+No `out/` files or search run are needed. All inputs are in `certificates/`.
 
 Success exits with code 0, prints JSON, and saves the same report to the path
 given by `--output`. The report has `passed: true`; any failed check stops
@@ -23,9 +27,9 @@ with a nonzero exit code.
 
 | Option | Effect |
 |---|---|
-| `--tables-only` | Check input reproduction and finite-table closure; omit interval claims |
+| `--tables-only` | Check reproduction and closure of all three tables; omit interval claims |
 | `--data PATH` | Read proof inputs from a different directory |
-| `--endpoint PREFIX --alive PATH` | Replay a supplied table and verify the 85 rows in `certificates/ray.json`, covering `[c_F,6]` in M and L |
+| `--endpoint PREFIX --alive PATH` | Verify only a supplied Freiman table using `certificates/ray.json` |
 | `--ray PATH` | With `--endpoint`, select another V2 rows-and-target certificate |
 
 ## Files
@@ -143,7 +147,7 @@ Run the interval stage separately:
 sage -python -B Markov_interior/verify_intervals.py --output /tmp/markov-intervals.json
 ```
 
-This stage assumes fixed-table closure; it does not replay either table.
+This stage checks all four targets assuming closure; it does not replay the tables.
 Use the full verification command to check both parts together.
 
 ## Regression tests

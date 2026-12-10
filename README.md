@@ -10,7 +10,7 @@ Run from the repository root. The interior-interval verifier needs SageMath
 and a C++17 compiler; compilation and input regeneration are automatic.
 
 ```sh
-# Complete interior-interval verification (V2).
+# V2: the three below-c_F targets and [c_F,6] in M and L.
 sage -python -B Markov_interior/verify.py --output /tmp/markov-v2-verified.json
 
 # Complete Freiman-ray verification.
@@ -53,15 +53,17 @@ execution of the checkers verifies the concrete certificates for each:
 
 [Markov_interior/](Markov_interior/README.md) documents the V2 verifier,
 its source files, and individual stages. The default command checks input
-reproduction, both fixed tables, all 64 starting records, noncentral bounds,
-and all three interval inclusions.
+reproduction and closure of three fixed tables (48/56 bits), the 64
+below-c_F starting records and 85 Freiman records, noncentral bounds,
+and all four interval inclusions. The saved inputs include the Freiman
+adoption array; no working files or new search are needed.
 `--tables-only` is the explicit narrower mode and emits no interval claim.
 
 See [FORMAT.md](Markov_interior/FORMAT.md) for the input layout and examples,
 [certificates/](Markov_interior/certificates/README.md) for proof inputs, and
 [PROOF.md](Markov_interior/old/PROOF.md) for the infinite arguments.
 The unchanged [V1 archive](Markov_interior/old/README.md) also retains deletion
-search and independent audits; V2 deletion search is unfinished.
+search and independent audits. V2 also implements deletion search.
 
 ### The complete Freiman-ray proof
 
@@ -112,8 +114,8 @@ dependencies of either current analytic proof and are omitted from the current t
 The original [interval proof](Markov_interior/old/PROOF.md) contains both parts.
 Closed covers realize every point of admitted initial bands by actual infinite
 continued fractions. The root and noncentral checks make the central value the
-supremum at all positions, proving Markov membership. Periodic-block gluing and
-the checked positive margins give Lagrange membership. All are part of the
+supremum at all positions, proving Markov membership. Growing-block gluing and
+the checked legal-tail bounds give Lagrange membership. All are part of the
 current `Markov_interior/verify.py` result.
 
 The [Lean interior-interval proof](Lean/Berstein/README.md) concerns the original

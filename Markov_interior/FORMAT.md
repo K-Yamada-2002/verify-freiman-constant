@@ -738,14 +738,16 @@ the same entrance. Both appends use digits 1-3 and cannot both be empty.
 The verifier checks the prefix extensions, adopted child bands and exact
 coverage of the parent. Noncentral bounds are then computed for the parent.
 
-`verify.py --endpoint PREFIX --alive PATH` uses this certificate by default;
-`--ray CERTIFICATE` overrides its path. The loader takes the rows as written,
+The default `verify.py` run replays `original.*`, `table.*` and the saved
+56-bit `endpoint.*` family before checking both roots.json and ray.json.
+`--endpoint PREFIX --alive PATH` selects Freiman-only verification;
+`--ray CERTIFICATE` overrides its ray certificate. The loader takes the rows as written,
 without adding a row from metadata. The common `check_lagrange_inclusion()`
 keeps each exact M interval and checks `min(lower-B)>=0` for block gluing.
 For example, `B=4*sqrt(462)/19` gives `c_F-B` about `0.002737932`;
 the resulting L interval still starts exactly at c_F. Target coverage is
 checked using these L intervals. It does not use the old saved interval
-values, local conditions, or translation chain. Its reported scope is
+values, local conditions, or translation chain. The Freiman claim is
 `[c_F, 6] subset M intersection L`, with both `in_M` and `in_L` true.
 
 ## 8. Differences from V1

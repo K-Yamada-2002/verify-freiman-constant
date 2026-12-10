@@ -1,8 +1,8 @@
 """Regenerate V2 inputs, replay adopted rows, and check the interval proof.
 
 Run with SageMath's Python and a C++17 compiler. The data directory contains
-original.dat, original.meta.json, original.alive.bin, the corresponding table.*
-files, and roots.json for verify_intervals.py.
+original.*, table.*, endpoint.*, roots.json and ray.json. The default run
+checks the three below-c_F targets and [c_F,6] in both M and L.
 Use --endpoint PREFIX --alive PATH to verify a Freiman endpoint table instead.
 """
 import argparse
@@ -98,7 +98,7 @@ def compile_kernel(bits, work):
 def verify(data=HERE / 'certificates', tables_only=False, *, endpoint=None, alive_path=None, ray_path=None):
     """Regenerate and replay the selected tables, then verify their intervals.
 
-    Normally data contains original/table inputs and roots.json. For example,
+    Normally data contains all three tables, roots.json and ray.json. For example,
     endpoint=Path('/tmp/input') and alive_path=Path('/tmp/search.alive.bin')
     select input.dat/input.meta.json and stage them under one table name.
     Both selections then use the same compilation, replay and interval steps.
@@ -112,7 +112,7 @@ def verify(data=HERE / 'certificates', tables_only=False, *, endpoint=None, aliv
 
     with tempfile.TemporaryDirectory(prefix='markov-interior-v2-verify-') as temporary:
         work = Path(temporary)
-        names = ('original', 'table')
+        names = ('original', 'table', 'endpoint')
         if endpoint is not None:
             # Stage arbitrary filenames as endpoint.*, e.g. search.json.alive.bin.
             data = work / 'data'
@@ -159,7 +159,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     inputs = parser.add_mutually_exclusive_group()
     inputs.add_argument('--data', type=Path, default=HERE / 'certificates',
-                        help='Directory containing the two original V2 proof tables')
+                        help='Directory containing all three V2 proof tables and interval certificates')
     inputs.add_argument('--endpoint', type=Path,
                         help='Input prefix for a Freiman endpoint .dat and .meta.json')
     parser.add_argument('--alive', type=Path,
