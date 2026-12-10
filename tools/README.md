@@ -1,29 +1,34 @@
-# Certificate generation and conversion
+# Certificate conversion tools
 
-These tools reproduce the saved Freiman definitions, interval rows and
-adoption array. They run with SageMath and import the current root code.
-Normal verification reads `certificates/` and does not import these tools.
+These SageMath scripts import the current root code and reproduce the saved
+Freiman proof inputs. Normal verification reads `certificates/` and does not
+import these tools. Run the commands below from the repository root, using
+fresh output paths.
 
-From the repository root, use fresh output paths:
+## Additional row definitions
 
 ```sh
 sage -python -B tools/convert_endpoint.py --output /tmp/freiman-endpoint.json
-sage -python -B prepare.py --forbidden 31313 --macro --lower-tail-depth 6 \
-  --low -155 --high 154 --bits 56 --states /tmp/freiman-endpoint.json \
-  --output /tmp/freiman-endpoint
-sage -python -B tools/convert_ray.py \
-  --metadata /tmp/freiman-endpoint.meta.json --output /tmp/ray-v2.json \
-  --alive-output /tmp/fixed.alive.bin
-sage -python -B verify.py --endpoint /tmp/freiman-endpoint \
-  --alive /tmp/fixed.alive.bin --ray /tmp/ray-v2.json
 ```
 
-`convert_endpoint.py` reads the unchanged discovery certificate in
-`old/Markov_interior/research/endpoint.json`. `convert_ray.py` reads the old
-ray in `old/Freiman/certificates/ray.json` and remaps the current saved
-`certificates/original.alive.bin`, adding the six named rows.
-The generated adoption array still requires fixed-table replay.
+This converts the archived discovery certificate
+`old/Markov_interior/research/endpoint.json` into the current state, row and
+successor format, matching `certificates/freiman_endpoint.json`.
+See [numeric input regeneration](../certificates/README.md#regenerate-numeric-inputs)
+for the `prepare.py` commands.
 
-Past discovery scripts, prototype generators, patches and experiment results
-remain unchanged in [old/Markov_interior/research](../old/Markov_interior/research/README.md).
-See [certificates/README.md](../certificates/README.md) for data formats and counts.
+## Starting intervals and adoption array
+
+```sh
+sage -python -B tools/convert_ray.py \
+  --metadata certificates/endpoint.meta.json --output /tmp/ray-v2.json \
+  --alive-output /tmp/endpoint.alive.bin
+```
+
+This reads `old/Freiman/certificates/ray.json`, recomputes the current row IDs
+and bins, and remaps `certificates/original.alive.bin`, adding the six named
+rows. The outputs match `certificates/ray.json` and `certificates/endpoint.alive.bin`.
+Omit `--alive-output` to write only the interval JSON.
+
+The generated files still require [complete verification](../doc/VERIFICATION.md).
+Past experiments remain unchanged in the [archive](../old/README.md).

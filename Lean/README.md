@@ -9,13 +9,11 @@ interior-interval construction.
 | `SpectrumVerification` | Project-wide entry point importing the available libraries |
 | `HallRay` | Definitions and continued-fraction lemmas shared with the original Hall-ray project |
 | `Berstein` | The existing checker-soundness proof and original Markov interior-interval construction |
-| `Freiman` | Checker soundness for the complete half-line `[c_F,∞) ⊆ M`; [verification guide](Freiman/README.md) |
+| `Freiman` | Checker soundness for $[c_F,\infty)\subseteq M$; [verification guide](Freiman/README.md) |
 
 The `Berstein` namespace is retained to preserve existing theorem names and
-imports. The computational project is now [root verifier](../doc/VERIFICATION.md).
-New results can add their own libraries to `lakefile.toml` and imports to
-`SpectrumVerification.lean`; reusable lemmas can be shared across those targets.
-No new verification target is claimed merely from reorganizing these files.
+imports. The computational checker is documented in the
+[root verification guide](../doc/VERIFICATION.md).
 
 ## Build the available proofs
 
@@ -36,7 +34,7 @@ row of a concrete large certificate.
 ## Verify the original interior-interval certificate
 
 The current execution pipeline still concerns the original `31313` table and
-interval `[4.52578,4.52754]`. From `Lean/`:
+interval $[4.52578,4.52754]$. From `Lean/`:
 
 ```sh
 python3 -B scripts/verify.py --prepare
@@ -85,6 +83,7 @@ must still pass Lean's checker. The relocation preserves the generated labels.
 input-audit module using repository-relative paths. Vendored Hall-ray hashes
 remain relative to this project. Historical source hashes and their origin are
 recorded under `historical_provenance`, pinned to Git commit
-`2ac2b5e20dedd8255954c5a32f5694649defd771`. They document provenance and are not
-read during verification. Previous implementations and audit records can be
-retrieved from that commit; no historical directory is needed at runtime.
+`2ac2b5e20dedd8255954c5a32f5694649defd771`. Those historical records are not read
+during verification; the former `archive/2026-10-26` tree is unnecessary.
+The current pipeline does require `old/Freiman/`: it reads its certificates,
+and the Freiman exporters import its exact-arithmetic modules.

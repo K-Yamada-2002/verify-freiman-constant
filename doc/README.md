@@ -1,18 +1,23 @@
-# 論文
+# Papers
 
-数学的な論文は、このディレクトリにまとめる。
+This directory contains the mathematical papers.
 
-| 論文 | TeX | PDF |
+| Paper | TeX | PDF |
 |---|---|---|
-| Markov スペクトラムに含まれる区間について（執筆中） | [paper.tex](paper.tex) | [paper.pdf](out/paper.pdf) |
-| Freiman 半直線の Schecker 型証明 | [lemma2_schecker.tex](lemma2_schecker.tex) | [lemma2_schecker.pdf](out/lemma2_schecker.pdf) |
+| Intervals in the Markov spectrum (draft) | [paper.tex](paper.tex) | [paper.pdf](out/paper.pdf) |
+| Proof of the Freiman half-line using Schecker's method | [lemma2_schecker.tex](lemma2_schecker.tex) | [lemma2_schecker.pdf](out/lemma2_schecker.pdf) |
 
-`paper.tex` は後続被覆の共通原理を解説する草稿で、局所許容区間の被覆と Hall の半直線より下の内点を扱う節は執筆中。
-`lemma2_schecker.tex` は Freiman 半直線の詳細な証明と、付録Aで実装との対応を説明する。
-`out/` にはコンパイル出力を置く。
+`paper.tex` is a draft on the common successor-covering framework. The sections
+on locally admissible interval covers and interior points below Hall's ray
+are still in progress. `lemma2_schecker.tex` gives the detailed Freiman half-line
+proof, with the implementation correspondence in Appendix A.
+Compilation outputs are stored in `out/`.
 
-実装・証明書・実行方法は [Freiman/](../old/Freiman/README.md) と
-[現行の検証手順](VERIFICATION.md)、形式検証は [Lean/](../Lean/README.md) を参照。
-拡張された内点区間の論証は [old/V1/PROOF.md](../old/V1/PROOF.md) にある。
+For code, certificates and execution instructions, see the
+[current verification guide](VERIFICATION.md) and the
+[archived Freiman verifier](../old/Freiman/README.md).
+Formal verification is documented in [Lean/](../Lean/README.md).
+The argument for the extended interior intervals is in
+[old/V1/PROOF.md](../old/V1/PROOF.md).
 
-`prepare.py` の入力設定例は [examples/](examples/) に置く。
+Input examples for `prepare.py` are in [examples/](examples/).

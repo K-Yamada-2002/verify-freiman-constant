@@ -33,8 +33,7 @@ and six corruption tests all succeeded. The committed record is
 
 The construction uses tails avoiding `31313`, fixed outward prefixes `(322,431)`,
 and central digit 4. The 4 in the fixed prefix `431` is allowed; only appended
-digits are restricted to 1, 2, and 3. This is separate from the unfinished
-interior-point construction for the `131`-forbidden set.
+digits are restricted to 1, 2, and 3.
 
 For the large table, we **execute a checker whose mathematical soundness has
 been proved in Lean**. The sole premise of `Berstein.target_interval_subset`
@@ -67,26 +66,20 @@ checkable obligations, not by a numerical probability of correctness.
 
 ## Reproduction
 
-Lean **4.32.1** and Mathlib **v4.32.1** are pinned. To obtain dependencies on a
-fresh checkout:
-
-```sh
-cd Lean
-lake update
-lake exe cache get
-```
+Complete the [shared dependency setup](../README.md#build-the-available-proofs)
+first. Run the commands below from `Lean/`.
 
 To generate the certificates, build the proofs and checker, audit axioms,
 replay the entire table, and confirm rejection of corrupted inputs:
 
 ```sh
-python3 scripts/verify.py --prepare
+python3 -B scripts/verify.py --prepare
 ```
 
 To replay the entire table using already generated certificates:
 
 ```sh
-python3 scripts/verify.py
+python3 -B scripts/verify.py
 ```
 
 To reuse a successful exhaustive replay only after checking the hashes of the
@@ -94,7 +87,7 @@ executable, original input, adoption bitmap, all 484 certificates, and logs,
 while rerunning the proof build, axiom audit, and corruption tests:
 
 ```sh
-python3 scripts/verify.py --reuse-replay
+python3 -B scripts/verify.py --reuse-replay
 ```
 
 The full replay uses four parallel shards by default. In the recorded run,
