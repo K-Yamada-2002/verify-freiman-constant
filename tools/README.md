@@ -7,11 +7,11 @@ Normal verification reads `certificates/` and does not import these tools.
 From the repository root, use fresh output paths:
 
 ```sh
-sage -python -B research/convert_endpoint.py --output /tmp/freiman-endpoint.json
+sage -python -B tools/convert_endpoint.py --output /tmp/freiman-endpoint.json
 sage -python -B prepare.py --forbidden 31313 --macro --lower-tail-depth 6 \
   --low -155 --high 154 --bits 56 --states /tmp/freiman-endpoint.json \
   --output /tmp/freiman-endpoint
-sage -python -B research/convert_ray.py \
+sage -python -B tools/convert_ray.py \
   --metadata /tmp/freiman-endpoint.meta.json --output /tmp/ray-v2.json \
   --alive-output /tmp/fixed.alive.bin
 sage -python -B verify.py --endpoint /tmp/freiman-endpoint \

@@ -2,7 +2,7 @@
 
 All files moved here retain their original contents. Current sources are at
 the repository root; regression tests are in `tests/`, and active conversion
-tools are in `research/`.
+tools are in `tools/`.
 
 | Directory | Contents |
 |---|---|

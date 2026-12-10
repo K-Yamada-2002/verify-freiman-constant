@@ -78,7 +78,7 @@ class PrecisionTests(unittest.TestCase):
             command = [sys.executable, '-B', str(HERE / 'prepare.py'), '--bits', str(bits),
                        '--forbidden', '31313', '--length', '1', '--lower-tail-depth', '0',
                        '--base', '3/2', '--low', '-1', '--high', '0', '--grid', '4',
-                       '--states', str(HERE / 'examples/successors.json'),
+                       '--states', str(HERE / 'doc/examples/successors.json'),
                        '--output', str(cls.work / f'table{bits}')]
             subprocess.run(command, check=True, capture_output=True, text=True)
 
@@ -138,7 +138,7 @@ class PrecisionTests(unittest.TestCase):
         self.assertEqual(meta48, meta56)
 
     def test_a_band_at_56_bit_resolution_requires_56_bit_input(self):
-        spec = json.loads((HERE / 'examples/rows.json').read_text())
+        spec = json.loads((HERE / 'doc/examples/rows.json').read_text())
         spec['rows'][0]['band'] = ['0', str(Fraction(1, 1 << 56))]
         source = self.work / 'fine-band.json'
         source.write_text(json.dumps(spec))

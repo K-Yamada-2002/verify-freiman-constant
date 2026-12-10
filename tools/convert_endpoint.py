@@ -12,7 +12,7 @@ import sys
 from sage.all import AA, QQ, PolynomialRing
 
 HERE = Path(__file__).resolve().parent
-# Import the current generator when running this script from research/.
+# Import the current generator when running this script from tools/.
 sys.path.insert(0, str(HERE.parent))
 from prepare import derivative_scale_bounds, periodic_tail_value, tail_endpoints
 

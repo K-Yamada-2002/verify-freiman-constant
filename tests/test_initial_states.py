@@ -28,7 +28,7 @@ def derivative(word, anchor):
 class InitialStateTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        spec = json.loads((HERE / 'examples/states.json').read_text())
+        spec = json.loads((HERE / 'doc/examples/states.json').read_text())
         representatives = representative_prefixes(2, FORBIDDEN)
         with tempfile.TemporaryDirectory(prefix='initial-state-test-') as temporary:
             path = Path(temporary) / 'states.json'

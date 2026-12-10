@@ -252,7 +252,7 @@ explicit state definitions, use the named JSON states below.
 ### Named additional states
 
 `prepare.py --states FILE` reads the file's `states` object. See the complete
-[example](examples/states.json), which registers two states for the same word:
+[example](doc/examples/states.json), which registers two states for the same word:
 
 ```json
 {
@@ -311,7 +311,7 @@ closure or the Freiman ray.
 ### Additional row intervals
 
 `prepare.py --states FILE` also reads each row's `states`, `ratio`, and `band`.
-Each entry in `rows` has this form; see [examples/rows.json](examples/rows.json)
+Each entry in `rows` has this form; see [doc/examples/rows.json](doc/examples/rows.json)
 for a complete file including the named state definitions:
 
 ```json
@@ -342,7 +342,7 @@ adoption of the named rows are separate steps.
 ### Explicit successor choices
 
 Each row can add a `successors` list; see
-[examples/successors.json](examples/successors.json):
+[doc/examples/successors.json](doc/examples/successors.json):
 
 ```json
 "successors": [
@@ -373,7 +373,7 @@ the physical cylinder endpoints stay unchanged. The resolved ordinary ID
 is stored in `extension_targets`, and any matching candidate ID is reused.
 The object form does not reserve a state name: the string `"ordinary"` can
 still name an explicitly registered state. See the complete
-[example](examples/ordinary_successor.json).
+[example](doc/examples/ordinary_successor.json).
 
 `read_successors` checks the record structure and retains the digit strings
 and optional names. After automatic candidate expansion, `register_successors`
@@ -748,7 +748,7 @@ For example, `B=4*sqrt(462)/19` gives `c_F-B` about `0.002737932`;
 the resulting L interval still starts exactly at c_F. Target coverage is
 checked using these L intervals. It does not use the old saved interval
 values, local conditions, or translation chain. The Freiman claim is
-`[c_F, 6] subset M intersection L`, with both `in_M` and `in_L` true.
+$[c_F,6]\subseteq M\cap L$, with both `in_M` and `in_L` true.
 
 ## 8. Differences from V1
 

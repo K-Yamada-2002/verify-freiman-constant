@@ -164,7 +164,7 @@ class NamedStateTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.representatives = representative_prefixes(2, FORBIDDEN)
-        cls.example = json.loads((HERE / 'examples/states.json').read_text())
+        cls.example = json.loads((HERE / 'doc/examples/states.json').read_text())
 
     def read(self, data):
         with tempfile.TemporaryDirectory(prefix='named-states-') as directory:
@@ -382,7 +382,7 @@ class RowGridTests(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.work = Path(self.temporary.name)
         self.spec = self.work / 'rows.json'
-        self.example = json.loads((HERE / 'examples/rows.json').read_text())
+        self.example = json.loads((HERE / 'doc/examples/rows.json').read_text())
         self.spec.write_text(json.dumps(self.example))
         representatives = representative_prefixes(2, FORBIDDEN)
         self.states = read_states(self.spec, representatives, FORBIDDEN)
@@ -499,7 +499,7 @@ class SuccessorTests(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.work = Path(self.temporary.name)
         self.spec = self.work / 'input.json'
-        self.example = json.loads((HERE / 'examples/successors.json').read_text())
+        self.example = json.loads((HERE / 'doc/examples/successors.json').read_text())
         self.representatives = representative_prefixes(2, FORBIDDEN)
         self.load()
 
@@ -660,7 +660,7 @@ class SuccessorTests(unittest.TestCase):
             register_successors(self.states, words, pairs, targets, self.rows, FORBIDDEN)
 
     def test_cli_metadata_preserves_ordinary_selector_at_both_precisions(self):
-        spec = json.loads((HERE / 'examples/ordinary_successor.json').read_text())
+        spec = json.loads((HERE / 'doc/examples/ordinary_successor.json').read_text())
         self.spec.write_text(json.dumps(spec))
         for bits in (48, 56):
             with self.subTest(bits=bits):

@@ -1030,7 +1030,7 @@ if __name__ == '__main__':
     ratio_cuts, bands = build_grids(args, rows)
     extension_words, extension_pairs = candidate_extensions(args, representatives, forbidden_words)
     # Add destination choices without changing the original word/pair IDs.
-    # With the original certificate's settings and examples/states.json,
+    # With the original certificate's settings and doc/examples/states.json,
     # '33' at IDs 12, 96, 97 selects default, periodic 22, lower 23.
     extension_words, extension_pairs, extension_targets = expand_transition_candidates(
         states, extension_words, extension_pairs, forbidden_words)

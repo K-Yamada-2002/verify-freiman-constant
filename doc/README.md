@@ -14,3 +14,5 @@
 実装・証明書・実行方法は [Freiman/](../old/Freiman/README.md) と
 [現行の検証手順](VERIFICATION.md)、形式検証は [Lean/](../Lean/README.md) を参照。
 拡張された内点区間の論証は [old/V1/PROOF.md](../old/V1/PROOF.md) にある。
+
+`prepare.py` の入力設定例は [examples/](examples/) に置く。

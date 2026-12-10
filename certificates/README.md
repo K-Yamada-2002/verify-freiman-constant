@@ -1,7 +1,7 @@
 # V2 proof inputs
 
 `verify.py` uses this directory by default and checks all three tables,
-the three below-c_F targets, and `[c_F,6] subset M intersection L`:
+the three targets below $c_F$, and $[c_F,6]\subseteq M\cap L$:
 
 ```sh
 sage -python -B verify.py --output /tmp/markov-v2-verified.json
@@ -96,15 +96,15 @@ The command regenerates the input, compiles the matching kernel and replays
 the entire adoption array before these interval checks. Its report stores all
 85 concrete rows, interval groups and target claims under `interval_proof`.
 Both modes use the same `verify()` runner and report layout: `tables`,
-`interval_proof`, and `claims`. This certificate checks `[c_F,6] subset M intersection L`;
-the default report includes this claim alongside the three below-c_F claims.
+`interval_proof`, and `claims`. This certificate checks $[c_F,6]\subseteq M\cap L$;
+the default report includes this claim alongside the three claims below $c_F$.
 A custom certificate may select just one interval; no verification row is added implicitly.
 
 To reproduce `ray.json` and `endpoint.alive.bin` at fresh paths, the one-time
 migration recomputes pair IDs and bins from the selected metadata:
 
 ```sh
-sage -python -B research/convert_ray.py \
+sage -python -B tools/convert_ray.py \
   --metadata /tmp/freiman-endpoint.meta.json --output /tmp/ray-v2.json \
   --alive-output /tmp/fixed.alive.bin
 ```
@@ -123,7 +123,7 @@ bounds, and translation chain are not inputs to this verification.
 The one-time migration from `old/Markov_interior/research/endpoint.json` is reproducible with:
 
 ```sh
-sage -python -B research/convert_endpoint.py --output /tmp/freiman-endpoint.json
+sage -python -B tools/convert_endpoint.py --output /tmp/freiman-endpoint.json
 ```
 
 The converter checks exact reference identities, encloses algebraic ratios
