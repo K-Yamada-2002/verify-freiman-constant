@@ -1,0 +1,53 @@
+{
+  "endpoint": {
+    "root": [
+      "32113",
+      "4322"
+    ],
+    "center": 4,
+    "center_interval": [
+      [
+        "2221564096/491993569",
+        "0",
+        "283748/491993569",
+        "0"
+      ],
+      [
+        "75920280795833009/16806706462345411",
+        "0",
+        "794958599527483/1613443820385159456",
+        "0"
+      ]
+    ]
+  },
+  "native_closure": {
+    "status": "passed",
+    "mode": "verify",
+    "round_limit": 0,
+    "adopted_rows": 3551038,
+    "checked_rows": 3551038,
+    "checked_cells": 153918,
+    "closed_family_found": true,
+    "failed_row": null
+  },
+  "ray_gluing": {
+    "scope": "Requires replay of the original table and the additional rows.",
+    "markov_ray_start": [
+      "2221564096/491993569",
+      "283748/491993569"
+    ],
+    "markov_ray_start_decimal": 4.52782956616088,
+    "base_start_minus_cF_decimal": 1.0942597588884198e-05,
+    "finite_chain_end_decimal": 6.52472642611028,
+    "finite_chain_rows": 93,
+    "translation_rows": 43,
+    "entrance_children": 379,
+    "markov_ray_via_base_only_start": [
+      "151809841150549233/33613412924690822",
+      "1725481854287035/3226887640770318912"
+    ],
+    "markov_ray_via_base_only_start_decimal": 4.527840508758468,
+    "endpoint_noncentral_upper_decimal": 4.527359207423446,
+    "endpoint_overlap_decimal": 1.0942597588884198e-05
+  }
+}

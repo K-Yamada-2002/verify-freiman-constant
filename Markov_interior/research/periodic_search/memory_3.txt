@@ -1,0 +1,19 @@
+checks 1000 pending 3678 witnesses 591 removed 207
+checks 2000 pending 7127 witnesses 1187 removed 409
+checks 3000 pending 10134 witnesses 1716 removed 652
+checks 4000 pending 12794 witnesses 2250 removed 903
+checks 5000 pending 16270 witnesses 2803 removed 1136
+checks 6000 pending 19238 witnesses 3310 removed 1394
+checks 7000 pending 21561 witnesses 3798 removed 1662
+checks 8000 pending 24307 witnesses 4204 removed 1976
+checks 9000 pending 26850 witnesses 4638 removed 2279
+checks 10000 pending 29390 witnesses 5049 removed 2589
+checks 11000 pending 31690 witnesses 5539 removed 2859
+checks 12000 pending 33924 witnesses 6006 removed 3163
+checks 13000 pending 36022 witnesses 6417 removed 3494
+checks 14000 pending 37951 witnesses 6813 removed 3827
+checks 15000 pending 39955 witnesses 7222 removed 4150
+checks 16000 pending 42235 witnesses 7670 removed 4442
+checks 17000 pending 44335 witnesses 8078 removed 4764
+checks 18000 pending 46008 witnesses 8500 removed 5090
+UNKNOWN: limit; 18000 checks, 8501 current witnesses, 5090 deletions

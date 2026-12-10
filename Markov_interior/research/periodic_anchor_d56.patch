@@ -1,0 +1,219 @@
+diff --git a/Markov_interior/FORMAT.md b/Markov_interior/FORMAT.md
+--- a/Markov_interior/FORMAT.md
++++ b/Markov_interior/FORMAT.md
+@@ -249,6 +249,10 @@
+ arguments for overriding ordinary states in memory. To save and regenerate
+ explicit state definitions, use the named JSON states below.
+ 
++The experimental `--periodic-anchor-digit 3` option selects `[0;overline(3)]`
++for ordinary words ending in `33`. Named states keep their explicit JSON
++references, including null for the lower tail. The digit is saved in metadata.
++
+ ### Named additional states
+ 
+ `prepare.py --states FILE` reads the file's `states` object. See the complete
+@@ -484,6 +488,7 @@
+ | `length` | Maximum total appended length for ordinary pairs |
+ | `lower_tail_depth` | Maximum length of the extra minimizing-tail branch candidates |
+ | `macro` | Boolean; adds pairs of rotations of `131213` when true; only supported for `31313` |
++| `periodic_anchor_digit` | Optional digit; ordinary states ending in two copies use its periodic fixed point as reference |
+ | `grid` | Subdivision count for the original relative intervals; added bands increase `T` |
+ | `base` | Exact ratio-grid base, e.g. `"51/50"` |
+ | `low`, `high` | Inclusive bin labels `L,H`; exponents when no cuts are inserted |
+diff --git a/Markov_interior/prepare.py b/Markov_interior/prepare.py
+--- a/Markov_interior/prepare.py
++++ b/Markov_interior/prepare.py
+@@ -53,6 +53,8 @@
+                         help='Maximum extension length per side along the minimizing tail')
+     parser.add_argument('--macro', action='store_true',
+                         help='Include the original six-digit periodic extension pairs')
++    parser.add_argument('--periodic-anchor-digit', choices=tuple(DIGITS),
++                        help='Use [0;overline(d)] as the derivative reference at suffix dd')
+     parser.add_argument('--grid', type=int, default=32,
+                         help='Power-of-two subdivision count for relative intervals')
+     parser.add_argument('--base', default='51/50',
+@@ -475,6 +477,14 @@
+     return tuple(endpoints)
+ 
+ 
++@cache
++def derivative_reference(word, forbidden_words, periodic_anchor_digit=None):
++    """Choose the reference from the suffix, independently of the interval ends."""
++    if periodic_anchor_digit is not None and word.endswith(periodic_anchor_digit * 2):
++        return periodic_tail_value('', periodic_anchor_digit)
++    return tail_endpoints(word, '', forbidden_words)[0]
++
++
+ def state_r_bounds(state, word):
+     """Return the state's exact rational interval for r = q_previous/q.
+ 
+@@ -513,7 +523,8 @@
+     return min(widths), max(widths)
+ 
+ 
+-def compute_state_data(state, word, extension_words, forbidden_words, *, r_bounds=None, anchor=None):
++def compute_state_data(state, word, extension_words, forbidden_words, *, r_bounds=None, anchor=None,
++                   periodic_anchor_digit=None):
+     """Return width, r bounds, parity, anchor ID, and the exact endpoint-to-ID dict.
+ 
+     Defaults use state_r_bounds() and the tail giving the lower endpoint.
+@@ -537,7 +548,10 @@
+     if len(r_bounds) != 2 or not 0 <= r_bounds[0] <= r_bounds[1] <= 1:
+         raise ValueError(f'Invalid r interval for {word!r}: {r_bounds}')
+     xi, omega = tail_endpoints(word, '', forbidden_words)
+-    anchor = xi if anchor is None else AA(anchor)
++    if anchor is None:
++        anchor = derivative_reference(word, forbidden_words, periodic_anchor_digit)
++    else:
++        anchor = AA(anchor)
+     if not 0 <= anchor <= 1:
+         raise ValueError(f'Invalid derivative reference for {word!r}: {anchor}')
+ 
+@@ -598,7 +612,7 @@
+     return data
+ 
+ 
+-def read_states(path, representatives, forbidden_words, *, state_options=None):
++def read_states(path, representatives, forbidden_words, *, state_options=None, periodic_anchor_digit=None):
+     """Return ordinary states followed by the JSON's named states, in ID order.
+ 
+     Read the top-level 'states' section; read_rows handles the row intervals.
+@@ -614,7 +628,9 @@
+     states = []
+ 
+     def append(key, word, name=None, anchor_record=None, **options):
+-        data = compute_state_data(key, word, [''], forbidden_words, **options)
++        data = compute_state_data(key, word, [''], forbidden_words,
++                                  periodic_anchor_digit=periodic_anchor_digit if name is None else None,
++                                  **options)
+         states.append(State(len(states), name, key, word,
+                             data['r_bounds'], data['anchor'], anchor_record))
+ 
+@@ -726,7 +742,7 @@
+ 
+ 
+ def derivative_scale_bounds(word, extension, r_bounds, forbidden_words, *,
+-                            parent_anchor=None, child_anchor=None):
++                            parent_anchor=None, child_anchor=None, periodic_anchor_digit=None):
+     """Bound |F_(word+extension)'(eta)| / |F_word'(xi)| over the whole r interval.
+ 
+     Xi and eta are the parent and child derivative references. Omitted values
+@@ -748,15 +764,17 @@
+     a, b, c, d = 0, 1, 1, 0
+     for digit in map(int, extension):
+         a, b, c, d = digit * a + b, a, digit * c + d, c
+-    xi = tail_endpoints(word, '', forbidden_words)[0] if parent_anchor is None else parent_anchor
+-    eta = tail_endpoints(word + extension, '', forbidden_words)[0] if child_anchor is None else child_anchor
++    xi = (derivative_reference(word, forbidden_words, periodic_anchor_digit)
++          if parent_anchor is None else parent_anchor)
++    eta = (derivative_reference(word + extension, forbidden_words, periodic_anchor_digit)
++           if child_anchor is None else child_anchor)
+     scales = [((1 + r * xi) / ((d + r * b) * eta + c + r * a))**2
+               for r in r_bounds]
+     return min(scales), max(scales)
+ 
+ 
+ def write_state_data(output, representatives, extension_words, forbidden_words, lower_tail_depth,
+-                     *, state_options=None, states=None, extension_targets=None):
++                     *, state_options=None, states=None, extension_targets=None, periodic_anchor_digit=None):
+     """Compute and write each state's numeric data, in state-ID order.
+ 
+     Take one representative word, compute its data, then write its block.
+@@ -808,7 +826,8 @@
+     The next state's width line follows immediately after this block.
+     """
+     if states is None:
+-        states = read_states(None, representatives, forbidden_words, state_options=state_options)
++        states = read_states(None, representatives, forbidden_words, state_options=state_options,
++                             periodic_anchor_digit=periodic_anchor_digit)
+     elif state_options:
+         raise ValueError('Pass resolved states or state_options, not both')
+     if extension_targets is None:
+@@ -996,6 +1015,8 @@
+         # Record only non-default precision; old metadata stays byte-for-byte equal.
+         # dyadic_bits=56 means each bound numerator is divided by 2^56.
+         metadata['dyadic_bits'] = DENOMINATOR.bit_length() - 1
++    if args.periodic_anchor_digit is not None:
++        metadata['periodic_anchor_digit'] = args.periodic_anchor_digit
+     json.dump(metadata, output, indent=2)
+     output.write('\n')
+ 
+@@ -1010,7 +1031,8 @@
+     DENOMINATOR = 1 << args.bits
+     forbidden_words = tuple(args.forbidden.split(','))
+     representatives = representative_prefixes(args.memory, forbidden_words)
+-    states = read_states(args.states, representatives, forbidden_words)
++    states = read_states(args.states, representatives, forbidden_words,
++                         periodic_anchor_digit=args.periodic_anchor_digit)
+     rows = read_rows(args.states, states)
+     ratio_cuts, bands = build_grids(args, rows)
+     extension_words, extension_pairs = candidate_extensions(args, representatives, forbidden_words)
+diff --git a/Markov_interior/verify.py b/Markov_interior/verify.py
+--- a/Markov_interior/verify.py
++++ b/Markov_interior/verify.py
+@@ -57,6 +57,8 @@
+         command.extend(['--' + key.replace('_', '-'), str(value)])
+     if meta['macro']:
+         command.append('--macro')
++    if 'periodic_anchor_digit' in meta:
++        command.extend(['--periodic-anchor-digit', meta['periodic_anchor_digit']])
+     if 'additional_states' in meta or 'additional_rows' in meta:
+         # Restore states, row intervals, and successor choices from metadata.
+         spec = {'states': meta.get('additional_states', {})}
+diff --git a/Markov_interior/verify_intervals.py b/Markov_interior/verify_intervals.py
+--- a/Markov_interior/verify_intervals.py
++++ b/Markov_interior/verify_intervals.py
+@@ -9,7 +9,7 @@
+ from sage.all import AA, QQ, continued_fraction
+ from sage.rings.continued_fraction import last_two_convergents
+ 
+-from prepare import (extremal_tail_cycle, format_tag, periodic_tail_value, prefix_state_key,
++from prepare import (derivative_reference, extremal_tail_cycle, format_tag, periodic_tail_value, prefix_state_key,
+                      read_anchor, state_r_bounds, tail_endpoints)
+ 
+ HERE = Path(__file__).resolve().parent
+@@ -139,7 +139,7 @@
+         anchor = tail_endpoints(word, '', forbidden)[0] if reference is None else AA(reference)
+     else:
+         r_bounds = state_r_bounds(key, word)
+-        anchor = tail_endpoints(word, '', forbidden)[0]
++        anchor = derivative_reference(word, forbidden, meta.get('periodic_anchor_digit'))
+     if len(r_bounds) != 2 or not 0 <= r_bounds[0] <= r_bounds[1] <= 1:
+         raise ValueError(f'Invalid r interval for state {index}: {r_bounds}')
+     if not 0 <= anchor <= 1:
+@@ -160,14 +160,14 @@
+         raise ValueError(f'Prefix {word!r} has r={r} outside state {index} range [{lower}, {upper}]')
+ 
+ 
+-def derivative_ratio(a, b, forbidden_words, *, left_anchor=None, right_anchor=None):
++def derivative_ratio(a, b, forbidden_words, periodic_anchor_digit=None, *, left_anchor=None, right_anchor=None):
+     """Return exact S = |F_b'(xi_b)| / |F_a'(xi_a)| for two concrete prefixes.
+ 
+     Sage evaluates [0; word] to obtain its denominator q. Together with
+     r=q_previous/q and the selected derivative reference xi,
+     |F_word'(xi)| = 1 / (q*(1+r*xi))**2. Thus
+     S = (q_a/q_b)**2 * ((1+r_a*xi_a)/(1+r_b*xi_b))**2.
+-    Omitted anchors keep the lower-tail convention. Explicit anchors change
++    Omitted anchors use the chosen default reference. Explicit anchors change
+     the normalization only; the physical prefix intervals stay the same.
+ 
+     For a='322', b='431', and forbidden_words=('31313',), both q values
+@@ -176,8 +176,8 @@
+     q_a = continued_fraction([0, *map(int, a)]).value().denominator()
+     q_b = continued_fraction([0, *map(int, b)]).value().denominator()
+     r_a, r_b = prefix_r(a), prefix_r(b)
+-    xi_a = tail_endpoints(a, '', forbidden_words)[0] if left_anchor is None else left_anchor
+-    xi_b = tail_endpoints(b, '', forbidden_words)[0] if right_anchor is None else right_anchor
++    xi_a = derivative_reference(a, forbidden_words, periodic_anchor_digit) if left_anchor is None else left_anchor
++    xi_b = derivative_reference(b, forbidden_words, periodic_anchor_digit) if right_anchor is None else right_anchor
+     correction = (1 + r_a * xi_a) / (1 + r_b * xi_b)
+     return (q_a / q_b)**2 * correction**2
+ 
+@@ -206,6 +206,7 @@
+     # Pair (22,23) can use periodic on the left and lower-tail on the right.
+     # Even equal prefixes then generally give S != 1; use the selected anchors.
+     scale = derivative_ratio(row['a'], row['b'], forbidden_words,
++                             periodic_anchor_digit=meta.get('periodic_anchor_digit'),
+                              left_anchor=left_anchor, right_anchor=right_anchor)
+     if 'ratio_cuts' in meta:
+         cuts = list(map(QQ, meta['ratio_cuts']))

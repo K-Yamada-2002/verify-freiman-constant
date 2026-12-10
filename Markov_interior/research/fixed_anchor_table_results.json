@@ -1,0 +1,41 @@
+{
+  "dyadic_bits": 48,
+  "kernel_source": "Markov_interior/kernel.cpp",
+  "generated_sha256": {
+    ".dat": "baad812d19efea9e44dc113a65876840f0a1ac8c550fdca160713461ad2cf8d3",
+    ".meta.json": "5a6ead32f5f64b896fc11f5f496290c8c1c7672ca33889cd84f63d3223d0ded8",
+    ".alive.bin": "92b347fe278fb04c6e9213dfde8d0029144863b8a1efc61c19679f7f253ad3db"
+  },
+  "named_state_ids": {
+    "left_periodic": 22,
+    "right_periodic": 23,
+    "left_lower": 24,
+    "right_lower": 25
+  },
+  "added_adopted_rows": 2,
+  "native_closure": {
+    "status": "passed",
+    "mode": "verify",
+    "round_limit": 0,
+    "adopted_rows": 3501382,
+    "checked_rows": 3501382,
+    "checked_cells": 151978,
+    "closed_family_found": true,
+    "failed_row": null
+  },
+  "native_closure_without_periodic_return_pair": {
+    "status": "failed",
+    "mode": "verify",
+    "round_limit": 0,
+    "adopted_rows": 3501382,
+    "checked_rows": 3501381,
+    "checked_cells": 151977,
+    "closed_family_found": false,
+    "failed_row": {
+      "left_state_id": 22,
+      "right_state_id": 23,
+      "bin": 108,
+      "type_id": 32
+    }
+  }
+}
