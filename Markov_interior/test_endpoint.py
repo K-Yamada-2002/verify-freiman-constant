@@ -1,13 +1,21 @@
 """Check the six endpoint definitions independently of an adoption search."""
+from copy import deepcopy
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 import json
 from pathlib import Path
+import sys
+import tempfile
 import unittest
+from unittest.mock import patch
 
 from sage.all import AA, QQ, identity_matrix, matrix
 
 from prepare import (extension_r_bounds, read_anchor, read_rows, read_states,
                      representative_prefixes, tail_endpoints)
-from verify_intervals import prefix_r
+from verify_intervals import (check_lagrange_inclusion, check_markov_intervals, check_target_intervals,
+                              prefix_r, verify_intervals)
+import verify
 
 HERE = Path(__file__).resolve().parent
 SPEC = HERE / 'certificates/freiman_endpoint.json'
@@ -33,6 +41,147 @@ class EndpointTests(unittest.TestCase):
         cls.states = read_states(SPEC, representative_prefixes(2, ('31313',)), ('31313',))
         cls.named = {state.name: state for state in cls.states if state.name is not None}
         cls.rows = read_rows(SPEC, cls.states)
+        cuts = sorted({QQ(x) for row in cls.rows for x in row['ratio']} | {QQ('1/2'), QQ(10)})
+        cls.meta = dict(language='31313', memory=2, low=0, high=len(cuts)-2,
+                        ratio_cuts=list(map(str, cuts)), bands=[['0','1/8'], ['21/128','23/128']],
+                        keys=[[s.key[0], s.key[1], list(map(int,s.key[2]))] for s in cls.states],
+                        prototypes=[list(map(int,s.word)) for s in cls.states],
+                        named_state_ids={s.name:s.id for s in cls.states if s.name is not None},
+                        additional_states=cls.spec['states'], additional_rows=cls.spec['rows'])
+        # Concrete certificate row in this small test grid: its ratio is in bin 1.
+        cls.row = dict(a='32113', b='4322', center=4, band=['0','1/8'],
+                       state_pair_id=771, bin=1, types=[0])
+
+    def table(self, meta=None, row=None):
+        """Mark only the concrete endpoint byte; this is not a closed family."""
+        meta = deepcopy(self.meta if meta is None else meta)
+        cuts = list(map(QQ, meta['ratio_cuts']))
+        bins, types = len(cuts)-1, len(meta['bands'])
+        alive = bytearray(len(meta['keys'])**2 * bins * types)
+        row = self.row if row is None else row
+        for kind in row['types']:
+            index = ((row['state_pair_id']*bins+row['bin']-meta['low'])*types+kind)
+            alive[index] = 1
+        return dict(meta=meta, alive=alive)
+
+    def test_endpoint_checks_exact_left_and_all_noncentral_positions(self):
+        row, groups = self.markov(self.table())
+        claim = check_target_intervals(groups, freiman_endpoint=True)[0]
+        constant = (2221564096 + 283748*AA(462).sqrt()) / 491993569
+        self.assertEqual(claim['interval'][0], constant)
+        self.assertGreater(claim['interval'][1], constant)
+        self.assertTrue(claim['in_L'])
+        self.assertLess(groups['test']['upper_bound_records'][0]['theta'], constant)
+        self.assertEqual(row['state_pair_id'], 771)
+
+    def markov(self, table, row=None):
+        """Run interval and gluing checks; the synthetic table has no closure proof."""
+        row = deepcopy(self.row if row is None else row)
+        roots = {'schema': 'test_roots', 'test': {'rows': [row]}}
+        groups = check_markov_intervals(roots, {'test': table})
+        for group in groups.values():
+            group.update(check_lagrange_inclusion(group['merged_intervals'], group['legal_upper_bound']))
+        return row, groups
+
+    def test_missing_endpoint_adoption_and_bad_array_size_are_rejected(self):
+        for bad_size in (False, True):
+            table = self.table()
+            table['alive'] = bytes(len(table['alive']) - int(bad_size))
+            with self.subTest(bad_size=bad_size), self.assertRaises(ValueError):
+                self.markov(table)
+
+    def test_wrong_r_and_reference_are_rejected(self):
+        for change in ({'r':['1/3','1/3']}, {'anchor':{'preperiod':'','period':'3'}}):
+            table = self.table()
+            table['meta']['additional_states']['endpoint_0_left'].update(change)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.markov(table)
+
+    def test_wrong_concrete_bin_and_invalid_cuts_are_rejected(self):
+        table = self.table()
+        with self.assertRaisesRegex(ValueError, 'outside bin'):
+            self.markov(table, dict(self.row, bin=0))
+        table = self.table()
+        table['meta']['ratio_cuts'][1] = table['meta']['ratio_cuts'][0]
+        with self.assertRaisesRegex(ValueError, 'Invalid explicit ratio cuts'):
+            self.markov(table)
+
+    def test_inward_shifted_band_does_not_certify_the_endpoint(self):
+        meta = deepcopy(self.meta)
+        meta['bands'].append(['1/64','1/8'])
+        row = dict(self.row, band=['1/64','1/8'], types=[2])
+        _, groups = self.markov(self.table(meta, row), row)  # Still a valid M interval.
+        with self.assertRaisesRegex(ValueError, 'start exactly at c_F'):
+            check_target_intervals(groups, freiman_endpoint=True)
+
+    def test_large_noncentral_bound_is_rejected_and_fallback_is_used(self):
+        with patch('verify_intervals.compatible_past_bound', return_value=QQ(5)):
+            with self.assertRaisesRegex(ValueError, 'Noncentral bound leaves no interval'):
+                self.markov(self.table())
+        with patch('verify_intervals.compatible_past_bound', return_value=None), \
+             patch('verify_intervals.NoncentralBounds') as bounds:
+            bounds.return_value.finite_window_bound.return_value = dict(theta=QQ(4), method='test')
+            _, groups = self.markov(self.table())
+            bounds.return_value.finite_window_bound.assert_called_once_with('32113','4322',4)
+            self.assertEqual(groups['test']['upper_bound_records'][0]['method'], 'test')
+
+    def test_noncentral_clipping_is_common_and_endpoint_condition_is_a_target(self):
+        _, groups = self.markov(self.table())
+        lower, upper = groups['test']['intervals'][0]
+        theta = (lower + upper) / 2
+        with patch('verify_intervals.compatible_past_bound', return_value=theta):
+            _, clipped = self.markov(self.table())
+        self.assertEqual(clipped['test']['intervals'], [(theta, upper)])
+        with self.assertRaisesRegex(ValueError, 'start exactly at c_F'):
+            check_target_intervals(clipped, freiman_endpoint=True)
+        # theta=c_F keeps the endpoint. Gluing separately uses B<c_F, not theta<c_F.
+        with patch('verify_intervals.compatible_past_bound', return_value=lower):
+            _, touching = self.markov(self.table())
+        self.assertEqual(check_target_intervals(touching, freiman_endpoint=True)[0]['interval'],
+                         (lower, upper))
+
+    def test_endpoint_target_rejects_a_gap_below_decimal_resolution(self):
+        constant = (2221564096 + 283748*AA(462).sqrt()) / 491993569
+        shifted = constant + QQ(1)/10**50
+        self.assertEqual(float(shifted), float(constant))
+        groups = {'test': check_lagrange_inclusion([(shifted, constant+1)], QQ(4))}
+        with self.assertRaisesRegex(ValueError, 'start exactly at c_F'):
+            check_target_intervals(groups, freiman_endpoint=True)
+
+    def test_endpoint_driver_stops_before_math_if_fixed_replay_fails(self):
+        with tempfile.TemporaryDirectory(prefix='endpoint-driver-test-') as temporary:
+            work = Path(temporary)
+            prefix, alive = work/'input', work/'alive.bin'
+            prefix.with_suffix('.dat').write_text('unused: replay is forced to fail')
+            prefix.with_suffix('.meta.json').write_text(json.dumps(dict(
+                format='FREIMAN_DYADIC_GRAPH_V2_D56', dyadic_bits=56)))
+            alive.write_bytes(b'\x01')
+            with patch('verify.compile_kernel', return_value=work/'kernel'), \
+                 patch('verify.verify_table', side_effect=RuntimeError('closure failed')), \
+                 patch('verify_intervals.verify_intervals') as intervals:
+                with self.assertRaisesRegex(RuntimeError, 'closure failed'):
+                    verify.verify(endpoint=prefix, alive_path=alive)
+                intervals.assert_not_called()
+
+    def test_common_interval_entry_reads_endpoint_files_without_rounding(self):
+        table = self.table()
+        table['meta'].update(format='FREIMAN_DYADIC_GRAPH_V2_D56', dyadic_bits=56)
+        table['meta']['additional_rows'] = []  # Verification rows come only from JSON.
+        with tempfile.TemporaryDirectory(prefix='endpoint-interval-test-') as temporary:
+            data = Path(temporary)
+            (data/'endpoint.meta.json').write_text(json.dumps(table['meta']))
+            (data/'endpoint.alive.bin').write_bytes(table['alive'])
+            certificate = {'schema': 'markov_interior_roots_v2',
+                           'endpoint': {'language': '31313', 'rows': [self.row]}}
+            (data/'ray.json').write_text(json.dumps(certificate))
+            report = verify_intervals(data, freiman_endpoint=True)
+        constant = (2221564096 + 283748*AA(462).sqrt()) / 491993569
+        self.assertEqual(report['claims'][0]['interval'][0], str(constant.radical_expression()))
+        self.assertTrue(report['claims'][0]['in_L'])
+        group = report['groups']['endpoint']
+        self.assertEqual(group['lagrange_intervals'], group['merged_intervals'])
+        self.assertTrue(report['requires_fixed_table_replay'])
+        self.assertEqual(report['groups']['endpoint']['rows'][0]['state_pair_id'], 771)
 
     def test_references_and_actual_prefix_parameters(self):
         self.assertEqual((len(self.states), len(self.named), len(self.rows)), (34, 12, 6))
@@ -81,6 +230,39 @@ class EndpointTests(unittest.TestCase):
                 self.assertLessEqual(QQ(target['ratio'][0]), lower)
                 self.assertLessEqual(upper, QQ(target['ratio'][1]))
 
+
+class VerificationCommandTests(unittest.TestCase):
+    def test_endpoint_option_uses_common_driver_and_saves_report(self):
+        with tempfile.TemporaryDirectory(prefix='endpoint-cli-test-') as temporary:
+            output = Path(temporary)/'report.json'
+            arguments = ['verify.py', '--endpoint', 'input', '--alive', 'search.alive.bin',
+                         '--output', str(output)]
+            report = dict(passed=True, scope='CLI routing test')
+            with patch.object(sys, 'argv', arguments), redirect_stdout(StringIO()), \
+                 patch('verify.verify', return_value=report) as driver:
+                verify.main()
+                driver.assert_called_once_with(verify.HERE/'certificates', False,
+                                               endpoint=Path('input').resolve(),
+                                               alive_path=Path('search.alive.bin').resolve(), ray_path=None)
+            self.assertEqual(json.loads(output.read_text()), report)
+
+    def test_original_data_and_tables_only_options_keep_their_behavior(self):
+        with patch.object(sys, 'argv', ['verify.py', '--data', 'inputs', '--tables-only']), \
+             patch('verify.verify', return_value=dict(passed=True)) as driver, redirect_stdout(StringIO()):
+            verify.main()
+            driver.assert_called_once_with(Path('inputs').resolve(), True, endpoint=None, alive_path=None, ray_path=None)
+
+    def test_conflicting_or_incomplete_options_are_rejected(self):
+        for options in (['--endpoint','input'], ['--alive','alive.bin'],
+                        ['--endpoint','input','--alive','alive.bin','--tables-only'],
+                        ['--endpoint','input','--alive','alive.bin','--data','inputs'],
+                        ['--ray','ray.json']):
+            with self.subTest(options=options), patch.object(sys, 'argv', ['verify.py', *options]), \
+                 patch('verify.verify') as driver, \
+                 redirect_stderr(StringIO()), self.assertRaises(SystemExit) as error:
+                verify.main()
+            self.assertEqual(error.exception.code, 2)
+            driver.assert_not_called()
 
 if __name__ == '__main__':
     unittest.main()

@@ -712,6 +712,42 @@ adopted types, and band coverage, then the noncentral bounds and final interval
 claims. Its conclusions assume the adopted table is closed; `verify.py` is
 intended to check closure before running this stage.
 
+### Finite ray chain and entrance rows
+
+[certificates/ray.json](certificates/ray.json) uses the same roots schema, an
+`endpoint` group, and `"target": ["c_F", "6"]`. The group contains all 85
+`rows` and 30 shared `entrances`. The first row explicitly touches c_F:
+
+```json
+{"a":"32113", "b":"4322", "center":4, "band":["0","1/8"],
+ "state_pair_id":771, "bin":-8, "types":[32]}
+```
+
+It uses exactly the same direct-row fields and checks as the other rows.
+An indirect row instead has, for example:
+
+```json
+{"a":"313", "b":"313", "center":4, "band":["3/32","7/8"], "entrance":0}
+```
+
+Entrance 0 repeats that parent's `a`, `b`, and `band`, and stores a `children`
+list. Each child has the direct-row fields except `center`, plus an `append`
+pair. For example, `["11","12"]` gives child prefixes `31311` and `31312`.
+The child inherits its parent's center; rows with centers 4 and 5 may reuse
+the same entrance. Both appends use digits 1-3 and cannot both be empty.
+The verifier checks the prefix extensions, adopted child bands and exact
+coverage of the parent. Noncentral bounds are then computed for the parent.
+
+`verify.py --endpoint PREFIX --alive PATH` uses this certificate by default;
+`--ray CERTIFICATE` overrides its path. The loader takes the rows as written,
+without adding a row from metadata. The common `check_lagrange_inclusion()`
+keeps each exact M interval and checks `min(lower-B)>=0` for block gluing.
+For example, `B=4*sqrt(462)/19` gives `c_F-B` about `0.002737932`;
+the resulting L interval still starts exactly at c_F. Target coverage is
+checked using these L intervals. It does not use the old saved interval
+values, local conditions, or translation chain. Its reported scope is
+`[c_F, 6] subset M intersection L`, with both `in_M` and `in_L` true.
+
 ## 8. Differences from V1
 
 The archived [V1 format guide](old/FORMAT.md) remains unchanged. V1 uses the

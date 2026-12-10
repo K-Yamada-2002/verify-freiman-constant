@@ -3,6 +3,7 @@
 Run with SageMath's Python and a C++17 compiler. The data directory contains
 original.dat, original.meta.json, original.alive.bin, the corresponding table.*
 files, and roots.json for verify_intervals.py.
+Use --endpoint PREFIX --alive PATH to verify a Freiman endpoint table instead.
 """
 import argparse
 import json
@@ -10,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from shutil import copyfile
 
 from prepare import format_tag
 
@@ -84,54 +86,102 @@ def verify_table(data, name, binary, work):
     return {'language': meta['language'], 'candidate_rows': size, 'adopted_rows': adopted}
 
 
-def verify(data, tables_only=False):
-    # Assertions in the interval proof must remain enabled.
+def compile_kernel(bits, work):
+    """Compile for the input's denominator; bits=56 selects the 2^56 unit."""
+    format_tag(bits)
+    binary = work / f'kernel-{bits}'
+    run(['c++', '-O3', '-std=c++17', '-pthread',
+         f'-DMARKOV_INTERIOR_DYADIC_BITS={bits}', HERE / 'kernel.cpp', '-o', binary])
+    return binary
+
+
+def verify(data=HERE / 'certificates', tables_only=False, *, endpoint=None, alive_path=None, ray_path=None):
+    """Regenerate and replay the selected tables, then verify their intervals.
+
+    Normally data contains original/table inputs and roots.json. For example,
+    endpoint=Path('/tmp/input') and alive_path=Path('/tmp/search.alive.bin')
+    select input.dat/input.meta.json and stage them under one table name.
+    Both selections then use the same compilation, replay and interval steps.
+    """
     if not __debug__:
         raise RuntimeError('Verification requires Python assertions; do not use -O')
+    if (endpoint is None) != (alive_path is None) or (endpoint is not None and tables_only):
+        raise ValueError('Endpoint verification requires its adoption array and interval checks')
+    if ray_path is not None and endpoint is None:
+        raise ValueError('A ray certificate requires the endpoint table')
 
     with tempfile.TemporaryDirectory(prefix='markov-interior-v2-verify-') as temporary:
         work = Path(temporary)
+        names = ('original', 'table')
+        if endpoint is not None:
+            # Stage arbitrary filenames as endpoint.*, e.g. search.json.alive.bin.
+            data = work / 'data'
+            data.mkdir()
+            for suffix in ('.dat', '.meta.json'):
+                copyfile(endpoint.with_suffix(suffix), data / ('endpoint' + suffix))
+            copyfile(alive_path, data / 'endpoint.alive.bin')
+            # The certificate lists all 85 rows, including the endpoint itself.
+            # --ray can select another explicit certificate, such as one row.
+            copyfile(ray_path if ray_path is not None else HERE / 'certificates/ray.json', data / 'ray.json')
+            names = ('endpoint',)
+
         binaries, tables = {}, {}
-        for name in ('original', 'table'):
+        for name in names:
             meta = json.loads((data / (name + '.meta.json')).read_text())
             bits = meta.get('dyadic_bits', 48)
             if meta.get('format') != format_tag(bits):
                 raise ValueError('Metadata format and dyadic precision differ: ' + name)
             if bits not in binaries:
-                binary = work / f'kernel-{bits}'
-                # Compile once per precision; --bits 56 needs the matching C++ unit.
-                run(['c++', '-O3', '-std=c++17', '-pthread',
-                     f'-DMARKOV_INTERIOR_DYADIC_BITS={bits}', HERE / 'kernel.cpp', '-o', binary])
-                binaries[bits] = binary
+                # Compile once per precision, e.g. one binary for each of 48 and 56.
+                binaries[bits] = compile_kernel(bits, work)
             tables[name] = verify_table(data, name, binaries[bits], work)
 
         intervals = None
         if not tables_only:
-            # Check root coverage, noncentral bounds, and interval gluing.
             from verify_intervals import verify_intervals
 
-            intervals = verify_intervals(data)
+            # Interval checks always follow successful replay of every table.
+            intervals = verify_intervals(data, freiman_endpoint=endpoint is not None)
             if not intervals['passed']:
                 raise ValueError('Interval verification failed')
             print('Root coverage, noncentral bounds, and interval claims accepted.',
                   file=sys.stderr, flush=True)
 
+    scope = (f"[c_F, {intervals['claims'][0]['interval'][1]}] subset M intersection L" if endpoint is not None else
+             'Markov and Lagrange interval inclusions: exact finite verification plus analytic argument')
     return {'passed': True,
-            'scope': ('Finite-table closure only' if tables_only else
-                      'Markov and Lagrange interval inclusions: exact finite verification plus analytic argument'),
+            'scope': 'Finite-table closure only' if tables_only else scope,
             'tables': tables, 'interval_proof': intervals,
             'claims': intervals['claims'] if intervals else []}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--data', type=Path, default=HERE / 'certificates',
-                        help='Directory containing V2 inputs and proof certificates')
+    inputs = parser.add_mutually_exclusive_group()
+    inputs.add_argument('--data', type=Path, default=HERE / 'certificates',
+                        help='Directory containing the two original V2 proof tables')
+    inputs.add_argument('--endpoint', type=Path,
+                        help='Input prefix for a Freiman endpoint .dat and .meta.json')
+    parser.add_argument('--alive', type=Path,
+                        help='Fixed adoption array; required with --endpoint')
+    parser.add_argument('--ray', type=Path,
+                        help='V2 rows and target; with --endpoint defaults to certificates/ray.json')
     parser.add_argument('--tables-only', action='store_true',
                         help='Verify finite-table closure and omit the interval proof')
     parser.add_argument('--output', type=Path, help='Save the JSON verification report')
     args = parser.parse_args()
-    report = verify(args.data.resolve(), args.tables_only)
+    if args.endpoint is not None:
+        if args.alive is None or args.tables_only:
+            parser.error('--endpoint requires --alive and cannot be combined with --tables-only')
+    elif args.alive is not None:
+        parser.error('--alive requires --endpoint')
+    if args.ray is not None and args.endpoint is None:
+        parser.error('--ray requires --endpoint')
+    # Both input selections enter the same verifier.
+    report = verify(args.data.resolve(), args.tables_only,
+                    endpoint=args.endpoint.resolve() if args.endpoint is not None else None,
+                    alive_path=args.alive.resolve() if args.alive is not None else None,
+                    ray_path=args.ray.resolve() if args.ray is not None else None)
     text = json.dumps(report, indent=2) + '\n'
     if args.output:
         args.output.write_text(text)

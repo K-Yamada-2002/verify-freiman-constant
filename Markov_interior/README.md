@@ -25,16 +25,18 @@ with a nonzero exit code.
 |---|---|
 | `--tables-only` | Check input reproduction and finite-table closure; omit interval claims |
 | `--data PATH` | Read proof inputs from a different directory |
+| `--endpoint PREFIX --alive PATH` | Replay a supplied table and verify the 85 rows in `certificates/ray.json`, covering `[c_F,6]` in M and L |
+| `--ray PATH` | With `--endpoint`, select another V2 rows-and-target certificate |
 
 ## Files
 
 | File | Role |
 |---|---|
-| [verify.py](verify.py) | Run the complete verification |
+| [verify.py](verify.py) | Run the interval verification or a supplied Freiman endpoint table |
 | [prepare.py](prepare.py) | Generate numeric input and metadata |
 | [kernel.cpp](kernel.cpp) | Verify fixed tables or search by deleting uncertified rows |
 | [interval.hpp](interval.hpp) | Outward interval arithmetic |
-| [verify_intervals.py](verify_intervals.py) | Check starting bands, noncentral bounds, and the final interval claims |
+| [verify_intervals.py](verify_intervals.py) | Check starting bands, noncentral bounds, interval claims, and the exact Freiman endpoint |
 
 See [FORMAT.md](FORMAT.md) for record layouts and worked examples, and
 [certificates/README.md](certificates/README.md) for the inputs and generation

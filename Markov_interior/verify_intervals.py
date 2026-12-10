@@ -23,7 +23,7 @@ def parse_args():
     return parser.parse_args()
 
 
-def read_inputs(data):
+def read_inputs(data, *, freiman_endpoint=False):
     """Return (roots, tables) loaded from the V2 certificate directory.
 
     Roots is the decoded roots.json dict. For example, one entry in
@@ -37,13 +37,19 @@ def read_inputs(data):
     bytes object, with 0 for excluded rows and 1 for adopted rows. Its
     row order is (left state, right state, ratio bin, relative interval type).
     For example, tables['original']['meta']['keys'][0] is [0, 0, [1, 1]].
+    With freiman_endpoint=True, read endpoint.* and ray.json instead.
+    Both certificates supply concrete rows; none are synthesized from metadata.
     """
-    roots = json.loads((data / 'roots.json').read_text())
+    # Every interval, including the one touching c_F, is explicit in the JSON.
+    # For example, ray.json starts with pair 771, bin -8, type 32 at center 4.
+    path = data / ('ray.json' if freiman_endpoint else 'roots.json')
+    roots = json.loads(path.read_text())
     if roots.get('schema') != 'markov_interior_roots_v2':
         raise ValueError('Expected V2 roots certificate')
 
     tables = {}
-    for name in ('original', 'table'):
+    names = ('endpoint',) if freiman_endpoint else ('original', 'table')
+    for name in names:
         meta = json.loads((data / (name + '.meta.json')).read_text())
         if meta.get('format') != format_tag(meta.get('dyadic_bits', 48)):
             raise ValueError('Expected V2 metadata: ' + name)
@@ -240,6 +246,8 @@ def check_adopted_types(row, table):
         raise ValueError('Expected nonempty, distinct interval type IDs')
     bin_count = meta['high'] - meta['low'] + 1
     type_count = len(meta['bands'])
+    if len(table['alive']) != len(meta['keys'])**2 * bin_count * type_count:
+        raise ValueError('Invalid adoption-array size')
     admitted = []
     for kind in types:
         if type(kind) is not int or not 0 <= kind < type_count:
@@ -312,13 +320,15 @@ def row_interval(row, meta):
     bounds still need checking before claiming a Markov-spectrum interval.
     """
     center = row['center']
-    if type(center) is not int or center not in (3, 4):
+    if type(center) is not int or center not in (3, 4, 5):
         raise ValueError(f'Invalid center digit: {center!r}')
     forbidden_words = tuple(meta['language'].split(','))
     a_min, a_max = prefix_interval(row['a'], forbidden_words)
     b_min, b_max = prefix_interval(row['b'], forbidden_words)
     lower, upper = center + a_min + b_min, center + a_max + b_max
     alpha, beta = map(QQ, row['band'])
+    if not 0 <= alpha < beta <= 1:
+        raise ValueError(f'Invalid relative band: {row["band"]}')
     return lower + alpha * (upper - lower), lower + beta * (upper - lower)
 
 
@@ -520,7 +530,7 @@ def check_noncentral_bounds(roots, tables, intervals):
     lower endpoint 4.525777278..., so that interval remains unchanged.
     """
     groups = {}
-    for name in ('original', 'table'):
+    for name in tables:
         forbidden = tuple(tables[name]['meta']['language'].split(','))
         legal_upper_bound = legal_sequence_bound(forbidden)
         upper_bound_calculator = NoncentralBounds(forbidden)
@@ -577,53 +587,67 @@ def merge_intervals(intervals):
 
 
 def check_lagrange_inclusion(intervals, legal_upper_bound):
-    """Return inward rational intervals and a positive gluing margin for L.
+    """Keep the exact M intervals and check a nonnegative gluing margin for L.
 
     The preceding M realizations have legal tails outside a finite core.
-    Round inward to eight decimals, then require margin=min(lower-B)>0.
+    Require margin=min(lower-B)>=0, without changing either endpoint.
     For each target x, copy growing centered blocks, separated by 2s.
     No forbidden word contains 2, so joins outside the cores remain legal.
     Bounded offsets from the nearest copied center have a subsequence at
     fixed offset; its values converge to an original local value <= x.
     At distances tending to infinity, every fixed window is eventually
-    legal, so limsup <= B < x. The copied centers converge to x themselves.
+    legal, so limsup <= B <= x. Equality x=B is allowed too.
+    The copied centers converge to x themselves.
 
-    For [4.52578, 4.52754] and B=4*sqrt(462)/19, the margin is about
-    0.000688366. Return lagrange_intervals and gluing_margin.
+    For [c_F,6] and B=4*sqrt(462)/19, the margin is about 0.002737932.
+    Keep c_F exactly; rounding it to 4.52782957 would lose the left end.
+    Return lagrange_intervals and gluing_margin.
     """
     if not intervals:
         raise ValueError('No intervals for Lagrange inclusion')
-    denominator = 10**8
-    lagrange_intervals = []
-    for lower, upper in intervals:
-        left = QQ(((lower * denominator).ceil(), denominator))
-        right = QQ(((upper * denominator).floor(), denominator))
-        if not lower <= left < right <= upper:
-            raise ValueError('Inward rounding leaves no Lagrange interval')
-        lagrange_intervals.append((left, right))
+    lagrange_intervals = list(intervals)
+    if any(lower >= upper for lower, upper in lagrange_intervals):
+        raise ValueError('Expected an interval with lower < upper')
     margin = min(lower - legal_upper_bound for lower, _ in lagrange_intervals)
-    if margin <= 0:
-        raise ValueError('Lagrange intervals need a positive margin above the legal upper bound')
+    if margin < 0:
+        raise ValueError('Lagrange intervals must lie at or above the legal upper bound')
     return {'lagrange_intervals': lagrange_intervals, 'gluing_margin': margin}
 
 
-def check_target_intervals(groups):
-    """Check full target coverage and strict separation below Freiman's constant.
+def check_target_intervals(groups, *, freiman_endpoint=False, target_upper=None):
+    """Check the requested targets against the verified interval groups.
 
-    Call after table replay, row checks, noncentral bounds, merging, and gluing.
-    Return claim records with exact decimal endpoints stored as strings.
-    The original target uses only the original family; the other two
-    may use both. Use the inward rational intervals verified to lie in L
-    and contained in the previously verified M intervals.
+    Call after table replay, the common M checks, and Lagrange gluing.
+    All groups keep exact algebraic endpoints. The below-c_F targets
+    return their requested decimal endpoints as strings. The original
+    target uses only its own family; the other two may use both.
 
-    For example, after inward rounding and merging both families, a
-    component is exactly [4.52173315, 4.52762938]. Both target endpoints
-    are included, and the upper endpoint is strictly below c_F.
+    For example, merging both families covers [4.52173315,4.52762938].
+    Both target endpoints are included, and the upper end is below c_F.
+    The Freiman target uses the same exact L intervals:
+    [c_F,U] passes, while [c_F+10^-12,U] fails even if decimals look equal.
     """
-    combined = merge_intervals(interval for group in groups.values()
-                               for interval in group['lagrange_intervals'])
     # c_F = (2221564096 + 283748*sqrt(462))/491993569, about 4.527829566.
     freiman_constant = (2221564096 + 283748 * AA(462).sqrt()) / 491993569
+    if freiman_endpoint:
+        available = merge_intervals(interval for group in groups.values()
+                                   for interval in group['lagrange_intervals'])
+        if target_upper is not None:
+            if target_upper <= freiman_constant:
+                raise ValueError('The Freiman target must have positive width')
+            # Example: a component [c_F,6.0289...] covers the closed target [c_F,6].
+            # Even a tiny internal gap leaves separate components and fails here.
+            if not any(lower <= freiman_constant < target_upper <= upper for lower, upper in available):
+                raise ValueError('The Freiman target interval is not fully covered')
+            return [{'name': 'freiman_segment', 'interval': (freiman_constant, target_upper),
+                     'in_M': True, 'in_L': True}]
+        for lower, upper in available:
+            if lower == freiman_constant:
+                return [{'name': 'freiman_endpoint', 'interval': (lower, upper),
+                         'in_M': True, 'in_L': True, 'left_endpoint_equals_cF': True}]
+        raise ValueError('Target interval must start exactly at c_F')
+    combined = merge_intervals(interval for group in groups.values()
+                               for interval in group['lagrange_intervals'])
     targets = [
         ('original_paper', '4.52578', '4.52754', groups['original']['lagrange_intervals']),
         ('extended_component', '4.52173315', '4.52762938', combined),
@@ -645,48 +669,74 @@ def check_target_intervals(groups):
     return claims
 
 
-def check_rows(roots, tables):
-    """Check each initial record and return its exact real interval.
+def check_row(row, table, *, entrances=()):
+    """Check a concrete row and return its exact central-value interval [L,U].
 
-    Return {'original': [(lower, upper), ...], 'table': [...]}, preserving
-    each group's row order for the later noncentral and union checks.
-
-    With S one-sided states, pair (left, right) has ID left*S + right.
-    The original row with a='322' and b='431' has S=22, left=8,
-    and right=17, so its stored state_pair_id must equal 8*22 + 17 = 193.
-    Decode the supplied ID so named aliases remain distinct. Both prefixes
-    must satisfy the chosen r bounds; their references determine the S bin.
+    Both ordinary and named states use these checks. For '322'/'431',
+    pair 193 selects states 8/17 with 22 states, and types 3..27 cover [1/16,7/8].
+    The result is about [4.525777278,4.527546990]. Noncentral bounds are
+    applied afterwards; they may raise L.
     """
-    intervals = {}
-    for name in ('original', 'table'):
-        intervals[name] = []
-        table = tables[name]
-        meta = table['meta']
-        for row in roots[name]['rows']:
-            # 1. Decode the selected pair and check both prefix keys.
-            # Example: 193 selects (8,17) at S=22; 551 selects (22,23) at S=24.
-            left, right = state_pair_ids(row, meta)
+    meta = table['meta']
+    if 'entrance' in row:
+        index = row['entrance']
+        if type(index) is not int or not 0 <= index < len(entrances):
+            raise ValueError('Invalid entrance ID')
+        entry = entrances[index]
+        if any(row[key] != entry[key] for key in ('a', 'b', 'band')):
+            raise ValueError('Entrance definition differs from its parent row')
+        for key in ('a', 'b'):
+            state_id(row[key], meta)  # Check the parent's word, not its r box.
+        parent = row_interval(row, meta)
+        covered = []
+        for child in entry['children']:
+            words = child['append']
+            if (not isinstance(words, list) or len(words) != 2 or not any(words)
+                    or any(not isinstance(word, str) or any(d not in '123' for d in word) for word in words)):
+                raise ValueError('Entrance appends must be two words in digits 1-3, not both empty')
+            if any(child[key] != row[key]+word for key, word in zip(('a', 'b'), words)):
+                raise ValueError('Entrance child prefixes do not match their appends')
+            if child.get('center', row['center']) != row['center']:
+                raise ValueError('Entrance child has a different center')
+            # '313'/'313' + '11'/'12' uses the same direct-row checks at the
+            # parent's center. Exact child intervals must cover the whole parent.
+            covered.append(check_row(dict(child, center=row['center']), table, entrances=entrances))
+        if not any(lower <= parent[0] and parent[1] <= upper for lower, upper in merge_intervals(covered)):
+            raise ValueError('Entrance children do not cover the parent interval')
+        return parent
+    # Decode left*S+right and check the selected keys and exact r values.
+    left, right = state_pair_ids(row, meta)
+    check_prefix_r(row['a'], left, meta)
+    check_prefix_r(row['b'], right, meta)
+    # Check S in its closed bin, then join adopted bands to cover row['band'].
+    check_ratio_bin(row, meta)
+    check_band_coverage(row, check_adopted_types(row, table))
+    return row_interval(row, meta)
 
-            # 2. Check the concrete r values against the two state intervals.
-            check_prefix_r(row['a'], left, meta)
-            check_prefix_r(row['b'], right, meta)
 
-            # 3. Check the exact right/left derivative ratio against the bin.
-            # For a='322', b='431', S=0.68230998... belongs to bin -20.
-            check_ratio_bin(row, meta)
+def check_rows(roots, tables):
+    """Return one exact central interval per row, grouped in input order.
 
-            # 4. Check every selected type is adopted and read its interval.
-            # The '322'/'431' row selects types 3 through 27.
-            admitted = check_adopted_types(row, table)
+    Example: {'original': {'rows': [row]}} gives {'original': [(L,U)]}.
+    Group names may also be 'endpoint'; every row uses check_row().
+    """
+    # Tables select the interval groups; roots may also contain a schema label.
+    return {name: [check_row(row, table, entrances=roots[name].get('entrances', ())) for row in roots[name]['rows']]
+            for name, table in tables.items()}
 
-            # 5. Combine those intervals to cover the requested band.
-            # In this example their union is [1/16, 7/8], matching band.
-            check_band_coverage(row, admitted)
 
-            # 6. Convert the relative band to exact real endpoints.
-            # The example above gives about [4.525777278, 4.527546990].
-            intervals[name].append(row_interval(row, meta))
-    return intervals
+def check_markov_intervals(roots, tables):
+    """Use the same row and noncentral checks for every M interval group.
+
+    A central interval [L,U] and a bound theta give [max(L,theta),U].
+    For example, [4.52,4.54] with theta=4.53 retains [4.53,4.54].
+    Keep exact endpoints and merge overlaps. Fixed-table closure must
+    already have been checked; Lagrange gluing and target checks follow.
+    """
+    groups = check_noncentral_bounds(roots, tables, check_rows(roots, tables))
+    for group in groups.values():
+        group['merged_intervals'] = merge_intervals(group['intervals'])
+    return groups
 
 
 def serialize_exact(value):
@@ -704,25 +754,25 @@ def serialize_exact(value):
     return str(AA(value).radical_expression())
 
 
-def verify_intervals(data):
+def verify_intervals(data, *, freiman_endpoint=False):
     """Run interval checks and return a JSON-ready report after fixed-table replay.
 
     This stage does not replay the tables itself; verify.py must do that.
     Successful interval checks alone therefore remain conditional on closure.
     """
-    roots, tables = read_inputs(data)
-    intervals = check_rows(roots, tables)
-    # Keep only values at least as large as every noncentral local value.
-    groups = check_noncentral_bounds(roots, tables, intervals)
-    # Merge each family's retained intervals; keep the original row order too.
-    # For example, [(1, 3), (2, 4), (4, 5)] becomes [(1, 5)].
+    roots, tables = read_inputs(data, freiman_endpoint=freiman_endpoint)
+    groups = check_markov_intervals(roots, tables)
     for group in groups.values():
-        group['merged_intervals'] = merge_intervals(group['intervals'])
-        # Round inward and require every retained value to be strictly above B.
+        # The same gluing check keeps all endpoints, including c_F, exact.
         group.update(check_lagrange_inclusion(group['merged_intervals'],
                                               group['legal_upper_bound']))
-    # Recheck all three targets after rounding, e.g. [4.52173315, 4.52762938].
-    claims = check_target_intervals(groups)
+    target_upper = None
+    if 'target' in roots:
+        target = roots['target']
+        if not isinstance(target, list) or len(target) != 2 or target[0] != 'c_F' or type(target[1]) not in (str, int):
+            raise ValueError('Expected an exact target [c_F, rational upper end]')
+        target_upper = QQ(Fraction(target[1]))
+    claims = check_target_intervals(groups, freiman_endpoint=freiman_endpoint, target_upper=target_upper)
     combined = merge_intervals(interval for group in groups.values()
                                for interval in group['lagrange_intervals'])
     group_reports = {}
@@ -731,11 +781,13 @@ def verify_intervals(data):
         group_reports[name] = {key: value for key, value in group.items() if key != 'intervals'}
         group_reports[name]['language'] = tables[name]['meta']['language']
         group_reports[name]['row_count'] = len(group['intervals'])
+        if freiman_endpoint:
+            group_reports[name]['rows'] = roots[name]['rows']
     return serialize_exact({
         'passed': True,
         'scope': 'Interval checks conditional on fixed-table closure',
         'requires_fixed_table_replay': True,
-        'proof_basis': 'Finite checks plus shrinking-cylinder, compatible-past, and block-gluing arguments',
+        'proof_basis': 'Finite checks plus shrinking-cylinder, noncentral bounds, and block-gluing arguments',
         'claims': claims,
         'groups': group_reports,
         'combined_intervals': combined,
@@ -745,7 +797,7 @@ def verify_intervals(data):
 if __name__ == '__main__':
     # Print the interval-stage report, and optionally save the same JSON:
     #   sage -python -B Markov_interior/verify_intervals.py --output /tmp/intervals.json
-    # For example, original reports 36 rows, 5 merged intervals, and a positive gluing margin.
+    # For example, original reports 36 rows, 5 merged intervals, and gluing margin 0.
     args = parse_args()
     report = verify_intervals(args.data.resolve())
     text = json.dumps(report, indent=2) + '\n'
