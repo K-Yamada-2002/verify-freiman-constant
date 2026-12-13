@@ -1,5 +1,10 @@
 # Verification and source guide
 
+Section 8 of the preliminary draft
+[Intervals in the Lagrange and Markov Spectra](out/intervals.pdf)
+describes the finite checks. Section 6 explains how the verified segment
+$[c_F,6]$ yields the full half-line $[c_F,\infty)$.
+
 The current verifier checks the [three targets below Freiman's constant](../README.md#intervals-below-halls-ray)
 and $[c_F,6]\subseteq M\cap L$. Requires SageMath and a C++17 compiler (`c++`).
 Run the commands below from the repository root.

@@ -4,6 +4,17 @@ Exact finite certificate checks, combined with continued-fraction limit and
 block-gluing arguments, prove interval inclusions in the Markov spectrum $M$
 and the Lagrange spectrum $L$.
 
+## Preliminary draft
+
+**Intervals in the Lagrange and Markov Spectra** · Koki Yamada · December 12, 2026
+
+[Read the PDF](doc/out/intervals.pdf) · [LaTeX source](doc/intervals.tex) · [Verification guide](doc/VERIFICATION.md)
+
+This English draft presents a computer-assisted proof of
+$[c_F,\infty)\subseteq L\cap M$ and of the two interval inclusions below.
+The exposition is still in progress. The [certificates](certificates/README.md)
+and verifier accompany the draft so readers can reproduce the finite calculations.
+
 ## Intervals below Hall's ray
 
 The main interior-interval results are

@@ -1,0 +1,983 @@
+\documentclass[11pt,a4paper,reqno]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amssymb,mathtools,booktabs}
+\usepackage[expansion=false]{microtype}
+\usepackage[width=151mm,height=236mm,headsep=6mm]{geometry}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage[hidelinks,pdfusetitle]{hyperref}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{example}[theorem]{Example}
+\newcommand{\CF}{c_{\mathrm F}}
+\newcommand{\D}{\mathcal D}
+\newcommand{\F}{\mathcal F}
+\newcommand{\rev}[1]{{#1}^{\mathrm{rev}}}
+\newcommand{\per}[1]{[0;\overline{#1}]}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\N}{\mathbb N}
+\newcommand{\conv}{\operatorname{conv}}
+\newcommand{\diam}{\operatorname{diam}}
+\newcommand{\eps}{\varnothing}
+\newcommand{\TA}{\mathsf{A}}
+\newcommand{\TB}{\mathsf{T}}
+\newcommand{\TE}{\mathsf{E}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\commit}{c7d8da21356bae6b8ad4e0b545cea8fd48dbb5b0}
+\newcommand{\repo}{https://github.com/K-Yamada-2002/verify-freiman-constant}
+\setlength{\emergencystretch}{1em}
+\raggedbottom
+\begin{document}
+
+\title{Intervals in the Lagrange and Markov Spectra}
+\author{Koki Yamada}
+\date{December 12, 2026}
+\subjclass[2020]{Primary 11J06, Secondary 11A55, 37B10}
+\keywords{Lagrange spectrum, Markov spectrum, continued fractions, Hall's ray,
+arithmetic sums of Cantor sets, computer-assisted proof}
+
+\begin{abstract}
+We exhibit two closed intervals below Hall's ray in the intersection
+of the Lagrange and Markov spectra. They are $[4.51104888,4.52]$ and
+$[4.52173315,4.52762938]$. The first establishes part of a conjecture
+of Berstein.
+The same construction gives a computer-assisted proof of the inclusion
+$[c_{\mathrm F},\infty)\subseteq L\cap M$, where $c_{\mathrm F}$ is Freiman's
+constant. We adapt Schecker's successive coverings to continued fractions
+with forbidden words. A finite family of inequalities between cylinder
+endpoints certifies the coverings at every depth. Two choices of derivative
+reference let us control recurrent coverings near Freiman's constant.
+We obtain Lagrange values directly by concatenating blocks of sequences
+realizing the prescribed Markov values.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+Let $L$ and $M$ denote the classical Lagrange and Markov spectra.
+Hall's theorem on sums of continued fractions with bounded partial
+quotients \cite{Hall} implies that both spectra contain a half-line.
+Freiman \cite{Freiman} determined its optimal left endpoint
+\begin{equation}\label{eq:cf}
+ \CF=\frac{2221564096+283748\sqrt{462}}{491993569}
+     =4.527829566160879\ldots .
+\end{equation}
+The maximal half-line is known as Hall's ray. Immediately to its left
+both spectra have a gap. Farther to the left even the existence of
+intervals is a delicate question. For instance, Berstein
+\cite[p.~77]{Berstein} conjectured that $[4.1,4.52]\subseteq L$.
+Moreira \cite{Moreira} asked how far down the spectra their interiors
+extend.
+
+Our main results concern the inclusion part of Freiman's theorem and
+two intervals below the ray. Throughout, terminating decimals used as
+endpoints denote exact rational numbers.
+
+\begin{theorem}[Hall's ray]\label{thm:ray}
+For $\CF$ given by \eqref{eq:cf}, one has $[\CF,\infty)\subseteq L\cap M$.
+\end{theorem}
+
+\begin{theorem}[Intervals below the ray]\label{thm:below}
+The two intervals
+\[
+ I_1=[4.51104888,\,4.52],\qquad I_2=[4.52173315,\,4.52762938]
+\]
+satisfy $I_1\cup I_2\subseteq L\cap M$.
+\end{theorem}
+
+The interval $I_1$ reaches the upper endpoint of Berstein's conjectured
+interval. The second interval lies entirely above $4.52$.
+In fact the intervals belong to distinct connected components of each
+spectrum. By Erazo, Matheus and Moreira \cite[Proposition~4.1]{EMM},
+$M$ has a gap with endpoints $4.5212920725\ldots$ and
+$4.5212929470\ldots$, between $I_1$ and $I_2$. The conclusion for $L$
+follows from $L\subseteq M$. There are also infinitely many gaps
+accumulating at the left endpoint of Freiman's gap \cite{JMM}.
+We use these gap results only for context. The proofs below establish
+inclusions independently of the location of any gap. They leave open
+the full extent of the components containing $I_1$ and $I_2$.
+
+\subsection{The construction}
+To realize a prescribed value, we place a digit at the origin and
+vary the continued fractions on its two sides. This presents two
+competing requirements. We need enough freedom to fill an interval of
+sums, yet every other position of the resulting sequence must have
+local value at most the prescribed value.
+
+We use two languages on $\D=\{1,2,3\}$, specified by the forbidden sets
+\begin{equation}\label{eq:words}
+ \F_1=\{31313\},\qquad \F_2=\{31313,13131\}.
+\end{equation}
+Forbidding $13131$ lowers the largest local value on the legal
+sequences from $4.52509163\ldots$ to $4.51104887\ldots$.
+This allows us to reach $I_1$. To cover $I_2$ we change languages
+where the two constructions overlap.
+
+Our starting point is Schecker's method of covering intervals by
+successors \cite{Schecker}. We retain several possible subintervals
+of each sum of cylinder hulls. The key finite parameters are two
+reversed continued fractions and a ratio of derivatives. They let us
+compare the endpoints of different successors uniformly over infinitely
+many initial words. Near $\CF$ the same pair of periodic continuations
+must be allowed at arbitrarily small scales. We describe the additional
+states that accomplish this in Section~\ref{sec:freiman}.
+
+The finite part of the proof consists of a covering test and a check
+of finitely many initial words. The passage to infinite words, the
+control of the limsup, and the extension from $6$ to infinity are
+analytic. Section~\ref{sec:repro} gives the data and procedure for
+reproducing the finite part.
+
+\section{Continued fractions and successive coverings}\label{sec:cover}
+
+We use Perron's description of the spectra \cite{CF}. For a sequence
+$z\in\{1,2,\ldots\}^{\Z}$ put
+\[
+ \lambda_i(z)=z_i+[0;z_{i-1},z_{i-2},\ldots]+[0;z_{i+1},z_{i+2},\ldots].
+\]
+Then $M$ is the set of finite values of $m(z)=\sup_{i\in\Z}\lambda_i(z)$,
+and $L$ is the set of finite values of
+$\ell(z)=\limsup_{i\to+\infty}\lambda_i(z)$.
+
+\subsection{Cylinders}
+We write words by juxtaposition, denote the empty word by $\eps$ and
+write $\rev w$ for the reversal of $w$. Let $F_d(t)=1/(d+t)$,
+$F_\eps(t)=t$, and $F_{uv}=F_u\circ F_v$.
+Write $p_w/q_w=[0;w]$ in the usual convergent notation, and let
+$w^-$ be $w$ with its last digit removed. With
+$p_\eps=0$, $q_\eps=1$ and $r_w=q_{w^-}/q_w=[0;\rev w]$ for $w\ne\eps$,
+we have
+\begin{equation}\label{eq:matrix}
+ F_w(t)=\frac{p_w+p_{w^-}t}{q_w+q_{w^-}t},\qquad
+ F'_w(t)=\frac{(-1)^{|w|}}{q_w^2(1+r_wt)^2}.
+\end{equation}
+In particular $\diam F_w([0,1])\le q_w^{-2}$, and $q_w$ is at least
+the $(|w|+1)$st Fibonacci number, with the first two equal to $1$.
+
+Fix one of the sets $\F$ in \eqref{eq:words}. A word avoiding $\F$ is
+called legal. For a legal finite word $a$ on $\{1,2,3,4\}$ set
+\[
+ T(a)=\{[0;u_1,u_2,\ldots]:u\in\D^{\N},\ au\text{ is legal}\},
+ \qquad K(a)=F_a(T(a)).
+\]
+The digit $4$ is allowed in the prescribed prefix only. Both sets
+are compact by the cylinder estimate and closedness of the symbolic
+constraint. Every legal prefix extends by an infinite string of $2$'s.
+
+Write $k_0(a)=\min K(a)$, $k_1(a)=\max K(a)$, and
+\[
+ h_j(a,b)=k_j(a)+k_j(b)\quad(j=0,1),\qquad W=h_1-h_0.
+\]
+The hull $H(a,b)=[h_0,h_1]$ of $K(a)+K(b)$ may contain gaps in the sum.
+For a closed interval $P=[\alpha,\beta]\subseteq[0,1]$ of positive length,
+define the \emph{band}
+\begin{equation}\label{eq:band}
+ J_P(a,b)=h_0(a,b)+W(a,b)P.
+\end{equation}
+A successor is a band $J_{P'}(au,bv)$ with legal
+extensions $u,v$ on $\D$ and $|u|+|v|>0$. Either extension may be empty.
+
+\begin{lemma}[Successive coverings]\label{lem:fill}
+Suppose each member of a family of bands is covered by finitely many
+successors in the family. If $q_a/q_b$ is bounded above and bounded
+away from zero on the family, then every member satisfies
+$J_P(a,b)\subseteq K(a)+K(b)$.
+\end{lemma}
+
+\begin{proof}
+Fix $t$ in the band and at each step choose a successor containing $t$.
+This produces nested prefixes $a_n,b_n$. At least one length tends
+to infinity, so the corresponding denominator tends to infinity.
+Comparability forces the other denominator to tend to infinity as well.
+Both sequences of prefixes thus define legal infinite extensions.
+The hulls $H(a_n,b_n)$ are nested, contain $t$ and have lengths at most
+$q_{a_n}^{-2}+q_{b_n}^{-2}$. Consequently the two limiting continued
+fractions sum to $t$. Only the hulls need to be nested. A successor
+band may extend past either end of the band it helps cover.
+\end{proof}
+
+\subsection{Computing the extrema}\label{sec:extrema}
+The cylinders for distinct next digits have a fixed order, reversed
+at each step by $F_d$. To minimize $F_a(t)$, choose the largest legal
+next digit when $|a|$ is even and the smallest when it is odd, then
+alternate. For the maximum interchange the choices. Each choice admits
+an infinite continuation. The last four digits and the preferred order
+determine the next step, so the resulting tail is eventually periodic.
+A purely periodic tail $\per w$ is the positive fixed point of $F_w$.
+Thus all the extrema in \eqref{eq:band} are computable exactly by
+quadratic equations and fractional linear transformations.
+
+\section{From a central value to both spectra}\label{sec:bounds}
+
+Let $X_{\F}\subseteq\D^\Z$ consist of the legal sequences and put
+$B_{\F}=\max_{z\in X_\F}\lambda_0(z)$. This is also a bound at every
+other position by shift invariance. We abbreviate $B_{\F_j}$ to $B_j$.
+
+\begin{lemma}\label{lem:bulk}
+The two bounds are
+\[
+ B_1=\frac{4\sqrt{462}}{19}=4.5250916337\ldots,\qquad
+ B_2=\frac{4\sqrt{41667}}{181}=4.5110488779\ldots .
+\]
+\end{lemma}
+
+\begin{proof}
+To exceed $9/2$ the central digit must be $3$ and both neighbors must
+be $1$. Indeed a tail starting with a digit at least $2$ is less than
+$1/2$. The two digits at distance two cannot both be $3$. If both are
+at most $2$, each tail is at most $3/4$. If one is $1$, its tail is
+at most $2/3$ and the other tail is at most $4/5$. Thus it suffices,
+up to reversal, to consider $21313$ with its middle $3$ at the origin.
+
+All restrictions crossing either end of this window involve at most
+four digits of the window. Its two extensions are independent.
+Write $s$ and $t$ for the periods of the maximizing left and right
+continuations beyond the window, read outwards. The rule of
+Section~\ref{sec:extrema} gives
+\[
+\begin{array}{c@{\qquad}cc}
+ &s&t\\ \hline
+ \F_1&131312&121313\\
+ \F_2&1313231312&2313121313
+\end{array}
+\]
+For example, on the right a $1$ after $21313$ would create
+$13131$, which explains the initial $2$ in the last entry.
+Substitution in $3+F_{12}(\per s)+F_{13}(\per t)$ gives the stated
+values. Explicitly, for $F_w(x)=(p+Px)/(q+Qx)$ one substitutes
+$(P-q+\sqrt{(q-P)^2+4Qp})/(2Q)$ for $\per w$.
+Both values exceed $9/2$ and the indicated extensions attain them.
+\end{proof}
+
+\subsection{Controlling the other positions}
+An initial choice $(a,b;c)$ prescribes the central block
+$\rev a\,\boxed{c}\,b$ with $c$ at position zero. A completion appends
+legal tails to $a$ and $b$ outwards, independently. We impose no
+forbidden-word restriction across the center. Let $\Theta$ be an
+upper bound for $\lambda_i$ at all $i\ne0$ in all such completions.
+
+For positions in the fixed block this is a finite calculation. If
+the block is $p\,d\,q$ at the position under consideration, the
+largest possible value there is
+\begin{equation}\label{eq:core}
+ d+\max_{t\in T(a)}F_{\rev p}(t)+\max_{t\in T(b)}F_q(t).
+\end{equation}
+Each maximum uses just one extremum of the corresponding tail set.
+For positions outside the block we use the following test.
+
+\begin{lemma}[Replacement of the past]\label{lem:past}
+Suppose that for each $v\in\D^4$ such that $bv$ is legal,
+\begin{equation}\label{eq:interface}
+ F_{\rev b\,c\,a}(T(a))\ \subseteq\ \conv T(\rev v).
+\end{equation}
+Then every position to the right of the block has local value at most
+$B_{\F}$. The analogous test with $a,b$ interchanged applies to the left.
+\end{lemma}
+
+\begin{proof}
+Fix a right continuation $u_1u_2\cdots$ with $v=u_1\cdots u_4$.
+At $u_j$ the inward tail is $F_{u_{j-1}\cdots u_1}(x)$, where
+$x$ is the inward continued fraction seen from $u_1$.
+By \eqref{eq:interface} and monotonicity, replacing $x$ by one of the
+two extrema of $T(\rev v)$ can only increase this tail, with the choice
+depending on $j$. Use the digits of this extremum as the new past.
+Every forbidden word crossing the join sees at most the first four
+digits of the right continuation. Since the forbidden words are
+palindromes, legality after $\rev v$ is precisely the required condition
+on the past. The resulting sequence lies in $X_\F$ and the outward
+tail at $u_j$ is unchanged. This proves the bound.
+\end{proof}
+
+If the containment test fails, we use a second uniform bound.
+On the right, enumerate the legal extensions $u$ of $b$ of lengths
+$1$ through $8$. For $u=u'3$, bound the value at the last digit by
+\[
+ 3+\max_{t\in T(a)} F_{\rev{u'}\,\rev b\,c\,a}(t)+\max T(bu).
+\]
+Digits $1,2$ give values less than $4$. Beyond these eight positions
+the eight preceding digits form a word $w\in\D^8$. At a digit $3$
+use the maximum over legal $w3$ of
+\begin{equation}\label{eq:far}
+ 3+\max\{F_{\rev w}(0),F_{\rev w}(1)\}+\max T(w3).
+\end{equation}
+Indeed every earlier past gives a terminal value in $[0,1]$, and
+discarding older restrictions can only enlarge the choice of future.
+Reflecting gives the left bound. This accounts for every position
+regardless of its distance from the center.
+
+We take the maximum of the applicable bounds, including $4$ in the
+second test. A bound for shorter prefixes also applies to any legal
+extensions of them at the same center, since the set of possible
+completions only decreases.
+
+\begin{proposition}[Realization]\label{prop:real}
+Suppose $J_P(a,b)\subseteq K(a)+K(b)$ and
+$c+J_P(a,b)=[l,u]$. With $\Theta$ as above, every
+\begin{equation}\label{eq:retain}
+ x\in[l,u],\qquad x\ge\Theta,\qquad x\ge B_\F
+\end{equation}
+belongs to $L\cap M$.
+\end{proposition}
+
+\begin{proof}
+Choose the two tails giving the sum $x-c$. The resulting completion
+$z$ satisfies $\lambda_0(z)=x$ and $\lambda_i(z)\le\Theta\le x$ at
+every other position. Hence $m(z)=x$.
+
+For the Lagrange value concatenate, in order of increasing $n$, the
+blocks $z_{-n}\cdots z_n$, separating consecutive blocks by a single
+digit $2$. Start with $n$ larger than both prefix lengths and extend
+arbitrarily to the left by $2$'s. Call the new sequence $y$. At the
+copied centers the local values converge to $x$ by \eqref{eq:matrix}.
+
+Take positions tending to $+\infty$ along which the limsup is attained
+in the limit. After passing to a subsequence either their signed offset
+from a nearest copied center is fixed, say $i$, or their distance from
+all copied centers tends to infinity. In the first case the local
+values converge to $\lambda_i(z)\le x$. In the second case every fixed
+window is eventually legal on $\D$, since no forbidden word contains
+the separating digit $2$. Any such window extends on both sides by
+$2$'s to a member of $X_\F$. For radius $R$ the error in comparing
+the two local values is at most $2/f_{R+1}^2$, where $f_j$ is the
+$j$th Fibonacci number. Letting $R$ tend to infinity gives an upper
+bound $B_\F\le x$. Thus $\ell(y)=x$, including the case $x=B_\F$.
+\end{proof}
+
+\section{A finite test for successive coverings}\label{sec:test}
+
+We now give a sufficient condition for the hypothesis of
+Lemma~\ref{lem:fill}. A row of the finite table represents all pairs
+of words satisfying its constraints. It is important that the covering
+inequalities hold simultaneously on the whole parameter range of a row.
+
+\subsection{States and scales}
+For a legal word $a$ let $\sigma(a)$ be its longest suffix which is a
+proper prefix of a forbidden word, allowing the empty suffix.
+The next legal digits and the update of $\sigma$ depend only on
+$\sigma(a)$. The \emph{key} records $|\sigma(a)|$, the parity of $|a|$,
+and its last two digits. This determines $\sigma(a)$ for both languages
+in \eqref{eq:words}, since the nonempty prefixes alternate between
+$1$ and $3$. Thus words with the same key have identical legal
+continuations, with the same orientation for the maps $F_a$.
+
+A state consists of a key, a closed interval $R\subseteq[0,1]$ for $r_a$,
+and a reference point $\xi\in[0,1]$. A word belongs to the state if
+its key agrees and $r_a\in R$. In an ordinary state take
+\begin{equation}\label{eq:ordinary}
+ R=F_{\rev w}([1/4,4/5]),\qquad F_a(\xi)=k_0(a),
+\end{equation}
+where $w$ is the suffix of length $\max(2,|\sigma(a)|)$.
+The minimizing tail $\xi$ depends only on the key.
+The condition $r_a\in R$ is tested explicitly, since a short initial
+word may fail it. Some states near $\CF$ use different intervals
+or references.
+
+Set $D_a=|F_a'(\xi_a)|$, where $\xi_a$ is the reference of the
+selected state. The last parameter is
+\begin{equation}\label{eq:ratio}
+ S=\frac{D_b}{D_a}
+   =\left(\frac{q_a(1+r_a\xi_a)}{q_b(1+r_b\xi_b)}\right)^2 .
+\end{equation}
+A row consists of a left state, a right state, a closed interval
+$V\subset(0,\infty)$ for $S$, and a relative interval $P$ as
+in \eqref{eq:band}. We specify a subset of the rows, called the
+\emph{adopted rows}. Every concrete band matching an adopted row
+belongs to the family to be tested. Since there are finitely many
+$V$ and $1\le 1+r_a\xi_a\le 2$, \eqref{eq:ratio} gives precisely the
+comparability required by Lemma~\ref{lem:fill}.
+
+\subsection{Transport to a successor}
+Appending a digit $d$ sends $r$ to $1/(d+r)$. For an extension $u$
+we require that the destination state have the updated key and that
+its interval contain the image of the \emph{entire} source interval
+under these updates. Suppose its reference is $\eta$ and write
+$F_u(t)=(p+Pt)/(q+Qt)$, using $(p,P,q,Q)=(0,1,1,0)$ for $u=\eps$.
+By the chain rule,
+\begin{equation}\label{eq:scale}
+ d_u(r)=\frac{|F_{au}'(\eta)|}{|F_a'(\xi)|}
+ =\left(\frac{1+r\xi}{q+Q\eta+r(p+P\eta)}\right)^2 .
+\end{equation}
+The positive quotient inside the square is monotone or constant in
+$r$, so its range is obtained at the two ends of $R$.
+
+For a pair $(u,v)$ of legal extensions we enclose
+\begin{equation}\label{eq:map}
+ S'=S\,d_v(r_b)/d_u(r_a)
+\end{equation}
+throughout the parent box $R_a\times R_b\times V$. If both scales
+are the same constant, we keep $V$ exactly. Otherwise we cover the
+enclosure by consecutive closed intervals of the ratio grid. A child
+band of type $P'$ is eligible only if the corresponding destination
+row is adopted for every interval used in that cover. A common endpoint
+can be assigned to either adjacent interval. An image extending
+outside the grid is discarded.
+
+\subsection{Uniform comparison of endpoints}
+Consider one side of a successor. Let $x_0(u),x_1(u)$ be the two tails
+in the parent's coordinate giving $k_0(au),k_1(au)$ after application
+of $F_a$. They are obtained by applying $F_u$ to the extremal
+continuations after $au$. Write
+\[
+ A_u(t)=(1-t)F_a(x_0(u))+tF_a(x_1(u)).
+\]
+Using $C_v(t)$ for the analogous expression on the right, the endpoint
+at relative position $t$ is $E_{u,v}(t)=A_u(t)+C_v(t)$. In particular
+$E_{\eps,\eps}(t)=h_0+tW$.
+
+The large denominators of the actual words disappear on taking
+differences. By \eqref{eq:matrix},
+\begin{equation}\label{eq:diff}
+ \frac{F_a(x)-F_a(y)}{D_a}
+  =(-1)^{|a|}(x-y)G_x(r_a)G_y(r_a),\qquad
+ G_x(r)=\frac{1+r\xi_a}{1+rx}.
+\end{equation}
+Each factor $G_x$ is monotone in $r$. To compare $A_u(t)$ with
+$A_{u'}(t')$, combine equal tails in the difference. The remaining
+coefficients sum to zero. Pair positive and negative coefficients,
+taking the smaller absolute weight each time, to express the result
+as a nonnegative linear combination of differences in
+\eqref{eq:diff}. The total weight is at most one. For the two sides
+together the normalized comparison is
+\begin{equation}\label{eq:compare}
+ \frac{E_{u,v}(t)-E_{u',v'}(t')}{D_a}
+ =\frac{A_u(t)-A_{u'}(t')}{D_a}
+  +S\,\frac{C_v(t)-C_{v'}(t')}{D_b}.
+\end{equation}
+Bounding the right side over the parent box proves an order whenever
+its lower bound is nonnegative. In particular exact cancellation
+before taking bounds permits equality at a shared endpoint.
+
+\subsection{The overlap test}
+For each pair of extensions merge touching or overlapping eligible
+relative intervals. Make each resulting interval a vertex, with
+physical endpoints $l_i,u_i$ given by $E_{u,v}$. Join vertices $i,j$
+when both $u_i\ge l_j$ and $u_j\ge l_i$ have been certified on the
+box. Containment of the same parent endpoint by both intervals also
+certifies an edge. For $P=[\alpha,\beta]$ require a connected component
+containing vertices $i,j$, possibly equal, such that
+\begin{equation}\label{eq:reach}
+ l_i\le E_{\eps,\eps}(\alpha),\qquad
+ u_j\ge E_{\eps,\eps}(\beta).
+\end{equation}
+
+\begin{proposition}\label{prop:closure}
+If every adopted row passes the overlap test with proper successors,
+every band represented by an adopted row lies in $K(a)+K(b)$.
+\end{proposition}
+\begin{proof}
+Fix a concrete pair of words in the row. Each merged vertex is a
+union of successor bands represented by adopted rows, by
+\eqref{eq:map}. Every certified edge is an intersection for this pair.
+The union along the component in \eqref{eq:reach} is connected and
+reaches both ends of the parent band. This proves the covering
+hypothesis of Lemma~\ref{lem:fill}. Equation~\eqref{eq:ratio} supplies
+the other hypothesis.
+\end{proof}
+
+\section{The three finite families}\label{sec:families}
+
+The tables $\TA,\TB,\TE$ in Table~\ref{tab:families} use the same
+test. We first describe the ordinary rows of $\TA$ and $\TB$.
+The basic relative intervals are
+\[
+ \{[0,1]\}\ \cup\
+ \{[j/32,(j+2)/32]:0\le j\le30\}.
+\]
+For $\kappa=51/50$ the ratio intervals are $[\kappa^i,\kappa^{i+1}]$,
+with $-155\le i\le154$ for $\TA$ and $-140\le i\le140$ for $\TB$.
+Enumerating legal words over $\D$ of lengths two through five and
+retaining each distinct key gives the ordinary states. The table
+$\TE$ refines $\TA$ as described in Section~\ref{sec:freiman}.
+
+\begin{table}[ht]
+\centering\small
+\caption{Finite families. The number of candidate rows is the square
+of the state count times the numbers of ratio intervals and bands.
+The last column counts initial bands before merging.}\label{tab:families}
+\begin{tabular}{@{}cccccrrr@{}}
+\toprule
+Table & Language & States & Ratios & Bands & Candidates & Adopted & Initial\\
+\midrule
+$\TA$ & $\F_1$ & 22 & 310 & 32 & $4\,801\,280$ & $3\,464\,816$ & 36\\
+$\TB$ & $\F_2$ & 26 & 281 & 32 & $6\,078\,592$ & $4\,260\,954$ & 28\\
+$\TE$ & $\F_1$ & 34 & 318 & 34 & $12\,498\,672$ & $3\,551\,038$ & 85\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Choosing extensions}
+We try all pairs with $1\le |u|+|v|\le3$. Longer extensions help at
+the lower ends of cylinders. On each side take an initial segment of
+the minimizing continuation and allow its last digit to vary. Pair
+such words of equal positive length, up to length six for $\TA,\TE$
+and ten for $\TB$. For $\TA,\TE$ we also allow any two cyclic rotations
+of $131213$. As always, illegal extensions are discarded. The extra
+states of $\TE$ allow further choices of destination and explicit
+extension pairs. There are $1\,824$, $6\,927$ and $3\,275$ candidate
+pairs, respectively, counting destination choices as in the data.
+
+The selection of extensions affects how much one can cover. Soundness
+only requires that the selected successors pass the tests in
+Section~\ref{sec:test}. For instance, one can search for a family by
+starting with all rows and successively deleting rows for which the
+test fails. For the proof the subset is fixed in advance and all
+its rows are checked against this same subset.
+
+\begin{lemma}[Finite covering calculation]\label{lem:finite}
+Every adopted row of each of $\TA,\TB,\TE$ passes the overlap test.
+\end{lemma}
+\begin{proof}[Computer-assisted proof]
+We use the three adoption arrays specified in
+Section~\ref{sec:repro}. For each ordered pair of states and each
+ratio interval having at least one adopted type, perform the following
+calculation.
+\begin{enumerate}
+\item Compute the eligible types for each permitted extension pair
+using \eqref{eq:scale} and \eqref{eq:map}. Intersect the sets of
+adopted types over the required destination ratio intervals.
+\item Merge eligible types for each pair and form the overlap graph
+of Section~\ref{sec:test}. For each vertex record which parent
+endpoints are certified to lie above its lower end and which are
+certified to lie below its upper end.
+\item For each component take the smallest parent coordinate certified
+above some lower end and the largest coordinate certified below some
+upper end. A missing bound cannot witness coverage. Mark every parent
+type between the two coordinates. Require every adopted type to be
+marked.
+\end{enumerate}
+The component information can be updated after each edge, stopping
+when all requested types have been marked. Edges through a common
+parent coordinate are tried first. The arithmetic enclosures used for
+these tests are detailed in Section~\ref{sec:repro}.
+The numbers of rows checked are the adopted counts of
+Table~\ref{tab:families}, with zero failures in each table.
+\end{proof}
+
+\subsection{Entering the families}\label{sec:initial}
+For a concrete pair $a,b$, calculate both keys, the exact values
+$r_a,r_b$ and the ratio \eqref{eq:ratio} for the specified states.
+Check membership in the stated intervals. If the adopted types there
+cover $P$, Proposition~\ref{prop:closure} and Lemma~\ref{lem:finite}
+give $J_P(a,b)\subseteq K(a)+K(b)$. We call this a direct check.
+Alternatively, give a list of legal proper extensions of the initial
+pair, check their bands directly and verify that their physical
+intervals cover $J_P(a,b)$. This is sufficient by nesting of $K$.
+It allows one to start even when the initial words are too short
+for \eqref{eq:ordinary}.
+
+\begin{example}\label{ex:322}
+For $\TA$ take $a=322$, $b=431$, $c=4$. The ratios are
+$r_a=7/17$, $r_b=13/17$. The longest matching suffixes are
+$\eps$ and $31$, respectively. Both lengths are odd, and
+$\kappa^{-20}\le S\le\kappa^{-19}$. The adopted types with
+$j=2,\ldots,26$ cover $[1/16,7/8]$. They give
+\[
+ 4+J_{[1/16,7/8]}(322,431)
+ =[4.5257772784\ldots,4.5275469901\ldots].
+\]
+Both tests \eqref{eq:interface} hold, and the largest noncentral
+value in the fixed block is at most $B_1$. By Proposition~\ref{prop:real}
+this single band yields $[4.52578,4.52754]\subseteq L\cap M$. Other bands extend it at both ends.
+
+We give the covering calculation for this example. In the notation
+of $\TA$ the state indices are $8,17$ and the ratio index is $-20$.
+The following three successors suffice for the entire parent box.
+The column $32P'$ gives the scaled child type after merging, and the
+last column lists the destination ratio indices, inclusively.
+\begin{center}
+\small
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+Child & $u$ & $v$ & $32P'$ & States & Ratio indices\\
+\midrule
+$1$ & $\eps$ & $1$ & $[2,31]$ & $(8,0)$ & $-44,-43$\\
+$2$ & $2$ & $\eps$ & $[17,31]$ & $(3,17)$ & $50,51$\\
+$3$ & $\eps$ & $2$ & $[27,31]$ & $(8,1)$ & $-85,-84,-83$\\
+\bottomrule
+\end{tabular}
+\end{center}
+For instance the first line requires the adopted types to cover
+$[2/32,31/32]$ in both indicated ratio intervals.
+Write $[l_i,u_i]$ for the three physical intervals and $[l,u]$ for
+the parent band, all before adding the center. Applying
+\eqref{eq:compare} to the six differences
+\[
+ l-l_1,\quad u_1-l_2,\quad u_2-l_1,\quad
+ u_2-l_3,\quad u_3-l_2,\quad u_3-u
+\]
+gives a lower bound greater than $D_a/100$ for each. In fact the
+smallest lower numerator in units of $D_a/2^{48}$ is
+$2\,983\,014\,243\,472$, for $u_3-u$. Thus the three intervals
+form a connected chain reaching both ends of the parent.
+\end{example}
+
+\section{The endpoint of Hall's ray}\label{sec:freiman}
+
+\subsection{A periodic continuation at the minimum}
+Consider the outward prefixes $A=32113$, $B=4322$ and the block
+$31123\,\boxed{4}\,4322$ in language $\F_1$. With
+$u=131213$ and $v=313121$, the minimizing tails are
+\[
+ x=\per u=\frac{-28+2\sqrt{462}}{19},\qquad
+ y=\per v=\frac{-29+2\sqrt{462}}{53}.
+\]
+Indeed these periods follow the alternating choices of
+Section~\ref{sec:extrema}. The maps are
+$F_A(t)=(18+5t)/(61+17t)$ and $F_B(t)=(17+7t)/(73+30t)$.
+Consequently
+\begin{equation}\label{eq:identity}
+ 4+h_0(A,B)=4+F_A(x)+F_B(y)=\CF .
+\end{equation}
+The difficulty is to fill a right neighborhood down to this exact
+minimum. For a successor to contain the minimum, both of its
+one-sided lower ends must agree with those of its parent.
+
+Here $F_u(x)=x$, $F_v(y)=y$, and
+\[
+ F'_u(x)=F'_v(y)=3697-172\sqrt{462}.
+\]
+In fact $F_u(t)=(56+15t)/(71+19t)$ and
+$F_v(t)=(19+14t)/(72+53t)$. Thus appending $u,v$ preserves the
+minimum and, by \eqref{eq:scale}, preserves $S$ exactly at these
+references. The one-sided ratios change from
+$(17/61,30/73)$ to $(1414/5283,4289/5826)$.
+Further repetitions can be enclosed in a single pair of small
+invariant intervals.
+
+\subsection{Six additional rows}
+There is a second useful invariance. For
+$\zeta=\per 3=(\sqrt{13}-3)/2$, appending $33$ on both sides
+preserves the derivative ratio evaluated at $\zeta$, since
+$F_{33}(\zeta)=\zeta$. We can change from the minimizing references
+to $\zeta$ using \eqref{eq:scale}. The physical cylinder endpoints
+remain the same under a change of reference.
+
+The table $\TE$ adds twelve one-sided states in six pairs
+$P_0,\ldots,P_5$. We use the same labels for their six adopted rows.
+The first three have type $[0,1/8]$ and minimizing references. The
+last three have type $[21/128,23/128]$ and reference $\zeta$ on both
+sides. Inserting their ratio endpoints into the grid of $\TA$ gives
+eight extra cuts. The resulting $3\,551\,032$ adopted ordinary rows
+and six additional rows are all included in Lemma~\ref{lem:finite}.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=4.55cm,y=1.9cm,>=Stealth,
+ state/.style={draw,rounded corners=2pt,inner sep=4pt,minimum width=11mm},
+ every edge/.style={draw,->},every node/.style={font=\small}]
+ \foreach \i in {0,1,2}{
+   \node[state] (a\i) at (\i,1) {$P_{\i}$};
+   \pgfmathtruncatemacro{\j}{\i+3}
+   \node[state] (b\i) at (\i,0) {$P_{\j}$};
+   \path (b\i) edge[loop below,min distance=9mm,looseness=6] node[below] {$33,33$} (b\i);
+ }
+ \path (a0) edge node[above] {$u,v$} (a1)
+       (a1) edge node[above] {$u,v$} (a2)
+       (a2) edge[loop right,min distance=10mm,looseness=6] node[right] {$u,v$} (a2);
+ \draw[->] (a0) -- node[right,font=\scriptsize] {$1312333333,31333333$} (b0);
+ \foreach \i in {1,2}
+   \draw[->] (a\i) -- node[right,font=\scriptsize] {$13123333,313333$} (b\i);
+\end{tikzpicture}
+\caption{Selected extensions between the additional rows. Each
+label gives the two appended words. The upper path preserves the
+minimum. The lower loops preserve the ratio at $\zeta$. The full
+coverings also use ordinary rows.}\label{fig:states}
+\end{figure}
+
+Figure~\ref{fig:states} shows how the two invariances enter the
+calculation. In particular $P_0$ uses point intervals for $r_A,r_B$,
+and the first periodic step takes it to $P_1$. The next step enters
+$P_2$, where the same step is allowed indefinitely. All six rows use
+rational bounds specified in the data. The loops account for repeated
+scales, while the overlap test certifies coverage between them.
+
+\newpage
+\begin{lemma}\label{lem:finite-ray}
+Every $t\in[\CF,6]$ occurs as the central maximum of a sequence whose
+other digits are at most $4$ and whose tails outside a finite block
+are legal for $\F_1$. Moreover $t\in L\cap M$.
+\end{lemma}
+\begin{proof}[Computer-assisted proof]
+The first initial band in $\TE$ uses $P_0$, with
+$S=((61+17x)/(73+30y))^2$. Its ratio interval contains this value.
+By \eqref{eq:identity} the corresponding interval is
+\[
+ 4+J_{[0,1/8]}(A,B)
+  =[\CF,\CF+W(A,B)/8].
+\]
+The right end exceeds $4.52785145$. Lemma~\ref{lem:past} applies on
+both sides and \eqref{eq:core} gives $\Theta<4.526128$ after taking
+the maximum with $B_1$. The second initial band uses $(B,A;4)$
+and $[1/16,31/32]$. The symmetry of $H$ shows directly that these
+bands overlap. The same noncentral bound applies after reflection.
+
+For the full calculation the $85$ initial bands in \code{ray.json}
+consist of $39$ direct checks and $46$ uses of the second procedure
+in Section~\ref{sec:initial}. The latter use $30$ distinct lists
+with $367$ children altogether. For each initial band compute
+$[l,u]$ and retain $[\max(l,\Theta),u]$. Every retained lower end
+is at least $B_1$. Sorting these intervals by their lower ends and
+merging whenever the next lower end is at most the current upper end
+gives one closed interval
+\[
+ \left[\CF,\ \frac{1666217}{240832}
+               -\frac{767499}{120416}\sqrt{\frac{3}{154}}\right].
+\]
+Its right endpoint exceeds $6.02898$. All comparisons here are exact.
+The initial prefixes use only digits $1$ through $4$, while the appended
+digits lie in $\D$. Proposition~\ref{prop:real} gives the assertion.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:ray}]
+It remains to treat $t\ge6$. Choose an integer $k\ge1$ with
+$5\le t-k<6$. Apply Lemma~\ref{lem:finite-ray} to $t-k$ and increase
+only the central digit by $k$. This increases the central value by
+exactly $k$. Every other local value, though changed, is strictly
+less than $4+1+1=6$ because its digit is at most $4$.
+The new maximum is therefore $t$. The tails outside the fixed block
+are unchanged, so the concatenation argument of
+Proposition~\ref{prop:real} gives $t\in L$ as well.
+\end{proof}
+
+\section{The intervals below the ray}\label{sec:below}
+
+For clarity we give all the initial bands needed below the ray in
+Table~\ref{tab:chains}. The indices $\TA_j,\TB_j$ refer to the
+one-based positions in the respective lists in \code{roots.json}.
+For a row with entries $a,b,c,i,j$ use $P=[i/32,j/32]$ and let
+$[l,u]=c+J_P(a,b)$. The last two entries are
+\begin{equation}\label{eq:round}
+ N_-=\left\lceil 10^{12}(\max(l,\Theta)-4)\right\rceil,
+ \qquad N_+=\left\lfloor 10^{12}(u-4)\right\rfloor .
+\end{equation}
+Thus the integers encode an inner interval, with the leading $4$
+suppressed. The table is organized as three chains, two of which
+overlap across languages.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Initial bands below Hall's ray. The certified subinterval
+in each row is $4+10^{-12}[N_-,N_+]$. Horizontal rules separate
+the three chains.}\label{tab:chains}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lrrcrrrr@{}}
+\toprule
+Row & $a$ & $b$ & $c$ & $i$ & $j$ & $N_-$ & $N_+$\\
+\midrule
+$\TB_{1}$ & 1212 & 1311 & 3 & 4 & 30 & 511048877943 & 516468406695 \\
+$\TB_{2}$ & 1213 & 1311 & 3 & 1 & 27 & 515235708208 & 519857917686 \\
+$\TB_{3}$ & 12131 & 131112 & 3 & 3 & 27 & 519543072596 & 520265261347 \\
+$\TB_{4}$ & 12121 & 131211 & 3 & 17 & 30 & 520009769586 & 520629759759 \\
+$\TB_{5}$ & 1212131 & 1312111 & 3 & 1 & 26 & 520569633256 & 520695044229 \\
+$\TB_{6}$ & 121313 & 1311131 & 3 & 1 & 29 & 520661365938 & 520738535913 \\
+\midrule
+$\TB_{22}$ & 1213213 & 1312313 & 3 & 2 & 29 & 521733145793 & 521749187292 \\
+$\TB_{23}$ & 12132 & 13123 & 3 & 1 & 31 & 521746986561 & 522197857403 \\
+$\TB_{24}$ & 1213 & 13122 & 3 & 1 & 14 & 521829510547 & 522676080222 \\
+$\TB_{25}$ & 1213 & 131211 & 3 & 1 & 14 & 522583024490 & 523414213643 \\
+$\TB_{26}$ & 12131 & 13122 & 3 & 1 & 29 & 522860742191 & 523752687998 \\
+$\TB_{27}$ & 12131 & 131211 & 3 & 3 & 26 & 523675600315 & 524381058392 \\
+$\TB_{28}$ & 3231 & 431 & 4 & 2 & 31 & 524218528701 & 525320239575 \\
+\midrule
+$\TA_{1}$ & 323 & 431 & 4 & 2 & 29 & 525091633728 & 525614219680 \\
+$\TA_{2}$ & 32333 & 431331 & 4 & 2 & 31 & 525614193148 & 525622703876 \\
+$\TA_{3}$ & 323213 & 4313121 & 4 & 1 & 30 & 525621402492 & 525628376637 \\
+$\TA_{4}$ & 3233 & 4313 & 4 & 3 & 28 & 525627944386 & 525747429258 \\
+$\TA_{5}$ & 322 & 4311 & 4 & 2 & 31 & 525740713226 & 527184427172 \\
+$\TA_{6}$ & 322 & 431 & 4 & 2 & 28 & 525777278416 & 527546990114 \\
+$\TA_{7}$ & 32231 & 43121 & 4 & 2 & 29 & 527506149077 & 527604057467 \\
+$\TA_{8}$ & 32231213 & 4312131 & 4 & 27 & 31 & 527603974652 & 527604382331 \\
+$\TA_{9}$ & 322313 & 431213 & 4 & 3 & 30 & 527604334807 & 527614205048 \\
+$\TA_{10}$ & 32233 & 43133 & 4 & 2 & 28 & 527612718641 & 527628726865 \\
+$\TA_{11}$ & 3223331 & 4313321 & 4 & 2 & 29 & 527628450729 & 527629295157 \\
+$\TA_{12}$ & 322333133 & 431332133 & 4 & 2 & 29 & 527629289219 & 527629297174 \\
+$\TA_{13}$ & 3223331213 & 4313321313 & 4 & 4 & 30 & 527629296934 & 527629301379 \\
+$\TA_{14}$ & 32233313 & 43133213 & 4 & 3 & 30 & 527629298038 & 527629382710 \\
+$\TA_{15}$ & 322333131 & 431332131 & 4 & 2 & 27 & 527629352601 & 527629382918 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}[Proof of Theorem~\ref{thm:below}]
+All the listed bands pass the direct check of
+Section~\ref{sec:initial}. For $\TA_1$ through $\TA_{15}$ it suffices
+to check the two blocks $(323,431;4)$ and $(322,431;4)$. Both admit
+replacement of the past and have $\Theta=B_1$. For $\TB_1$ the
+block $(1212,1311;3)$ has $\Theta=B_2$. In particular, in each of
+$\TA_1$ and $\TB_1$ the noncentral constraint raises the left endpoint
+to the corresponding $B_j$. For $\TB_2$, with block $(1213,1311;3)$,
+we use the eight-digit bound \eqref{eq:far} together with the near
+positions, giving $\Theta<4.511079$. The remaining tests use the
+same two procedures as detailed in Section~\ref{sec:repro}.
+All retained intervals start at or above the corresponding $B_j$.
+Proposition~\ref{prop:real} therefore applies to each row.
+
+Within each chain the next $N_-$ is at most the preceding $N_+$.
+For example, the overlap between $\TA_{12}$ and $\TA_{13}$ is still
+$240\cdot10^{-12}$ after rounding. The three chains give, in order,
+\begin{align*}
+ [4.511048877943,\,4.520738535913]&\subseteq L\cap M,\\
+ [4.521733145793,\,4.525320239575]&\subseteq L\cap M,\\
+ [4.525091633728,\,4.527629382918]&\subseteq L\cap M.
+\end{align*}
+The first interval contains $I_1$. The second and third both contain
+$4.5252$, and their union contains $I_2$. Finally
+$4.52762938<\CF$ by \eqref{eq:cf}.
+\end{proof}
+
+\newpage
+\section{Reproducing the finite calculations}\label{sec:repro}
+
+\subsection{Proof data}
+The electronic supplement \cite{data} contains the three tables
+$\TA,\TB,\TE$ under the names \code{original}, \code{table},
+\code{endpoint}, respectively. The source revision is
+\begin{center}
+\small\texttt{\commit}.
+\end{center}
+The following command from the root of that revision performs the
+complete finite verification and writes a machine-readable report.
+\begin{center}
+\small\verb|sage -python -B verify.py --output verified.json|
+\end{center}
+We used SageMath 10.2 and Apple Clang 17.0.0 in C++17 mode.
+The directory \code{certificates/} contains a numeric file
+(\code{.dat}), metadata (\code{.meta.json}) and an adoption array
+(\code{.alive.bin}) per family. For $s$ states, $n$ ratio intervals
+and $m$ types, the byte for states $i,j$, ratio index $k$ and type
+$h$ is at offset
+\[
+ ((is+j)n+k)m+h
+\]
+with zero-based indices, taking ratio intervals in increasing order.
+A byte equal to one selects the row. The file
+\code{freiman\_endpoint.json} gives the additional states, cuts via
+their ratio intervals, and extension choices also recorded in the
+endpoint metadata.
+
+\subsection{Arithmetic of the covering test}
+The program \code{prepare.py} uses SageMath's real algebraic field
+to evaluate periodic tails and compare exact endpoints.
+For each state it computes the tail pairs in \eqref{eq:diff}, recording
+equal algebraic values under a common identifier before rounding.
+It also checks legality and interval containment for each transition,
+computes \eqref{eq:scale}, and assigns equal positive identifiers to
+equal constant scales. The driver \code{verify.py} regenerates the
+numeric files and metadata, comparing the former byte for byte and
+the latter as parsed objects against the supplied files.
+
+The program \code{kernel.cpp} with \code{interval.hpp} performs
+Lemma~\ref{lem:finite} using closed dyadic enclosures. Write $D=2^p$
+with $p=48$ for $\TA,\TB$ and $p=56$ for $\TE$. An exact input $x$
+is enclosed by $[\lfloor Dx\rfloor,\lceil Dx\rceil]/D$.
+For example, multiplying $[a,b]/D$ and $[c,d]/D$ gives
+\[
+ D^{-1}\big[\lfloor\min(ac,ad,bc,bd)/D\rfloor,\,
+            \lceil\max(ac,ad,bc,bd)/D\rceil\big].
+\]
+Division uses positive denominator bounds and outward rounding.
+For \eqref{eq:map} the product and quotient are rounded together.
+The outermost grid cuts are used inwards when testing containment.
+An uncertain internal cut retains extra destination intervals.
+If two exact constant scales coincide, their common identifier
+justifies cancellation before enclosure. Similarly, equal endpoint
+identifiers give zero difference in \eqref{eq:diff}.
+
+Products use signed 128-bit intermediates and the numerators are
+checked on conversion to signed 64-bit integers. The weighted sums
+in \eqref{eq:compare} are accumulated on each side before rounding.
+Their nonnegative integer weights sum to at most $D$, so the absolute
+sum before rescaling is at most $D\,2^{63}<2^{127}$.
+An inconclusive comparison cannot establish an edge. These conventions
+ensure that loss of precision can prevent certification of a true
+covering but cannot validate a false inequality.
+
+\subsection{Initial intervals and noncentral bounds}
+After successful replay of every adopted row,
+\code{verify\_intervals.py} reads \code{roots.json} and
+\code{ray.json}. It checks the actual words, ratios, and union of
+adopted types for each direct check. For an indirect check it verifies
+the extensions and compares the union of the child intervals with
+the parent in the original coordinates. It also recomputes $B_j$
+by enumerating the $242$ or $241$ legal five-digit windows and
+maximizing the two tails separately.
+
+For each initial block the program takes the shortest available
+ancestor in the same family, ordered first by total prefix length
+and then lexicographically, with the same center and legal outward
+extensions. It tests \eqref{eq:interface} at both ends and uses
+the eight-digit calculation if either test fails. The counts below
+include all initial bands in the supplement.
+\begin{center}
+\small
+\begin{tabular}{@{}crrrr@{}}
+\toprule
+Table & Distinct ancestors & Replacement & Eight digits & Merged intervals\\
+\midrule
+$\TA$ & 5 & 5 & 0 & 5\\
+$\TB$ & 9 & 5 & 4 & 9\\
+$\TE$ & 74 & 64 & 10 & 1\\
+\bottomrule
+\end{tabular}
+\end{center}
+The program merges the retained intervals by exact algebraic comparisons,
+checks the lower bounds required for concatenation and tests inclusion
+of the rational targets and $[\CF,6]$. To recover
+Table~\ref{tab:chains}, take the intervals in input order returned by
+\code{check\_markov\_intervals} and apply \eqref{eq:round} before
+merging. The rounding serves only to display the overlaps.
+
+This is a computer-assisted proof. Its finite calculations depend on
+the supplied programs, the arithmetic of SageMath and the compilation
+and execution of the integer checker. Neither a discovery search nor
+a saved success flag is used to establish the covering property.
+
+\begin{thebibliography}{99}
+\bibitem{Berstein}
+A.~A. Berstein, \emph{On the structure of the Markov spectrum}
+(in Russian), in \emph{Teoriya chisel}, Chap.~III, Kalinin State
+University, Moscow, 1973, 50--78.
+
+\bibitem{CF}
+T.~W. Cusick and M.~E. Flahive,
+\href{https://doi.org/10.1090/surv/030}{\emph{The Markoff and Lagrange Spectra}},
+Math. Surveys Monogr. \textbf{30}, Amer. Math. Soc., Providence, RI, 1989.
+
+\bibitem{EMM}
+H. Erazo, C. Matheus and C.~G. Moreira,
+\emph{Boundary of the Lagrange and Markov spectra near Hall's ray},
+preprint, 2026, \href{https://arxiv.org/abs/2611.27731v1}{arXiv:2611.27731v1}.
+
+\bibitem{Freiman}
+G.~A. Freiman, \emph{Diophantine Approximation and the Geometry of
+Numbers (The Markoff Spectrum)} (in Russian), Kalinin State University,
+Moscow, 1975.
+
+\bibitem{Hall}
+M. Hall, Jr., \emph{On the sum and product of continued fractions},
+Ann. of Math. (2) \textbf{48} (1947), 966--993.
+
+\bibitem{JMM}
+L. Jeffreys, C. Matheus and C.~G. Moreira,
+\href{https://arxiv.org/abs/2209.12876}{\emph{New gaps on the Lagrange and Markov spectra}},
+J. Th\'eor. Nombres Bordeaux \textbf{36} (2024), 311--338.
+
+\bibitem{Moreira}
+C.~G. Moreira,
+\href{https://doi.org/10.4007/annals.2018.188.1.3}{\emph{Geometric properties of the Markov and Lagrange spectra}},
+Ann. of Math. (2) \textbf{188} (2018), 145--170.
+
+\bibitem{Schecker}
+H. Schecker,
+\href{https://doi.org/10.1016/0022-314X(77)90056-7}{\emph{\"Uber die Menge der Zahlen, die als Minima quadratischer Formen auftreten}},
+J. Number Theory \textbf{9} (1977), 121--141.
+
+\bibitem{data}
+K. Yamada, \emph{Verify Freiman Constant}, source code and certificates,
+2026, \href{\repo/tree/\commit}{revision \texttt{c7d8da2}},
+\url{https://github.com/K-Yamada-2002/verify-freiman-constant}.
+\end{thebibliography}
+\end{document}
