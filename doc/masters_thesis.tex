@@ -1,0 +1,554 @@
+% !LW recipe = pdflatex
+% !TeX encoding = UTF-8 Unicode
+
+\documentclass[a4paper,12pt]{amsart}
+
+
+
+\setlength{\textheight}{23cm}
+\setlength{\textwidth}{16cm}
+\setlength{\oddsidemargin}{0cm}
+\setlength{\evensidemargin}{0cm}
+\setlength{\topmargin}{0cm}
+
+
+
+
+%
+\renewcommand{\baselinestretch}{1.2}
+%
+
+
+\usepackage{float}
+\usepackage{euscript,eufrak,verbatim}
+\usepackage{graphicx}
+%\usepackage[psamsfonts]{amssymb}
+%\usepackage{amscd,pifont}
+\usepackage[usenames]{color}
+\usepackage[colorlinks,linkcolor=red,anchorcolor=blue,citecolor=blue]{hyperref}
+%\usepackage{bbm}
+\usepackage{amsmath}
+\usepackage{amsthm}
+% Xy-pic is not loaded: its legacy PDF driver is incompatible with LuaLaTeX.
+\usepackage{graphicx} 
+\usepackage{amssymb} 
+\usepackage{amsfonts}
+
+
+\usepackage{mathrsfs}
+\usepackage{amscd}
+
+
+\usepackage{tikz-cd}
+
+
+
+\usepackage{bbm}
+
+
+\usepackage{booktabs,tabularx}
+
+
+
+%\usepackage{showkeys}
+
+\def\acts{\curvearrowright}
+
+
+
+\makeatletter
+\newcommand{\svdots}{%
+  \vbox{\fontsize{\sf@size}{\sf@size pt}\linespread{0.3}\selectfont
+    \kern0.2\baselineskip
+    \hbox{.}\hbox{.}\hbox{.}%
+    \kern0.1\baselineskip
+  }%
+}
+\makeatother
+
+
+
+
+
+
+
+
+
+%%%%%%%%%%%%%%%%%%%%
+%
+\theoremstyle{plain}
+\newtheorem{main theorem}{Main Theorem}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{claim}[theorem]{Claim}
+\newtheorem{sublemma}[theorem]{Sublemma}
+\newtheorem{property}[theorem]{Property}
+\newtheorem{subclaim}[theorem]{Subclaim}
+\newtheorem{lemma-definition}[theorem]{Lemma-Definition}
+%
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{notation}[theorem]{Notation}
+\newtheorem{assertion}[theorem]{Assertion}
+\newtheorem{fact}[theorem]{Fact}
+\newtheorem{problem}[theorem]{Problem}
+\newtheorem{condition}[theorem]{Condition}
+\newtheorem{question}[theorem]{Question}
+
+%
+
+
+
+
+\makeatletter % `@' now normal "letter"
+\@addtoreset{equation}{section}
+%\makeatother  % `@' is restored as "non-letter"
+%\renewcommand\theequation{\oldstylenums{\thesection}%
+%	.\oldstylenums{\arabic{equation}}}
+\numberwithin{equation}{section}
+
+
+
+
+
+
+
+\renewcommand{\theequation}{\thesection$\cdot$\arabic{equation}}
+\newcommand{\norm}[1]{\left\lVert#1\right\rVert}
+
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%definition of newcommands%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newcommand{\diam}{\mathrm{Diam}}
+\newcommand{\supp}{\mathrm{supp}}
+\newcommand{\h}{h_{\mathrm{top}}}
+\newcommand{\FHh}{h_{\mathrm{FH}}}
+\newcommand{\mesh}{\mathrm{mesh}}
+\newcommand{\Ch}{h_{\mathrm{cov}}}
+\newcommand{\hinf}{\underline{h}_{\mathrm{top}}}
+%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\title{Intervals in the Lagrange and Markov Spectra}
+\author{Koki Yamada}
+
+\begin{document}
+
+\begin{abstract}
+    We discuss the intervals in the Lagrange and Markov spectra
+\end{abstract}   
+
+\maketitle
+
+\section{Introduction}
+
+\subsection{Historical background}
+
+% 執筆メモ：Hall による半直線の存在、Schecker の [\sqrt{21},\infty)、
+% Freiman による左端の決定を紹介する。Schecker の記法では値が逆数。
+% 半直線の左側で、両スペクトルに共通する区間をどこまで具体的に
+% 与えられるか、という問いを Berstein の予想と関連づける。
+
+\subsection{Main results}
+
+% 定理 1.1 は既知の包含の計算機援用証明。左端の最適性は扱わない。
+% I_1 と Berstein 予想の右端、I_2 と Smirnov の Hypothesis 1 の関係に触れる。
+% I_1, I_2 が連結成分全体を与えるとは主張しない。
+
+Let $L$ and $M$ denote the Lagrange and Markov spectra, respectively.
+Write $c_{\mathrm F}$ for Freiman's constant,
+\[
+  c_{\mathrm F}=\frac{2221564096+283748\sqrt{462}}{491993569}
+  =4.527829566160879\ldots .
+\]
+
+\begin{theorem}[Hall's ray]\label{thm:ray}
+We have $[c_{\mathrm F},\infty)\subseteq L\cap M$.
+\end{theorem}
+
+\begin{theorem}[Intervals below Hall's ray]\label{thm:below}
+The intervals
+\[
+  I_1=[4.51104888,\,4.52],\qquad I_2=[4.52173315,\,4.52762938]
+\]
+satisfy $I_1\cup I_2\subseteq L\cap M$.
+The decimal endpoints are exact.
+\end{theorem}
+
+\subsection{Outline of the proof}
+
+% Schecker の Lemma 1（許容な後続による被覆、p. 124）と
+% Satz 1（被覆の反復による和集合への包含、証明は p. 130）を区別して紹介。
+% 前者は表 G の閉性に、後者の議論は Lemma~\ref{lem:successive-coverings} に対応。
+% 許容条件を表で記述し、被覆で閉じる表自体を探索する点を説明する。
+% 禁止語で中央以外の値を抑え、相対区間で被覆する範囲を選ぶ。
+% c_F では周期的な延長で導関数比が保存されるように参照点を選ぶ。
+% §4 で計算機援用命題から主定理を導き、§§5--6 でその命題を検証する。
+
+\subsection{Acknowledgements}
+
+% 指導教員、メールでやりとりした Cusick、文献の相互貸借（ILL）に
+% 協力してくださった京都大学とイリノイ大学の図書館に謝辞を述べる。
+
+\section{Preliminaries}\label{sec:preliminaries}
+
+\subsection{Continued fractions}\label{sec:continued-fractions}
+
+For $a_1,a_2,\ldots\in\mathbb N=\{1,2,\ldots\}$ we write
+\[
+  [0;a_1,a_2,\ldots]
+  =\cfrac{1}{a_1+\cfrac{1}{a_2+\ddots}}
+\]
+for the corresponding regular continued fraction. For a finite word
+$a=a_1\cdots a_n$ we write $|a|=n$ and $[0;a]=[0;a_1,\ldots,a_n]$.
+We denote the empty word by $\varepsilon$ and put $[0;\varepsilon]=0$.
+Juxtaposition denotes concatenation, and an overline denotes infinite
+repetition of a block. In particular, if $u=u_1u_2\cdots$ is an infinite
+word, then $[0;au]=[0;a_1,\ldots,a_n,u_1,u_2,\ldots]$.
+
+For $1\leq j\leq n$, let $p_j/q_j=[0;a_1,\ldots,a_j]$ be the
+$j$th convergent in lowest terms. With the initial values
+\[
+  p_{-1}=1,\quad p_0=0,\qquad q_{-1}=0,\quad q_0=1,
+\]
+the convergents satisfy the standard recurrence relations
+\begin{equation}\label{eq:convergents}
+  p_j=a_jp_{j-1}+p_{j-2},\qquad q_j=a_jq_{j-1}+q_{j-2}.
+\end{equation}
+We write $p_a=p_n$ and $q_a=q_n$ when we wish to specify the word.
+For $n\geq1$, successive applications of
+$q_{j-1}/q_j=1/(a_j+q_{j-2}/q_{j-1})$ give
+\begin{equation}\label{eq:reversed}
+  r_a:=\frac{q_{n-1}}{q_n}=[0;a_n,\ldots,a_1].
+\end{equation}
+
+To study the effect of varying the tail after $a$, set
+$F_d(t)=1/(d+t)$ for $d\in\mathbb N$ and $0\leq t\leq1$, and put
+\[
+  F_a=F_{a_1}\circ\cdots\circ F_{a_n},\qquad F_\varepsilon(t)=t.
+\]
+Then $F_a([0;u])=[0;au]$. To express $F_a$ in terms of the convergents,
+observe that the ratio of the two entries of
+$\left(\begin{smallmatrix}0&1\\1&d\end{smallmatrix}\right)
+\binom{t}{1}$ is $F_d(t)$. By \eqref{eq:convergents},
+\[
+  \begin{pmatrix}0&1\\1&a_1\end{pmatrix}
+  \cdots
+  \begin{pmatrix}0&1\\1&a_n\end{pmatrix}
+  =
+  \begin{pmatrix}p_{n-1}&p_n\\q_{n-1}&q_n\end{pmatrix}.
+\]
+Applying this product to $\binom{t}{1}$ gives the first identity below.
+For the second, differentiate and use
+$p_{n-1}q_n-p_nq_{n-1}=(-1)^n$, obtained by taking determinants.
+For $n\geq1$ we thus have
+\begin{equation}\label{eq:prefix-map}
+  F_a(t)=\frac{p_n+p_{n-1}t}{q_n+q_{n-1}t},\qquad
+  F_a'(t)=\frac{(-1)^n}{q_a^2(1+r_at)^2}.
+\end{equation}
+Hence $F_a$ is increasing for even $n$ and decreasing for odd $n$.
+Suppose two infinite continued fractions first differ at the $j$th
+digit after the initial zero. The larger digit gives the smaller tail
+at that position, since $F_d((0,1))=(1/(d+1),1/d)$. Applying the map
+of the common prefix of length $j-1$, we see that the larger digit
+gives the smaller value for odd $j$ and the larger value for even $j$.
+
+We shall also need a bound on the effect of the tail. Let
+$f_0=0$, $f_1=1$ and $f_{j+2}=f_{j+1}+f_j$. Since $q_0=1$,
+$q_1=a_1\geq1$ and $q_j\geq q_{j-1}+q_{j-2}$ for $j\geq2$,
+induction gives $q_n\geq f_{n+1}$. It follows from
+\eqref{eq:prefix-map} and the mean value theorem that
+\begin{equation}\label{eq:tail-bound}
+  |F_a(x)-F_a(y)|\leq\frac{|x-y|}{q_a^2}
+  \leq\frac{1}{f_{n+1}^2}\qquad (x,y\in[0,1]).
+\end{equation}
+In particular, two continued fractions with the same first $n$ digits
+after the initial zero differ by at most $f_{n+1}^{-2}$.
+
+\subsection{The Lagrange and Markov spectra}\label{sec:spectra}
+
+We use Perron's description of the spectra
+(see, for example, \cite[\S1.1]{EMM}). For a bi-infinite sequence
+$z=(z_i)_{i\in\mathbb Z}\in\mathbb N^{\mathbb Z}$ put
+\[
+  \lambda_i(z)=z_i+[0;z_{i-1},z_{i-2},\ldots]
+                   +[0;z_{i+1},z_{i+2},\ldots].
+\]
+The Lagrange spectrum $L$ and the Markov spectrum $M$ consist of the
+finite values of $\limsup_{i\to+\infty}\lambda_i(z)$ and
+$\sup_{i\in\mathbb Z}\lambda_i(z)$, respectively, as $z$ varies.
+
+We mark the central digit $c=z_0$ by an asterisk and read the two words
+$a=a_1\cdots a_n$ and $b=b_1\cdots b_k$ outwards from it. Thus for
+\[
+  z=\ldots,u_2,u_1,a_n,\ldots,a_1,c^*,b_1,\ldots,b_k,v_1,v_2,\ldots
+\]
+we have
+\begin{equation}\label{eq:central-value}
+  \lambda_0(z)=c+[0;au]+[0;bv].
+\end{equation}
+
+\section{States and intervals}\label{sec:states}
+
+\subsection{Forbidden words and sumsets}\label{sec:forbidden-words}
+
+Fix a set $\mathcal F$ of forbidden words over $\{1,2,3,4\}$.
+A finite or infinite word over this alphabet is \emph{legal} if it
+contains no member of $\mathcal F$ as a consecutive block.
+For a legal finite word $a=a_1\cdots a_n$, put
+\[
+  K(a)=\bigl\{[0;au]:u\in\{1,2,3\}^{\mathbb N},\
+  au\text{ is legal}\bigr\}.
+\]
+For $\mathcal F=\varnothing$ this is Schecker's
+$K_3(a_1,\ldots,a_n)$~\cite[\S2]{Schecker}.
+The set $K(a)$ is compact since the allowed tails form a closed subset
+of $\{1,2,3\}^{\mathbb N}$ and $u\mapsto[0;au]$ is continuous
+by \eqref{eq:tail-bound}.
+
+Fix $a,b,c$ in \eqref{eq:central-value}. As $u$ and $v$ vary independently
+over the allowed tails, $\lambda_0(z)$ ranges over $c+K(a)+K(b)$.
+When both sets are nonempty, denote the convex hull of $K(a)+K(b)$
+by $H(a,b)=[\ell(a,b),h(a,b)]$, where
+\[
+  \ell(a,b)=\min K(a)+\min K(b),\qquad
+  h(a,b)=\max K(a)+\max K(b).
+\]
+Write $W(a,b)=h(a,b)-\ell(a,b)$ for its length.
+We seek subintervals of $H(a,b)$ contained in $K(a)+K(b)$.
+
+\subsection{States and T-intervals}
+
+\begin{definition}[T-interval]\label{def:T-interval}
+Let $a,b$ be legal words with $K(a)$ and $K(b)$ nonempty.
+Following the terminology of Schecker~\cite[Definition~1, p.~123]{Schecker},
+we call
+\[
+  J_{\alpha,\beta}(a,b)
+  =[\ell(a,b)+\alpha W(a,b),\ \ell(a,b)+\beta W(a,b)]
+\]
+the \emph{T-interval} associated with $(a,b)$ and the
+\emph{relative interval} $[\alpha,\beta]$, where $0\leq\alpha<\beta\leq1$.
+\end{definition}
+
+\begin{definition}[Successor]\label{def:successor}
+Let $u,v$ be finite words over $\{1,2,3\}$, at least one of which
+is nonempty. Suppose that $au$ and $bv$ are legal and that both
+$K(au)$ and $K(bv)$ are nonempty. We call any T-interval
+$J_{\alpha',\beta'}(au,bv)$ a \emph{successor} of
+$J_{\alpha,\beta}(a,b)$. The relative interval $[\alpha',\beta']$
+may be chosen independently of $[\alpha,\beta]$.
+Although $H(au,bv)\subseteq H(a,b)$,
+the successor need not be contained in $J_{\alpha,\beta}(a,b)$.
+\end{definition}
+
+\begin{definition}[State]\label{def:state}
+For a legal word $a=a_1\cdots a_n$ with $n\geq2$, let $\sigma(a)$
+be the longest suffix of $a$ that is a proper prefix of a word in
+$\mathcal F$. If no such suffix exists, put $\sigma(a)=\varepsilon$.
+Define
+\[
+  \kappa(a)=\bigl(\sigma(a),\,n\bmod 2,\,a_{n-1}a_n\bigr).
+\]
+A \emph{state} is a triple $s=(\kappa,R,\xi)$ consisting of a key
+$\kappa$ of the form $\kappa(a)$, a nonempty closed interval
+$R\subseteq[0,1]$, and a reference point $\xi\in[0,1]$.
+We say that a pair $(a,\eta)$ consisting of a legal word $a$ of length
+at least two and a reference point $\eta\in[0,1]$ \emph{belongs to}
+the state $s$, and write $(a,\eta)\in s$, if
+\[
+  \kappa(a)=\kappa,\qquad r_a\in R,\qquad \eta=\xi.
+\]
+\end{definition}
+
+\begin{example}\label{ex:state}
+Let $\mathcal F=\{31313\}$, $a=322$ and $b=431$. Then
+\[
+  \kappa(a)=(\varepsilon,1,22),\quad r_a=\frac{7}{17},
+  \qquad \kappa(b)=(31,1,31),\quad r_b=\frac{13}{17}.
+\]
+Let $\xi=[0;\overline{1,3,1,3,1,2}]$ and define
+\[
+  s_a=\bigl((\varepsilon,1,22),\,[9/22,14/33],\,\xi\bigr),
+  \qquad
+  s_b=\bigl((31,1,31),\,[13/17,19/24],\,\xi\bigr).
+\]
+Thus the pair $(322,\xi)$ belongs to $s_a$ and the pair $(431,\xi)$
+belongs to $s_b$.
+\end{example}
+
+\begin{definition}[Derivative ratio]\label{def:derivative-ratio}
+Let $(a,\xi)\in s$ and $(b,\eta)\in t$ for two states $s$ and $t$.
+We define the \emph{derivative ratio} of the ordered pair
+$\bigl((a,\xi),(b,\eta)\bigr)$ by
+\[
+  S_{\xi,\eta}(a,b)
+  =\frac{|F_b'(\eta)|}{|F_a'(\xi)|}
+  =\left(\frac{q_a(1+r_a\xi)}{q_b(1+r_b\eta)}\right)^2.
+\]
+When the reference points are clear from the context, we write $S(a,b)$.
+\end{definition}
+
+\begin{remark}[Schecker's T-ratio]\label{rem:T-ratio}
+Let $\eta_1=[0;\overline{1,3}]$ and $\eta_2=[0;\overline{3,1}]$.
+We can express Schecker's T-ratio~\cite[p.~123, (7)]{Schecker} as the
+geometric mean of two derivative ratios. In our notation,
+\[
+  \nu(a,b)
+  =\frac{|F_b(\eta_1)-F_b(\eta_2)|}{|F_a(\eta_1)-F_a(\eta_2)|}
+  =\sqrt{S_{\eta_1,\eta_1}(a,b)\,S_{\eta_2,\eta_2}(a,b)}.
+\]
+Indeed, by \eqref{eq:prefix-map}, for any nonempty finite word $w$ and
+$x,y\in[0,1]$ we have
+\[
+  |F_w(x)-F_w(y)|=|x-y|\sqrt{|F_w'(x)F_w'(y)|}.
+\]
+\end{remark}
+
+\subsection{Admissibility and closed tables}\label{sec:admissibility}
+
+\begin{definition}[Rows and admissible T-intervals]\label{def:row}
+A \emph{row} is a quadruple $(s,t,V,[\alpha,\beta])$,
+where $s$ and $t$ are states for $\mathcal F$, $V$ is a nonempty compact
+interval in $(0,\infty)$, and $[\alpha,\beta]$ is a relative interval.
+A \emph{table} $G$ for $\mathcal F$ is a finite set of such rows.
+We call its elements the \emph{adopted rows}.
+
+We say that a T-interval $J_{\alpha,\beta}(a,b)$ is
+\emph{admissible with respect to $G$} if there exist a row
+$(s,t,V,[\alpha,\beta])\in G$ and reference points $\xi,\eta$
+such that
+\[
+  (a,\xi)\in s,\qquad (b,\eta)\in t,\qquad S_{\xi,\eta}(a,b)\in V.
+\]
+\end{definition}
+
+We call a table $G$ \emph{closed} if every T-interval admissible
+with respect to $G$ is covered by finitely many of its successors
+that are also admissible with respect to $G$.
+
+In Section~\ref{sec:main-proofs} we shall use closed tables for
+$\mathcal F_1=\{31313\}$ and $\mathcal F_2=\{31313,13131\}$.
+We defer their construction and verification to
+Sections~\ref{sec:algorithm} and~\ref{sec:results}.
+
+\subsection{Successive coverings}\label{sec:successive-coverings}
+
+\begin{lemma}\label{lem:successive-coverings}
+Let $G$ be a closed table for $\mathcal F$.
+Every T-interval $J_{\alpha,\beta}(a,b)$ admissible with respect to $G$
+satisfies
+\[
+  J_{\alpha,\beta}(a,b)\subseteq K(a)+K(b).
+\]
+\end{lemma}
+
+\begin{proof}
+Put $J_0=J_{\alpha,\beta}(a,b)$ and fix $x\in J_0$.
+Since $G$ is closed, at each step we can choose an admissible successor
+$J_{n+1}$ of $J_n$ containing $x$. Write
+\[
+  J_n=J_{\alpha_n,\beta_n}(A_n,B_n),\qquad (A_0,B_0)=(a,b).
+\]
+At each step we append digits to at least one of the two words.
+Although the intervals $J_n$ need not be nested, we have
+\[
+  x\in J_{n+1}\subseteq H(A_{n+1},B_{n+1})\subseteq H(A_n,B_n).
+\]
+
+We claim that both word lengths tend to infinity. Since $G$ is finite
+and each ratio interval $V$ is compact in $(0,\infty)$, there are
+constants $0<C_1\leq C_2$ such that every such $V$ lies in $[C_1,C_2]$.
+For each $n$, choose reference points $\xi_n,\eta_n$ as in
+Definition~\ref{def:row}. By Definition~\ref{def:derivative-ratio}
+and the bounds $1\leq 1+r_w t\leq 2$ for $t\in[0,1]$, we have
+\[
+  \frac{\sqrt{C_1}}{2}
+  \leq \frac{q_{A_n}}{q_{B_n}}
+  =\sqrt{S_{\xi_n,\eta_n}(A_n,B_n)}
+    \frac{1+r_{B_n}\eta_n}{1+r_{A_n}\xi_n}
+  \leq 2\sqrt{C_2}.
+\]
+The lengths $|A_n|$ and $|B_n|$ are nondecreasing and their sum grows
+by at least one at each step. Thus at least one length tends to infinity,
+and so does the corresponding denominator by $q_w\geq f_{|w|+1}$.
+The bounds above force the other denominator to tend to infinity as well.
+Hence both lengths tend to infinity.
+
+The words $A_n$ and $B_n$ therefore determine infinite words $au$ and
+$bv$, respectively, with $u,v\in\{1,2,3\}^{\mathbb N}$. Both are legal,
+since any forbidden block would already occur in some $A_n$ or $B_n$.
+Thus $[0;au]+[0;bv]$ belongs to $K(A_n)+K(B_n)$ for every $n$.
+Since $x$ and this sum both lie in $H(A_n,B_n)$, \eqref{eq:tail-bound}
+gives
+\[
+  \bigl|x-([0;au]+[0;bv])\bigr|
+  \leq W(A_n,B_n)
+  \leq q_{A_n}^{-2}+q_{B_n}^{-2}\longrightarrow 0.
+\]
+It follows that $x=[0;au]+[0;bv]\in K(a)+K(b)$.
+\end{proof}
+
+\section{Proofs of the main theorems}\label{sec:main-proofs}
+
+\subsection{From sumsets to the Markov spectrum}
+
+\subsection{From the Markov spectrum to the Lagrange spectrum}
+
+\subsection{Hall's ray}
+
+\subsection{Intervals below Hall's ray}
+
+\section{The algorithm}\label{sec:algorithm}
+
+\subsection{Comparison of endpoints}
+
+\subsection{The covering criterion}
+
+\subsection{The search algorithm}
+
+\subsection{The verification algorithm}
+
+\subsection{An example}
+
+\section{Computational results}\label{sec:results}
+
+\subsection{Construction of the ordinary tables}
+
+\subsection{Additional rows for Freiman's constant}
+
+\subsection{Initial intervals}
+
+\subsection{Verification of the computational propositions}
+
+\section{Further questions}
+
+\subsection{Berstein's conjecture}
+
+\subsection{What do we know about the interior?}
+
+\appendix
+
+\section{Implementation details}
+
+\section{Reproducibility}
+
+\begin{thebibliography}{9}
+\bibitem{EMM}
+H.~Erazo, C.~Matheus and C.~G.~Moreira,
+\emph{Boundary of the Lagrange and Markov spectra near Hall's ray},
+preprint, 2026, \href{https://arxiv.org/abs/2611.27731v1}{arXiv:2611.27731v1}.
+
+\bibitem{Schecker}
+H.~Schecker, \emph{\"Uber die Menge der Zahlen, die als Minima
+quadratischer Formen auftreten}, J. Number Theory \textbf{9}
+(1977), 121--141.
+\end{thebibliography}
+
+\end{document}
