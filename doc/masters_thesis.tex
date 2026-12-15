@@ -126,7 +126,7 @@
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%definition of newcommands%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\newcommand{\diam}{\mathrm{Diam}}
+\DeclareMathOperator{\diam}{diam}
 \newcommand{\supp}{\mathrm{supp}}
 \newcommand{\h}{h_{\mathrm{top}}}
 \newcommand{\FHh}{h_{\mathrm{FH}}}
@@ -259,14 +259,15 @@ at that position, since $F_d((0,1))=(1/(d+1),1/d)$. Applying the map
 of the common prefix of length $j-1$, we see that the larger digit
 gives the smaller value for odd $j$ and the larger value for even $j$.
 
-We shall also need a bound on the effect of the tail. Let
-$f_0=0$, $f_1=1$ and $f_{j+2}=f_{j+1}+f_j$. Since $q_0=1$,
+We shall also need a bound on the effect of the tail. Let $f_n$ denote
+the $n$th Fibonacci number, with $f_0=0$, $f_1=1$ and
+$f_{j+2}=f_{j+1}+f_j$ for $j\geq0$. Since $q_0=1$,
 $q_1=a_1\geq1$ and $q_j\geq q_{j-1}+q_{j-2}$ for $j\geq2$,
 induction gives $q_n\geq f_{n+1}$. It follows from
 \eqref{eq:prefix-map} and the mean value theorem that
 \begin{equation}\label{eq:tail-bound}
   |F_a(x)-F_a(y)|\leq\frac{|x-y|}{q_a^2}
-  \leq\frac{1}{f_{n+1}^2}\qquad (x,y\in[0,1]).
+  \leq\frac{1}{q_a^2}\leq\frac{1}{f_{n+1}^2}\qquad (x,y\in[0,1]).
 \end{equation}
 In particular, two continued fractions with the same first $n$ digits
 after the initial zero differ by at most $f_{n+1}^{-2}$.
@@ -321,6 +322,12 @@ by $H(a,b)=[\ell(a,b),h(a,b)]$, where
   h(a,b)=\max K(a)+\max K(b).
 \]
 Write $W(a,b)=h(a,b)-\ell(a,b)$ for its length.
+Since $K(w)\subseteq F_w([0,1])$ for $w=a,b$, it follows from
+\eqref{eq:tail-bound} that
+\begin{equation}\label{eq:width-bound}
+  W(a,b)=\diam K(a)+\diam K(b)
+  \leq \frac{1}{q_a^2}+\frac{1}{q_b^2}.
+\end{equation}
 We seek subintervals of $H(a,b)$ contained in $K(a)+K(b)$.
 
 \subsection{States and T-intervals}
@@ -429,7 +436,7 @@ such that
 \]
 \end{definition}
 
-We call a table $G$ \emph{closed} if every T-interval admissible
+A \emph{closed table} is a table $G$ for which every T-interval admissible
 with respect to $G$ is covered by finitely many of its successors
 that are also admissible with respect to $G$.
 
@@ -451,8 +458,8 @@ satisfies
 
 \begin{proof}
 Put $J_0=J_{\alpha,\beta}(a,b)$ and fix $x\in J_0$.
-Since $G$ is closed, at each step we can choose an admissible successor
-$J_{n+1}$ of $J_n$ containing $x$. Write
+By the definition of a closed table, we can recursively choose an
+admissible successor $J_{n+1}$ of $J_n$ containing $x$. Write
 \[
   J_n=J_{\alpha_n,\beta_n}(A_n,B_n),\qquad (A_0,B_0)=(a,b).
 \]
@@ -462,9 +469,9 @@ Although the intervals $J_n$ need not be nested, we have
   x\in J_{n+1}\subseteq H(A_{n+1},B_{n+1})\subseteq H(A_n,B_n).
 \]
 
-We claim that both word lengths tend to infinity. Since $G$ is finite
-and each ratio interval $V$ is compact in $(0,\infty)$, there are
-constants $0<C_1\leq C_2$ such that every such $V$ lies in $[C_1,C_2]$.
+We claim that both word lengths tend to infinity. Among the finitely
+many ratio intervals $V$ in $G$, let $C_1$ be the smallest left endpoint
+and $C_2$ the largest right endpoint. Then $0<C_1\leq C_2<\infty$.
 For each $n$, choose reference points $\xi_n,\eta_n$ as in
 Definition~\ref{def:row}. By Definition~\ref{def:derivative-ratio}
 and the bounds $1\leq 1+r_w t\leq 2$ for $t\in[0,1]$, we have
@@ -476,16 +483,19 @@ and the bounds $1\leq 1+r_w t\leq 2$ for $t\in[0,1]$, we have
   \leq 2\sqrt{C_2}.
 \]
 The lengths $|A_n|$ and $|B_n|$ are nondecreasing and their sum grows
-by at least one at each step. Thus at least one length tends to infinity,
-and so does the corresponding denominator by $q_w\geq f_{|w|+1}$.
-The bounds above force the other denominator to tend to infinity as well.
-Hence both lengths tend to infinity.
+by at least one at each step. Thus at least one length tends to infinity.
+Recall from Section~\ref{sec:continued-fractions} that $q_w\geq f_{|w|+1}$,
+where $f_j$ denotes the $j$th Fibonacci number. The corresponding
+denominator therefore tends to infinity. By the bounds on $q_{A_n}/q_{B_n}$,
+so does the other denominator. Hence both lengths tend to infinity.
 
 The words $A_n$ and $B_n$ therefore determine infinite words $au$ and
-$bv$, respectively, with $u,v\in\{1,2,3\}^{\mathbb N}$. Both are legal,
-since any forbidden block would already occur in some $A_n$ or $B_n$.
+$bv$, respectively, with $u,v\in\{1,2,3\}^{\mathbb N}$.
+Both infinite words are legal. Indeed, if $au$ contained a forbidden
+word, then $A_n$ would contain the same word for all sufficiently large
+$n$, contradicting the legality of $A_n$. The same argument applies to $bv$.
 Thus $[0;au]+[0;bv]$ belongs to $K(A_n)+K(B_n)$ for every $n$.
-Since $x$ and this sum both lie in $H(A_n,B_n)$, \eqref{eq:tail-bound}
+Since $x$ and this sum both lie in $H(A_n,B_n)$, \eqref{eq:width-bound}
 gives
 \[
   \bigl|x-([0;au]+[0;bv])\bigr|
@@ -497,11 +507,200 @@ It follows that $x=[0;au]+[0;bv]\in K(a)+K(b)$.
 
 \section{Proofs of the main theorems}\label{sec:main-proofs}
 
-\subsection{From sumsets to the Markov spectrum}
+\subsection{From sumsets to the Markov spectrum}\label{sec:sumsets-markov}
 
-\subsection{From the Markov spectrum to the Lagrange spectrum}
+\begin{definition}[Completion]\label{def:completion}
+Let $a=a_1\cdots a_n$ and $b=b_1\cdots b_k$ be legal words and let
+$c\in\mathbb N$. A \emph{completion} of $(a,b;c)$ is a bi-infinite
+sequence
+\[
+  z=\ldots,u_2,u_1,a_n,\ldots,a_1,c^*,b_1,\ldots,b_k,v_1,v_2,\ldots
+\]
+with $z_0=c$ and $u,v\in\{1,2,3\}^{\mathbb N}$ such that $au$ and $bv$
+are legal. We impose no forbidden word condition across the center.
+\end{definition}
 
-\subsection{Hall's ray}
+Suppose that $J_{\alpha,\beta}(a,b)$ is admissible with respect to a
+closed table. By Lemma~\ref{lem:successive-coverings}, for each
+$x\in c+J_{\alpha,\beta}(a,b)$ we can choose legal extensions $au$ and
+$bv$ such that
+\[
+  x-c=[0;au]+[0;bv].
+\]
+Place $c$ at position zero and write the digits of $au$ to its left
+and those of $bv$ to its right, starting next to $c$ and proceeding
+outwards on both sides. The resulting completion $z$ of $(a,b;c)$
+clearly satisfies $\lambda_0(z)=x$.
+To conclude that $x\in M$, it suffices to show that no other position
+of $z$ gives a larger value.
+
+\begin{lemma}\label{lem:markov}
+Suppose that $J_{\alpha,\beta}(a,b)\subseteq K(a)+K(b)$ and write
+\[
+  c+J_{\alpha,\beta}(a,b)=[L_0,U_0].
+\]
+Let $\Theta$ be an upper bound for $\lambda_i(z)$ over all completions
+$z$ of $(a,b;c)$ and all $i\ne 0$. If $\Theta\leq U_0$, then
+\[
+  [\max\{L_0,\Theta\},U_0]\subseteq M.
+\]
+\end{lemma}
+
+\begin{proof}
+Fix $x\in[\max\{L_0,\Theta\},U_0]$. Since $x-c\in K(a)+K(b)$, there
+exists a completion $z$ of $(a,b;c)$ such that $\lambda_0(z)=x$.
+For every $i\ne 0$ we have
+$\lambda_i(z)\leq\Theta\leq x$. Hence $\sup_{i\in\mathbb Z}\lambda_i(z)=x$,
+so $x\in M$.
+\end{proof}
+
+The same bound $\Theta$ applies to every relative interval for the
+fixed block $(a,b;c)$. It also applies to $(au',bv';c)$ whenever $u',v'$
+are finite words over $\{1,2,3\}$ and $au',bv'$ are legal, since every
+completion of the longer block is a completion of $(a,b;c)$.
+
+\subsection{From the Markov spectrum to the Lagrange spectrum}\label{sec:markov-lagrange}
+
+Let $\mathcal F$ be a set of nonempty words over $\{1,3\}$ and
+suppose that $\mathcal F$ is closed under reversal.
+Let $X_{\mathcal F}$ be the set of legal bi-infinite sequences over
+$\{1,2,3\}$ and put
+\[
+  B_{\mathcal F}=\sup_{w\in X_{\mathcal F}}\lambda_0(w).
+\]
+
+\begin{lemma}\label{lem:lagrange}
+Let $z$ be a completion of $(a,b;c)$ such that
+\[
+  x=\lambda_0(z)=\sup_{i\in\mathbb Z}\lambda_i(z).
+\]
+If $x\geq B_{\mathcal F}$, then $x\in L$.
+\end{lemma}
+
+\begin{proof}
+Put $N=\max\{|a|,|b|\}$ and $C_n=z_{-n}\cdots z_0\cdots z_n$ for $n>N$.
+Form a bi-infinite sequence $y$ by setting $y_i=2$ for $i\leq 0$ and
+\[
+  y_1y_2\cdots=C_{N+1}\,2\,C_{N+2}\,2\,C_{N+3}\,2\cdots .
+\]
+Let $j_n$ be the position of the central digit of $C_n$ in $y$.
+By \eqref{eq:tail-bound},
+\[
+  |\lambda_{j_n}(y)-x|\leq \frac{2}{f_{n+1}^2},
+\]
+so $\limsup_{i\to+\infty}\lambda_i(y)\geq x$.
+
+For the reverse inequality, choose a strictly increasing sequence of
+positive integers $(i_k)$ such that
+\[
+  \lim_{k\to\infty}\lambda_{i_k}(y)=\limsup_{i\to+\infty}\lambda_i(y).
+\]
+For each $k$, choose a center $j_{n_k}$ nearest to $i_k$ and put
+$d_k=i_k-j_{n_k}$.
+
+If $(d_k)$ is bounded, we may pass to a subsequence on which $d_k=d$
+is constant. Since $n_k\to\infty$, the blocks of any fixed radius
+centered at $i_k$ in $y$ and at $d$ in $z$ eventually agree.
+Thus \eqref{eq:tail-bound} gives
+\[
+  \lim_{k\to\infty}\lambda_{i_k}(y)=\lambda_d(z)\leq x.
+\]
+
+If $(d_k)$ is unbounded, we may pass to a subsequence on which
+$|d_k|\to\infty$. Since $\mathcal F$ is closed under reversal and no
+forbidden word contains $2$, it follows from Definition~\ref{def:completion}
+that every occurrence of a forbidden word in $y$ must include one of
+the centers $j_n$.
+
+Fix a positive integer $R$. For all sufficiently large $k$, we have
+$|d_k|>N+R$, so the block $y_{i_k-R}\cdots y_{i_k+R}$ avoids the
+central part $z_{-N}\cdots z_N$ of each $C_n$. It is therefore legal
+and consists only of digits in $\{1,2,3\}$. Thus the bi-infinite sequence
+\[
+  w^{(k)}=\ldots 222\,y_{i_k-R}\cdots y_{i_k}^*\cdots y_{i_k+R}\,222\ldots
+\]
+belongs to $X_{\mathcal F}$. Hence, by \eqref{eq:tail-bound},
+\[
+  \lambda_{i_k}(y)
+  \leq \lambda_0(w^{(k)})+\frac{2}{f_{R+1}^2}
+  \leq B_{\mathcal F}+\frac{2}{f_{R+1}^2}.
+\]
+Letting first $k\to\infty$ and then $R\to\infty$ gives
+$\lim_{k\to\infty}\lambda_{i_k}(y)\leq B_{\mathcal F}\leq x$.
+In either case, $\limsup_{i\to+\infty}\lambda_i(y)=x$.
+\end{proof}
+
+\begin{remark}
+For the interval inclusions in Theorems~\ref{thm:ray} and~\ref{thm:below},
+one can also appeal to the result of Matheus and Moreira
+\cite[Corollary~1.5]{MM} that $\operatorname{int}M=\operatorname{int}L$.
+Indeed, if $I\subseteq M$ is an interval of positive length, then
+$\operatorname{int}I\subseteq\operatorname{int}L$. Since $L$ is closed,
+it follows that $I\subseteq L$.
+\end{remark}
+
+\subsection{Hall's ray}\label{sec:hall-ray}
+
+To prove Theorem~\ref{thm:ray}, it suffices to realize the values in
+$[c_{\mathrm F},c_{\mathrm F}+1]$ as maxima at the center of suitable
+completions. The following lemma allows us to increase such a maximum
+by any positive integer.
+
+\begin{lemma}\label{lem:central-shift}
+Let $z\in\mathbb N^{\mathbb Z}$ satisfy
+$\lambda_0(z)=\sup_{i\in\mathbb Z}\lambda_i(z)$.
+For a positive integer $k$, let $z'$ be obtained from $z$ by replacing
+$z_0$ by $z_0+k$. Then
+\[
+  \sup_{i\in\mathbb Z}\lambda_i(z')=\lambda_0(z')=\lambda_0(z)+k.
+\]
+\end{lemma}
+
+\begin{proof}
+Clearly $\lambda_0(z')=\lambda_0(z)+k$. For $i\ne 0$, only one of the
+two continued fractions in $\lambda_i(z)$ changes, and its value lies
+in $(0,1)$ both before and after the change. Hence
+\[
+  \lambda_i(z')<\lambda_i(z)+1\leq\lambda_0(z)+k=\lambda_0(z').
+  \qedhere
+\]
+\end{proof}
+
+We now take $\mathcal F=\mathcal F_1=\{31313\}$.
+Row $j$ of Table~\ref{tab:hall-ray} in Appendix~\ref{app:hall-ray}
+specifies a T-interval $J=J_{p/32,q/32}(a,b)$, a central digit $c$
+and an interval $[L_j,U_j]$. We defer the verification of the following
+proposition to Section~\ref{sec:results}.
+
+\begin{proposition}\label{prop:hall-ray}
+We have $B_{\mathcal F_1}\leq 4\sqrt{462}/19<c_{\mathrm F}$.
+For each of the $54$ rows of Table~\ref{tab:hall-ray},
+\[
+  J\subseteq K(a)+K(b),\qquad [L_j,U_j]\subseteq c+J.
+\]
+Moreover, every completion $z$ of $(a,b;c)$ satisfies
+$\lambda_i(z)\leq L_j$ for all $i\ne 0$.
+\end{proposition}
+
+\begin{proof}[Proof of Theorem~\ref{thm:ray}]
+Consecutive intervals in the table overlap. Since $L_1=c_{\mathrm F}$
+and $U_{54}=5.528909437>c_{\mathrm F}+1$, they cover
+$[c_{\mathrm F},c_{\mathrm F}+1]$.
+Given $t\geq c_{\mathrm F}$, put $k=\lfloor t-c_{\mathrm F}\rfloor$.
+Then $x=t-k$ lies in $[c_{\mathrm F},c_{\mathrm F}+1)$ and hence in
+one of the intervals $[L_j,U_j]$.
+
+By Proposition~\ref{prop:hall-ray} and the proof of
+Lemma~\ref{lem:markov}, there is a completion $z$ of the corresponding
+$(a,b;c)$ with $\lambda_0(z)=\sup_i\lambda_i(z)=x$.
+Replacing $c$ by $c+k$ gives a completion $z'$ of $(a,b;c+k)$ with
+\[
+  \lambda_0(z')=\sup_i\lambda_i(z')=x+k=t
+\]
+by Lemma~\ref{lem:central-shift} if $k>0$ and trivially if $k=0$.
+Thus $t\in M$. Since $t\geq c_{\mathrm F}>B_{\mathcal F_1}$,
+Lemma~\ref{lem:lagrange} gives $t\in L$ as well.
+\end{proof}
 
 \subsection{Intervals below Hall's ray}
 
@@ -535,6 +734,99 @@ It follows that $x=[0;au]+[0;bv]\in K(a)+K(b)$.
 
 \appendix
 
+\clearpage
+\section{Initial intervals for Hall's ray}\label{app:hall-ray}
+
+\begingroup
+\linespread{1}\small
+IDs are numbered from $1$ in \texttt{certificates/ray.json}.
+The \emph{Successors} column gives the number of successors used to
+cover $J_{p/32,q/32}(a,b)$. A dash indicates a direct check using the
+adopted rows. After imposing the noncentral bound, we round the lower
+endpoints up and the upper endpoints down to nine decimal places,
+keeping $c_{\mathrm F}$ exact.
+
+\setlength{\intextsep}{4pt plus 6pt minus 3pt}
+\begin{table}[H]
+\caption{Initial intervals for Proposition~\ref{prop:hall-ray}
+with $\mathcal F_1=\{31313\}$.}\label{tab:hall-ray}
+\centering
+\linespread{1}\fontsize{9}{9.25}\selectfont
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rr rr r rr r rr@{}}
+\toprule
+$j$ & ID & $a$ & $b$ & $c$ & $p$ & $q$ & Successors & $L_j$ & $U_j$ \\
+\midrule
+1 & 1 & 32113 & 4322 & 4 & 0 & 4 & -- & $c_{\mathrm F}$ & 4.527851451 \\
+2 & 2 & 4322 & 32113 & 4 & 2 & 31 & -- & 4.527840509 & 4.527999176 \\
+3 & 3 & 4323 & 32113 & 4 & 2 & 31 & -- & 4.527950052 & 4.528081536 \\
+4 & 4 & 4322 & 32112 & 4 & 2 & 31 & -- & 4.528078987 & 4.528311563 \\
+5 & 5 & 313 & 313 & 4 & 3 & 28 & 7 & 4.528170398 & 4.530731725 \\
+\addlinespace[1.8pt]
+6 & 6 & 321 & 431 & 4 & 1 & 31 & -- & 4.528615391 & 4.532178825 \\
+7 & 7 & 31 & 31 & 4 & 4 & 26 & 12 & 4.532138616 & 4.555654286 \\
+8 & 8 & 31 & 32 & 4 & 0 & 31 & 13 & 4.554484807 & 4.578046049 \\
+9 & 9 & 33 & 311 & 4 & 2 & 31 & 6 & 4.577688789 & 4.587088669 \\
+10 & 10 & 32 & 32 & 4 & 4 & 30 & 5 & 4.582911318 & 4.594642155 \\
+\addlinespace[1.8pt]
+11 & 11 & 32 & 33 & 4 & 0 & 31 & 7 & 4.592998956 & 4.603802731 \\
+12 & 12 & 212 & 431 & 4 & 18 & 31 & -- & 4.602833679 & 4.605562877 \\
+13 & 14 & 431 & 21231 & 4 & 16 & 31 & -- & 4.605194377 & 4.605736663 \\
+14 & 15 & 332 & 333 & 4 & 1 & 31 & -- & 4.605712723 & 4.606674104 \\
+15 & 16 & 33 & 33 & 4 & 4 & 30 & 5 & 4.605874665 & 4.612266290 \\
+\addlinespace[1.8pt]
+16 & 17 & 331 & 331 & 4 & 2 & 28 & -- & 4.609763593 & 4.612358705 \\
+17 & 18 & 431 & 2111 & 4 & 1 & 14 & -- & 4.612305571 & 4.614608518 \\
+18 & 20 & 432 & 2111 & 4 & 19 & 24 & -- & 4.614260675 & 4.615061201 \\
+19 & 23 & 431 & 21111 & 4 & 0 & 31 & -- & 4.615055251 & 4.617711528 \\
+20 & 26 & 43131 & 211113 & 4 & 17 & 29 & -- & 4.617697165 & 4.617777204 \\
+\addlinespace[1.8pt]
+21 & 27 & 211321 & 421133 & 4 & 27 & 31 & -- & 4.617772054 & 4.617783106 \\
+22 & 28 & 21132 & 42112 & 4 & 0 & 31 & -- & 4.617778205 & 4.618089603 \\
+23 & 29 & 2113 & 42111 & 4 & 1 & 13 & -- & 4.617834329 & 4.618391098 \\
+24 & 30 & 433 & 2112 & 4 & 1 & 4 & -- & 4.618321335 & 4.618544816 \\
+25 & 31 & 2113 & 4212 & 4 & 1 & 15 & -- & 4.618463657 & 4.619137898 \\
+\addlinespace[1.8pt]
+26 & 32 & 421 & 2113 & 4 & 0 & 31 & -- & 4.618694727 & 4.620242847 \\
+27 & 33 & 211 & 431 & 4 & 19 & 24 & -- & 4.620015168 & 4.622090626 \\
+28 & 34 & 433 & 2113 & 4 & 0 & 13 & -- & 4.621861505 & 4.622450753 \\
+29 & 35 & 432 & 2113 & 4 & 1 & 30 & -- & 4.622377462 & 4.623854339 \\
+30 & 36 & 21 & 31 & 4 & 1 & 31 & 14 & 4.623756324 & 4.670366183 \\
+\addlinespace[1.8pt]
+31 & 37 & 32 & 211 & 4 & 2 & 31 & 7 & 4.670316085 & 4.688046876 \\
+32 & 38 & 22 & 311 & 4 & 0 & 29 & 3 & 4.684143987 & 4.703111155 \\
+33 & 39 & 23 & 31 & 4 & 0 & 31 & 12 & 4.697511608 & 4.721954809 \\
+34 & 40 & 33 & 221 & 4 & 0 & 31 & 5 & 4.720700656 & 4.730114747 \\
+35 & 41 & 21 & 21 & 4 & 4 & 26 & 5 & 4.724696004 & 4.769541459 \\
+\addlinespace[1.8pt]
+36 & 42 & 21 & 22 & 4 & 0 & 31 & 7 & 4.767820276 & 4.813453432 \\
+37 & 43 & 23 & 211 & 4 & 2 & 31 & 5 & 4.813399787 & 4.831955636 \\
+38 & 44 & 11 & 31 & 4 & 0 & 15 & 17 & 4.822222046 & 4.869350469 \\
+39 & 45 & 32 & 112 & 4 & 3 & 31 & 5 & 4.868549083 & 4.887544714 \\
+40 & 46 & 31 & 111 & 4 & 2 & 31 & 9 & 4.876152824 & 4.921209021 \\
+\addlinespace[1.8pt]
+41 & 47 & 11 & 21 & 4 & 0 & 31 & 15 & 4.916561669 & 5.028988214 \\
+42 & 48 & 22 & 111 & 4 & 3 & 31 & 5 & 5.023079227 & 5.064296271 \\
+43 & 49 & 12 & 21 & 4 & 4 & 30 & 11 & 5.061295151 & 5.122414554 \\
+44 & 50 & 12 & 22 & 4 & 1 & 31 & 14 & 5.104954511 & 5.158485124 \\
+45 & 51 & 11 & 11 & 4 & 4 & 26 & 18 & 5.137440636 & 5.252168341 \\
+\addlinespace[1.8pt]
+46 & 52 & 11 & 12 & 4 & 0 & 31 & 30 & 5.251911550 & 5.374019906 \\
+47 & 53 & 11 & 13 & 4 & 1 & 29 & 32 & 5.327175990 & 5.422678546 \\
+48 & 54 & 12 & 12 & 4 & 4 & 30 & 21 & 5.397894298 & 5.467133929 \\
+49 & 55 & 12 & 13 & 4 & 0 & 18 & 23 & 5.459095681 & 5.497523684 \\
+50 & 56 & 13 & 121 & 4 & 1 & 30 & 17 & 5.485783685 & 5.524726426 \\
+\midrule
+51 & 57 & 321 & 421 & 5 & 0 & 31 & -- & 5.522652641 & 5.527078281 \\
+52 & 58 & 322 & 431 & 5 & 2 & 28 & -- & 5.525777279 & 5.527546990 \\
+53 & 59 & 321 & 433 & 5 & 0 & 6 & -- & 5.527121828 & 5.527698648 \\
+54 & 60 & 321 & 432 & 5 & 0 & 13 & -- & 5.527586859 & 5.528909437 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+\endgroup
+
+\clearpage
 \section{Implementation details}
 
 \section{Reproducibility}
@@ -544,6 +836,13 @@ It follows that $x=[0;au]+[0;bv]\in K(a)+K(b)$.
 H.~Erazo, C.~Matheus and C.~G.~Moreira,
 \emph{Boundary of the Lagrange and Markov spectra near Hall's ray},
 preprint, 2026, \href{https://arxiv.org/abs/2611.27731v1}{arXiv:2611.27731v1}.
+
+\bibitem{MM}
+C.~Matheus and C.~G.~Moreira,
+\href{https://doi.org/10.4171/CMH/498}{\emph{Fractal geometry of the
+complement of Lagrange spectrum in Markov spectrum}},
+Comment. Math. Helv. \textbf{95} (2020), 593--633,
+\href{https://arxiv.org/abs/1803.01230v2}{arXiv:1803.01230v2}.
 
 \bibitem{Schecker}
 H.~Schecker, \emph{\"Uber die Menge der Zahlen, die als Minima
