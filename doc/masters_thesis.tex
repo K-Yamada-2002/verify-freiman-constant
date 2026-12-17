@@ -158,7 +158,7 @@
 \subsection{Main results}
 
 % 定理 1.1 は既知の包含の計算機援用証明。左端の最適性は扱わない。
-% I_1 と Berstein 予想の右端、I_2 と Smirnov の Hypothesis 1 の関係に触れる。
+% I_1 と Smirnov の Hypothesis 1、I_2 と Berstein 予想の右端の関係に触れる。
 % I_1, I_2 が連結成分全体を与えるとは主張しない。
 
 Let $L$ and $M$ denote the Lagrange and Markov spectra, respectively.
@@ -175,7 +175,7 @@ We have $[c_{\mathrm F},\infty)\subseteq L\cap M$.
 \begin{theorem}[Intervals below Hall's ray]\label{thm:below}
 The intervals
 \[
-  I_1=[4.51104888,\,4.52],\qquad I_2=[4.52173315,\,4.52762938]
+  I_1=[4.52173315,\,4.52762938],\qquad I_2=[4.51104888,\,4.52]
 \]
 satisfy $I_1\cup I_2\subseteq L\cap M$.
 The decimal endpoints are exact.
@@ -731,7 +731,73 @@ Thus $t\in M$. Since $t\geq c_{\mathrm F}>B_{\mathcal F_1}$,
 Lemma~\ref{lem:lagrange} gives $t\in L$ as well.
 \end{proof}
 
-\subsection{Intervals below Hall's ray}
+\subsection{Intervals below Hall's ray}\label{sec:below-ray}
+
+We first found the interval $[4.52578,4.52754]$ using a single
+T-interval for $\mathcal F_1=\{31313\}$. In row $6$ of
+Table~\ref{tab:below-ray} in Appendix~\ref{app:below-ray}, we take
+\[
+  a=322,\qquad b=431,\qquad c=4,\qquad [\alpha,\beta]=[1/16,7/8]
+\]
+and obtain
+\[
+  [4.52578,\,4.52754]\subseteq [L_6,U_6]\subseteq 4+J_{1/16,7/8}(322,431).
+\]
+The other $13$ rows in the first group extend this interval in both
+directions. The resulting left endpoint $L_1$ is within $10^{-12}$ of
+$B_{\mathcal F_1}$.
+
+To extend the interval further to the left using
+Lemma~\ref{lem:lagrange}, we need a smaller value of $B_{\mathcal F}$.
+We therefore also forbid $13131$, taking
+$\mathcal F_2=\{31313,13131\}$. This restricts the possible
+continuations in $K(a)$ and $K(b)$, but lowers $B_{\mathcal F}$
+enough to reach both the left endpoint of $I_1$ and the interval $I_2$.
+
+As in Section~\ref{sec:hall-ray}, write $J=J_{p/32,q/32}(a,b)$ for
+the T-interval in row $j$. We use $\mathcal F_1$ for rows $1$--$14$
+and $\mathcal F_2$ for rows $15$--$24$. The following proposition
+will be verified in Section~\ref{sec:results}.
+
+\begin{proposition}\label{prop:below-ray}
+We have
+\[
+  B_{\mathcal F_1}=\frac{4\sqrt{462}}{19}=4.525091633727\ldots,\qquad
+  B_{\mathcal F_2}=\frac{4\sqrt{41667}}{181}=4.511048877942\ldots .
+\]
+For each row of Table~\ref{tab:below-ray}, with the corresponding
+set $\mathcal F$ of forbidden words,
+\[
+  J\subseteq K(a)+K(b),\qquad [L_j,U_j]\subseteq c+J,\qquad
+  B_{\mathcal F}\leq L_j.
+\]
+Moreover, every completion $z$ of $(a,b;c)$ satisfies
+$\lambda_i(z)\leq L_j$ for all $i\ne 0$.
+\end{proposition}
+
+\begin{proof}[Proof of Theorem~\ref{thm:below}]
+Fix a row $j$ and let $x\in[L_j,U_j]$. By
+Proposition~\ref{prop:below-ray} and the proof of Lemma~\ref{lem:markov},
+there is a completion $z$ of $(a,b;c)$ with
+$\lambda_0(z)=\sup_i\lambda_i(z)=x$. Since $x\geq B_{\mathcal F}$,
+Lemma~\ref{lem:lagrange} gives $x\in L$ as well. Thus
+$[L_j,U_j]\subseteq L\cap M$.
+
+Within each of the three groups in Table~\ref{tab:below-ray},
+consecutive intervals overlap. Rows $1$--$14$ and $15$--$21$ give,
+respectively,
+\begin{align*}
+  [L_1,U_{14}]&=[4.525091633728,\,4.527629382710],\\
+  [L_{15},U_{21}]&=[4.521733145793,\,4.525320239575].
+\end{align*}
+Both intervals contain $4.5252$, so their union contains $I_1$.
+Finally, rows $22$--$24$ give
+\[
+  I_2\subseteq [L_{22},U_{24}]
+  =[4.511048877943,\,4.520265261347]\subseteq L\cap M.
+  \qedhere
+\]
+\end{proof}
 
 \section{The algorithm}\label{sec:algorithm}
 
@@ -849,6 +915,64 @@ $j$ & ID & $a$ & $b$ & $c$ & $p$ & $q$ & $L_j$ & $U_j$ \\
 52 & 58 & 322 & 431 & 5 & 2 & 28 & 5.525777279 & 5.527546990 \\
 53 & 59 & 321 & 433 & 5 & 0 & 6 & 5.527121828 & 5.527698648 \\
 54 & 60 & 321 & 432 & 5 & 0 & 13 & 5.527586859 & 5.528909437 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+\endgroup
+
+\clearpage
+\section{Initial intervals below Hall's ray}\label{app:below-ray}
+
+\begingroup
+\linespread{1}\small
+The IDs refer to entries in \texttt{certificates/roots.json}, numbered
+from $1$ in each list. Rows $1$--$14$ use the \texttt{original} list
+for $\mathcal F_1=\{31313\}$, and rows $15$--$24$ use the \texttt{table}
+list for $\mathcal F_2=\{31313,13131\}$. The relative interval is
+$[p/32,q/32]$.
+
+After imposing the noncentral bound, we round the endpoints inwards
+to twelve decimal places. Rows $12$ and $13$ still overlap by
+$U_{12}-L_{13}=240\cdot10^{-12}$.
+
+\begin{table}[H]
+\caption{Initial intervals for Proposition~\ref{prop:below-ray}.}
+\label{tab:below-ray}
+\centering
+\linespread{1}\fontsize{9}{12}\selectfont
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rr rr r rr rr@{}}
+\toprule
+$j$ & ID & $a$ & $b$ & $c$ & $p$ & $q$ & $L_j$ & $U_j$ \\
+\midrule
+1 & 1 & 323 & 431 & 4 & 2 & 29 & 4.525091633728 & 4.525614219680 \\
+2 & 2 & 32333 & 431331 & 4 & 2 & 31 & 4.525614193148 & 4.525622703876 \\
+3 & 3 & 323213 & 4313121 & 4 & 1 & 30 & 4.525621402492 & 4.525628376637 \\
+4 & 4 & 3233 & 4313 & 4 & 3 & 28 & 4.525627944386 & 4.525747429258 \\
+5 & 5 & 322 & 4311 & 4 & 2 & 31 & 4.525740713226 & 4.527184427172 \\
+\addlinespace[2pt]
+6 & 6 & 322 & 431 & 4 & 2 & 28 & 4.525777278416 & 4.527546990114 \\
+7 & 7 & 32231 & 43121 & 4 & 2 & 29 & 4.527506149077 & 4.527604057467 \\
+8 & 8 & 32231213 & 4312131 & 4 & 27 & 31 & 4.527603974652 & 4.527604382331 \\
+9 & 9 & 322313 & 431213 & 4 & 3 & 30 & 4.527604334807 & 4.527614205048 \\
+10 & 10 & 32233 & 43133 & 4 & 2 & 28 & 4.527612718641 & 4.527628726865 \\
+\addlinespace[2pt]
+11 & 11 & 3223331 & 4313321 & 4 & 2 & 29 & 4.527628450729 & 4.527629295157 \\
+12 & 12 & 322333133 & 431332133 & 4 & 2 & 29 & 4.527629289219 & 4.527629297174 \\
+13 & 13 & 3223331213 & 4313321313 & 4 & 4 & 30 & 4.527629296934 & 4.527629301379 \\
+14 & 14 & 32233313 & 43133213 & 4 & 3 & 30 & 4.527629298038 & 4.527629382710 \\
+\midrule
+15 & 22 & 1213213 & 1312313 & 3 & 2 & 29 & 4.521733145793 & 4.521749187292 \\
+16 & 23 & 12132 & 13123 & 3 & 1 & 31 & 4.521746986561 & 4.522197857403 \\
+17 & 24 & 1213 & 13122 & 3 & 1 & 14 & 4.521829510547 & 4.522676080222 \\
+18 & 25 & 1213 & 131211 & 3 & 1 & 14 & 4.522583024490 & 4.523414213643 \\
+19 & 26 & 12131 & 13122 & 3 & 1 & 29 & 4.522860742191 & 4.523752687998 \\
+20 & 27 & 12131 & 131211 & 3 & 3 & 26 & 4.523675600315 & 4.524381058392 \\
+21 & 28 & 3231 & 431 & 4 & 2 & 31 & 4.524218528701 & 4.525320239575 \\
+\midrule
+22 & 1 & 1212 & 1311 & 3 & 4 & 30 & 4.511048877943 & 4.516468406695 \\
+23 & 2 & 1213 & 1311 & 3 & 1 & 27 & 4.515235708208 & 4.519857917686 \\
+24 & 3 & 12131 & 131112 & 3 & 3 & 27 & 4.519543072596 & 4.520265261347 \\
 \bottomrule
 \end{tabular*}
 \end{table}
