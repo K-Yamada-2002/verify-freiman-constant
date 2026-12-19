@@ -1,0 +1,64 @@
+{
+  "latex-workshop.latex.autoBuild.run": "never",
+  "latex-workshop.latex.outDir": "out",
+  "latex-workshop.view.pdf.viewer": "tab",
+  "latex-workshop.latex.build.enableMagicComments": true,
+  "latex-workshop.latex.recipe.default": "first",
+  "latex-workshop.latex.tools": [
+    {
+      "name": "latexmk (pdflatex)",
+      "command": "latexmk",
+      "args": [
+        "-pdf",
+        "-synctex=1",
+        "-interaction=nonstopmode",
+        "-file-line-error",
+        "-outdir=out",
+        "%DOC%"
+      ]
+    },
+    {
+      "name": "latexmk (xelatex)",
+      "command": "latexmk",
+      "args": [
+        "-xelatex",
+        "-synctex=1",
+        "-interaction=nonstopmode",
+        "-file-line-error",
+        "-outdir=out",
+        "%DOC%"
+      ]
+    },
+    {
+      "name": "latexmk (uplatex)",
+      "command": "latexmk",
+      "args": [
+        "-e",
+        "$latex='uplatex -synctex=1 -interaction=nonstopmode -file-line-error'",
+        "-e",
+        "$dvipdf='dvipdfmx %O -o %D %S'",
+        "-e",
+        "$bibtex='pbibtex'",
+        "-e",
+        "$makeindex='mendex'",
+        "-pdfdvi",
+        "-outdir=out",
+        "%DOC%"
+      ]
+    }
+  ],
+  "latex-workshop.latex.recipes": [
+    {
+      "name": "pdflatex",
+      "tools": ["latexmk (pdflatex)"]
+    },
+    {
+      "name": "xelatex",
+      "tools": ["latexmk (xelatex)"]
+    },
+    {
+      "name": "uplatex->dvipdfmx",
+      "tools": ["latexmk (uplatex)"]
+    }
+  ]
+}

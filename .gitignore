@@ -340,3 +340,6 @@ old/Freiman/Freiman_Hall_ray_verification
 #*Notes.bib
 # Generated input for the compact interior-interval tools.
 /out/
+
+# Local experiment results and document exports.
+/output/
