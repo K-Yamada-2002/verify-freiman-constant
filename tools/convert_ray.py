@@ -19,10 +19,10 @@ from verify_intervals import (check_prefix_r, check_ratio_bin, derivative_ratio,
                               state_id, state_parameters)
 
 
-def convert(source, meta, upper=QQ(6)):
+def convert(source, meta, upper=QQ(6), *, covers=None, alive=None):
     """Return a V2 roots certificate for the saved chain up to upper.
 
-    Example: '4322'/'32113' becomes pair 115 with 34 states, rather than
+    Example: '4322'/'32113' becomes pair 109 with 32 states, rather than
     the old pair 79 with 22 states. Its S bin is found in the new cuts.
     An entrance stores its child rows once; parent rows select it by ID
     and supply center=4 or 5 when the same entrance is reused.
@@ -58,7 +58,7 @@ def convert(source, meta, upper=QQ(6)):
         return concrete(old['a'], old['b'], old['band'], kinds)
 
     # Emit the endpoint as an ordinary concrete row, not a runtime special case.
-    # '32113'/'4322' at center 4 gives pair 771, bin -8, type 32, band [0,1/8].
+    # '32113'/'4322' at center 4 gives pair 727, bin -8, type 32, band [0,1/8].
     endpoint = meta['additional_rows'][0]
     names = endpoint['states']
     words = [meta['additional_states'][name]['word'] for name in names]
@@ -84,18 +84,32 @@ def convert(source, meta, upper=QQ(6)):
         old = source['initial_entrances'][index]
         entry = {key: old[key] for key in ('a', 'b', 'band')}
         entry['children'] = []
-        for child in old['menu']:
-            row = direct(child)
-            # At parent '313'/'313', append '11'/'12' gives '31311'/'31312'.
-            # Preserve this relation so the verifier can check it independently.
-            row['append'] = [''.join(map(str, child[key])) for key in ('u', 'w')]
-            entry['children'].append(row)
+        if covers is None:
+            for child in old['menu']:
+                row = direct(child)
+                row['append'] = [''.join(map(str, child[key])) for key in ('u', 'w')]
+                entry['children'].append(row)
+        else:
+            # The revised entrances use the short ordinary table. In particular
+            # the entries for 31/32 and 23/31 start at relative position 1/32.
+            cover = covers[old['a'], old['b']]
+            entry['band'] = cover['band']
+            for u, v, lo, hi in cover['children']:
+                row = concrete(old['a'] + u, old['b'] + v, [lo, hi], [])
+                cell = row['state_pair_id'] * (len(cuts)-1) + row['bin'] - meta['low']
+                row['types'] = [i for i, (a,b) in enumerate(bands)
+                                if alive[cell*len(bands)+i] and QQ(lo) <= a and b <= QQ(hi)]
+                if not row['types']:
+                    raise ValueError(f'No adopted bands for {row}')
+                row['append'] = [u, v]
+                entry['children'].append(row)
         entrances.append(entry)
     rows = [first_row]
     for old in selected:
         if 'entrance' in old:
             row = {key: old[key] for key in ('a', 'b', 'band')}
             row['entrance'] = new_ids[old['entrance']]
+            row['band'] = entrances[row['entrance']]['band']
         else:
             row = direct(old)
         row['center'] = old['center']
@@ -109,7 +123,7 @@ def fixed_family(meta, base_meta, base_alive):
 
     A refined bin [s,t] copies its containing old bin's adoption byte.
     Example: splitting [1,3/2] at 5/4 copies the old byte to both new bins.
-    Pair offsets must also change from left*22+right to left*34+right.
+    Pair offsets must also change from left*22+right to left*32+right.
     This constructs proof input only; it does not assert the family is closed.
     """
     old_s = len(base_meta['keys'])
@@ -146,7 +160,7 @@ def fixed_family(meta, base_meta, base_alive):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--source', type=Path, default=HERE.parent/'old/Freiman/certificates/ray.json')
+    parser.add_argument('--source', type=Path, help='Use a legacy chain with its own entrance menus')
     parser.add_argument('--metadata', type=Path, required=True)
     parser.add_argument('--upper', default='6')
     parser.add_argument('--output', type=Path, required=True)
@@ -156,13 +170,18 @@ if __name__ == '__main__':
                         help='Prefix for the base .meta.json and .alive.bin files')
     args = parser.parse_args()
     meta = json.loads(args.metadata.read_text())
-    result = convert(json.loads(args.source.read_text()), meta, QQ(Fraction(args.upper)))
-    alive = None
-    if args.alive_output is not None:
+    covers = alive = None
+    if args.source is None or args.alive_output is not None:
         alive = fixed_family(meta, json.loads(args.base.with_suffix('.meta.json').read_text()),
                              args.base.with_suffix('.alive.bin').read_bytes())
+    if args.source is None:
+        args.source = HERE.parent/'old/Freiman/certificates/ray.json'
+        entries = json.loads((HERE/'data/entrances.json').read_text())
+        covers = {(e['a'], e['b']): e for e in entries}
+    result = convert(json.loads(args.source.read_text()), meta, QQ(Fraction(args.upper)),
+                     covers=covers, alive=alive)
     with args.output.open('x') as output:
         output.write(json.dumps(result, indent=2)+'\n')
-    if alive is not None:
+    if args.alive_output is not None:
         with args.alive_output.open('xb') as output:
             output.write(alive)

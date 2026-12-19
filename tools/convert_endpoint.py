@@ -1,4 +1,4 @@
-"""Convert the six research endpoint rows to prepare.py's states/rows JSON.
+"""Convert the five research endpoint rows to prepare.py's states/rows JSON.
 
 Run with SageMath's Python. This migration preserves the exact r boxes,
 references and successor choices; it encloses algebraic ratios at 56 bits.
@@ -62,7 +62,7 @@ def successor_ratio(source, target, appends, ratio):
 
 
 def convert(certificate):
-    """Return {'states': ..., 'rows': ...} for the six endpoint rows.
+    """Return {'states': ..., 'rows': ...} for the five endpoint rows.
 
     Row 0 becomes states endpoint_0_left/right with words '32113'/'4322'.
     Its r boxes are [17/61,17/61] and [30/73,30/73]; both anchors are null
@@ -74,9 +74,9 @@ def convert(certificate):
     if (certificate['version'], certificate['table'], certificate['center']) != (1, 'original', 4):
         raise ValueError('Expected the original-language endpoint certificate')
     old_rows = certificate['rows']
-    if len(old_rows) != 6:
-        raise ValueError('Expected six endpoint rows')
-    names = [[f'endpoint_{i}_{side}' for side in ('left', 'right')] for i in range(6)]
+    if not old_rows:
+        raise ValueError('Expected endpoint rows')
+    names = [[f'endpoint_{i}_{side}' for side in ('left', 'right')] for i in range(len(old_rows))]
     states, rows, parameters = {}, [], []
     periodic = periodic_tail_value('', '3')
     for i, old in enumerate(old_rows):
@@ -110,7 +110,7 @@ def convert(certificate):
 
     # Propagate ratio enclosures through the finite directed graph. For example,
     # row 0's '131213'/'313121' must fit row 1 after scale rounding too.
-    # The six-row graph stabilizes within this bound; fail if it does not.
+    # The graph stabilizes within this bound; fail if it does not.
     for _ in range(len(rows) + 1):
         changed = False
         for i, old in enumerate(old_rows):
@@ -133,7 +133,7 @@ def convert(certificate):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source', type=Path,
-                        default=HERE.parent / 'old/Markov_interior/research/endpoint.json')
+                        default=HERE / 'data/endpoint.json')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     result = convert(json.loads(args.source.read_text()))

@@ -12,8 +12,10 @@ and the Lagrange spectrum $L$.
 
 This English draft presents a computer-assisted proof of
 $[c_F,\infty)\subseteq L\cap M$ and of the two interval inclusions below.
-The exposition is still in progress. The [certificates](certificates/README.md)
-and verifier accompany the draft so readers can reproduce the finite calculations.
+The exposition is still in progress. The [current certificates](certificates/README.md) use the 141 ordinary
+extension pairs and five additional rows described in
+[Section 6 of the thesis](doc/out/masters_thesis.pdf). The preliminary
+draft records the earlier six-row computation.
 
 ## Intervals below Hall's ray
 
@@ -41,7 +43,7 @@ Requires SageMath and a C++17 compiler. From the repository root:
 sage -python -B verify.py --output /tmp/verified.json
 ```
 
-This regenerates the numeric inputs, replays all 11,276,808 adopted rows in
+This regenerates the numeric inputs, replays all 11,189,191 adopted rows in
 three fixed tables, and verifies the four interval claims above.
 Compilation is automatic; all proof inputs are in `certificates/`.
 Success exits with code 0 and prints JSON; any failed check stops with a

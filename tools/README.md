@@ -11,8 +11,7 @@ fresh output paths.
 sage -python -B tools/convert_endpoint.py --output /tmp/freiman-endpoint.json
 ```
 
-This converts the archived discovery certificate
-`old/Markov_interior/research/endpoint.json` into the current state, row and
+This converts the five rows in [data/endpoint.json](data/endpoint.json) into the current state, row and
 successor format, matching `certificates/freiman_endpoint.json`.
 See [numeric input regeneration](../certificates/README.md#regenerate-numeric-inputs)
 for the `prepare.py` commands.
@@ -25,9 +24,12 @@ sage -python -B tools/convert_ray.py \
   --alive-output /tmp/endpoint.alive.bin
 ```
 
-This reads `old/Freiman/certificates/ray.json`, recomputes the current row IDs
-and bins, and remaps `certificates/original.alive.bin`, adding the six named
-rows. The outputs match `certificates/ray.json` and `certificates/endpoint.alive.bin`.
+The direct intervals and their order come from `old/Freiman/certificates/ray.json`.
+The 30 revised entrance covers are in [data/entrances.json](data/entrances.json).
+Each child gives the two appended words followed by the two relative endpoints.
+The converter splits the ordinary ratio bins, remaps `certificates/original.alive.bin`,
+adds the five named rows and recomputes the concrete IDs, bins and child
+types. Supplying `--source` instead uses the legacy menus in the specified file. The outputs match `certificates/ray.json` and `certificates/endpoint.alive.bin`.
 Omit `--alive-output` to write only the interval JSON.
 
 The generated files still require [complete verification](../doc/VERIFICATION.md).

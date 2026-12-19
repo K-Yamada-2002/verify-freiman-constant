@@ -57,6 +57,8 @@ def verify_table(data, name, binary, work):
     settings['low'], settings['high'] = meta.get('base_exponents', (meta['low'], meta['high']))
     for key, value in settings.items():
         command.extend(['--' + key.replace('_', '-'), str(value)])
+    if 'extension_sources' in meta:
+        command.append('--local-successors')
     if meta['macro']:
         command.append('--macro')
     if 'additional_states' in meta or 'additional_rows' in meta:

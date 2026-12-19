@@ -49,8 +49,10 @@ def parse_args():
                         help='Dyadic denominator 2^bits; default 48 preserves the saved inputs')
     parser.add_argument('--length', type=int, default=3,
                         help='Maximum total extension length in ordinary pairs')
-    parser.add_argument('--lower-tail-depth', type=int, default=10,
+    parser.add_argument('--lower-tail-depth', type=int, default=0,
                         help='Maximum extension length per side along the minimizing tail')
+    parser.add_argument('--local-successors', action='store_true',
+                        help='Restrict each named state pair to its own listed successors')
     parser.add_argument('--macro', action='store_true',
                         help='Include the original six-digit periodic extension pairs')
     parser.add_argument('--grid', type=int, default=32,
@@ -301,7 +303,7 @@ def expand_transition_candidates(states, words, pairs, forbidden_words):
     return expanded_words, list(pairs) + sorted(extra_pairs), targets
 
 
-def register_successors(states, words, pairs, targets, rows, forbidden_words):
+def register_successors(states, words, pairs, targets, rows, forbidden_words, *, sources=None):
     """Return (words, pairs, targets) with the rows' successor choices added.
 
     Reuse candidate IDs by (appended word, target); None means the usual
@@ -317,10 +319,17 @@ def register_successors(states, words, pairs, targets, rows, forbidden_words):
     transition record for each side. A named '33' target reuses its existing
     candidate ID when available. All original candidate and pair IDs stay.
     Explicit pairs use flag 0; their lengths need not satisfy --length.
-    These are shared candidates, still checked separately for every parent.
+    Normally candidates are shared. With sources, each explicit slot
+    belongs to a single parent, even for the same word and target.
     """
     words, pairs, targets = list(words), list(pairs), list(targets)
     register = make_candidate_register(words, targets)
+    local_ids = {}
+    if sources is not None:
+        if not rows or any(not row.get('successors') for row in rows):
+            raise ValueError('Local successors require a nonempty list for each row')
+        if len({tuple(row['states']) for row in rows}) != len(rows):
+            raise ValueError('Local successors require distinct parent state pairs')
     pair_set = set(pairs)
     named_states = {state.name: state for state in states if state.name is not None}
     ordinary_states = {state.key: state for state in states if state.name is None}
@@ -349,7 +358,16 @@ def register_successors(states, words, pairs, targets, rows, forbidden_words):
                 if not child.r_bounds[0] <= lower <= upper <= child.r_bounds[1]:
                     raise ValueError(f'Successor r image does not fit: {parent.name!r} + {extension!r} -> {destination!r}')
                 target = None if destination is None else child.id
-                choices.append(register(extension, target))
+                if sources is None:
+                    choices.append(register(extension, target))
+                else:
+                    slot = parent.id, extension, target
+                    if slot not in local_ids:
+                        local_ids[slot] = len(words)
+                        words.append(extension)
+                        targets.append(target)
+                        sources.append(parent.id)
+                    choices.append(local_ids[slot])
             pair = (*choices, UNRESTRICTED)
             if pair not in pair_set:
                 pairs.append(pair)
@@ -534,7 +552,7 @@ def compute_state_data(state, word, extension_words, forbidden_words, *, r_bound
     Visit legal extensions in ID order, taking the lower endpoint first.
     Assign each distinct exact tail value its first-appearance ID, before
     rounding. For [xi, omega, x2, omega], the IDs are [0, 1, 2, 1].
-    With default settings, state (0, 0, '12') has 302 endpoints, anchor
+    With default settings, state (0, 0, '12') has 54 endpoints, anchor
     ID 0, and r bounds (5/14, 9/23). Extension '1' uses IDs (2, 1).
     """
     from sage.all import AA, QQ
@@ -771,7 +789,7 @@ def derivative_scale_bounds(word, extension, r_bounds, forbidden_words, *,
 
 
 def write_state_data(output, representatives, extension_words, forbidden_words, lower_tail_depth,
-                     *, state_options=None, states=None, extension_targets=None):
+                     *, state_options=None, states=None, extension_targets=None, extension_sources=None):
     """Compute and write each state's numeric data, in state-ID order.
 
     Take one representative word, compute its data, then write its block.
@@ -833,8 +851,20 @@ def write_state_data(output, representatives, extension_words, forbidden_words, 
                    for target in extension_targets)):
         raise ValueError('Expected one valid destination ID or None per candidate')
     ordinary_ids = {state.key: state.id for state in states if state.name is None}
-    state_data = [compute_state_data(state.key, state.word, extension_words, forbidden_words,
-                                     r_bounds=state.r_bounds, anchor=state.anchor) for state in states]
+
+    def enabled(parent, slot):
+        # Slot zero supplies parent endpoints even for named states.
+        # In local mode only ordinary states may use the other default slots.
+        if extension_sources is None or slot == 0:
+            return True
+        source = extension_sources[slot]
+        return parent.name is None if source is None else source == parent.id
+
+    state_data = [
+        compute_state_data(state.key, state.word,
+                           [w for i, w in enumerate(extension_words) if enabled(state, i)],
+                           forbidden_words, r_bounds=state.r_bounds, anchor=state.anchor)
+        for state in states]
     constant_scale_ids = {}
     for parent in states:
         state_key, word = parent.key, parent.word
@@ -880,10 +910,10 @@ def write_state_data(output, representatives, extension_words, forbidden_words, 
         #   4 0 0 33841015631187 34016662693599 3 4
         #   12 0 2 19607523429388 19607523429389 0 5
         minimizing_tail = lower_tail_prefix(word, lower_tail_depth, forbidden_words)
-        for extension, target in zip(extension_words, extension_targets):
+        for slot, (extension, target) in enumerate(zip(extension_words, extension_targets)):
             extended_word = word + extension
             # Default state 0 rejects '313231313', which contains '31313'.
-            if any(bad in extended_word for bad in forbidden_words):
+            if not enabled(parent, slot) or any(bad in extended_word for bad in forbidden_words):
                 output.write('-1\n')
                 continue
 
@@ -941,7 +971,8 @@ def write_state_data(output, representatives, extension_words, forbidden_words, 
 
 
 def write_metadata(output, args, representatives, extension_words, extension_pairs, forbidden_words,
-                   *, states=None, extension_targets=None, rows=(), ratio_cuts=None, bands=None):
+                   *, states=None, extension_targets=None, extension_sources=None,
+                   rows=(), ratio_cuts=None, bands=None):
     """Write JSON settings and labels in the same ID order as the V2 numeric input.
 
     Store words as digit arrays, including [] for the empty extension.
@@ -1007,6 +1038,8 @@ def write_metadata(output, args, representatives, extension_words, extension_pai
                 # Example: ['31','321'] must remain registered after the JSON is gone.
                 record['successors'] = row['successors']
             metadata['additional_rows'].append(record)
+    if extension_sources is not None:
+        metadata['extension_sources'] = extension_sources
     if DENOMINATOR != 1 << 48:
         # Record only non-default precision; old metadata stays byte-for-byte equal.
         # dyadic_bits=56 means each bound numerator is divided by 2^56.
@@ -1029,15 +1062,16 @@ if __name__ == '__main__':
     rows = read_rows(args.states, states)
     ratio_cuts, bands = build_grids(args, rows)
     extension_words, extension_pairs = candidate_extensions(args, representatives, forbidden_words)
-    # Add destination choices without changing the original word/pair IDs.
-    # With the original certificate's settings and doc/examples/states.json,
-    # '33' at IDs 12, 96, 97 selects default, periodic 22, lower 23.
-    extension_words, extension_pairs, extension_targets = expand_transition_candidates(
-        states, extension_words, extension_pairs, forbidden_words)
-    # Add explicit pairs such as '31'/'321', even when --length is only 3.
-    # Existing words/targets reuse their IDs; new candidates follow all old ones.
+    extension_sources = None
+    if args.local_successors:
+        extension_targets = [None] * len(extension_words)
+        extension_sources = [None] * len(extension_words)
+    else:
+        extension_words, extension_pairs, extension_targets = expand_transition_candidates(
+            states, extension_words, extension_pairs, forbidden_words)
     extension_words, extension_pairs, extension_targets = register_successors(
-        states, extension_words, extension_pairs, extension_targets, rows, forbidden_words)
+        states, extension_words, extension_pairs, extension_targets, rows, forbidden_words,
+        sources=extension_sources)
     path = args.output.expanduser().with_suffix('.dat')
     meta_path = path.with_suffix('.meta.json')
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -1080,14 +1114,15 @@ if __name__ == '__main__':
         #   0 100526777396662 110142382191127 0 6
         # followed by six endpoint rows and four transition rows.
         write_state_data(output, representatives, extension_words, forbidden_words,
-                         args.lower_tail_depth, states=states, extension_targets=extension_targets)
+                         args.lower_tail_depth, states=states, extension_targets=extension_targets,
+                         extension_sources=extension_sources)
 
         # Write matching settings and ID labels to the JSON buffer.
         # In the example, extensions is [[], [1], [2], [3]], and
         # lower_tail_depth is 0. A decimal base such as '1.5' becomes '3/2'.
         write_metadata(meta_output, args, representatives, extension_words, extension_pairs,
                        forbidden_words, states=states, extension_targets=extension_targets,
-                       rows=rows, ratio_cuts=ratio_cuts, bands=bands)
+                       extension_sources=extension_sources, rows=rows, ratio_cuts=ratio_cuts, bands=bands)
 
         # Create both files after all calculations. If either save fails,
         # remove files created in this attempt. Exclusive mode protects existing files.

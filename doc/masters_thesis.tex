@@ -1297,23 +1297,14 @@ By merging them we can form any $[j/32,k/32]$
 with integers $0\leq j<k\leq32$ and $k-j\geq2$. We start with
 all rows in $G_0=\mathcal S^2\times\mathcal V\times\mathcal P$.
 
-We try all pairs of extensions $(u,v)$ with $1\leq |u|+|v|\leq3$.
-To cover points near the left endpoint of $H(a,b)$, we also try
-extensions of equal length $m$ that follow the continuations
-attaining $\min K(a)$ and $\min K(b)$ through the first $m-1$
-digits, with the last digit on each side free. We take $1\leq m\leq6$
-for $\mathcal F_1$ and $1\leq m\leq10$ for $\mathcal F_2$.
-For example, take $a=322$ and $b=431$ with $\mathcal F=\mathcal F_1$.
-Both minimizing continuations begin with $131312$. For $m=3$ we
-keep the first two digits $13$ and try all nine pairs
+For both tables we use all pairs of words $(u,v)$ over $\{1,2,3\}$
+with $1\leq |u|+|v|\leq3$. For a total length $k$, there are $k+1$
+ways to divide the $k$ digits between the two words, including the
+two cases in which one word is empty. This gives
 \[
-  (u,v)\in\{131,132,133\}^2.
+  \sum_{k=1}^3 (k+1)3^k=6+27+108=141
 \]
-
-For $\mathcal F_1$ we also try all pairs of cyclic shifts of $131213$.
-One such pair is $(131213,313121)$, which we shall use in
-Section~\ref{sec:freiman-rows}. In all cases we discard any pair
-for which $au$ or $bv$ is illegal.
+pairs before we discard those for which $au$ or $bv$ is illegal.
 
 Table~\ref{tab:ordinary-tables} gives the number of candidate rows
 $|\mathcal S|^2|\mathcal V||\mathcal P|$ and the number of adopted
@@ -1330,20 +1321,88 @@ Thus both ordinary tables are closed.
 $\mathcal F$ & $|\mathcal S|$ & $|\mathcal V|$ & $|\mathcal P|$
   & Candidates & Adopted \\
 \midrule
-$\mathcal F_1$ & 22 & 310 & 32 & $4\,801\,280$ & $3\,464\,816$ \\
-$\mathcal F_2$ & 26 & 281 & 32 & $6\,078\,592$ & $4\,260\,954$ \\
+$\mathcal F_1$ & 22 & 310 & 32 & $4\,801\,280$ & $3\,437\,696$ \\
+$\mathcal F_2$ & 26 & 281 & 32 & $6\,078\,592$ & $4\,247\,932$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{remark}
 We repeated the search with $I=[0,1]$ in place of $[1/4,4/5]$,
-keeping all other parameters fixed. For $\mathcal F_1$ we obtained
-a closed table with $3\,416\,306$ rows. For $\mathcal F_2$ the search
-deleted all candidate rows in $44$ rounds.
+keeping all other parameters fixed. The search deleted all candidate
+rows after $85$ rounds for $\mathcal F_1$ and $44$ rounds for
+$\mathcal F_2$.
 \end{remark}
 
 \subsection{Additional rows for Freiman's constant}\label{sec:freiman-rows}
+
+For the first interval in Table~\ref{tab:hall-ray}, we refine the
+ordinary table for $\mathcal F_1$ and add five rows $g_0,\ldots,g_4$.
+Put
+\[
+  A=32113,\qquad B=4322,\qquad u=131213,\qquad v=313121,
+\]
+and write $A_i=Au^i$ and $B_i=Bv^i$ for $i\geq0$.
+With $x=[0;\overline{u}]$ and $y=[0;\overline{v}]$ as in
+Section~\ref{sec:hall-ray}, we have
+\[
+  4+\min K(A_i)+\min K(B_i)
+  =4+F_{A_i}(x)+F_{B_i}(y)=c_{\mathrm F}.
+\]
+Since $F_u(x)=x$, $F_v(y)=y$ and
+$F_u'(x)=F_v'(y)=3697-172\sqrt{462}$, \eqref{eq:ratio-transition} gives
+\[
+  S_{x,y}(A_i,B_i)=S_{x,y}(A,B)
+  \qquad (i\geq0).
+\]
+
+For $i=0,1,2$, the row $g_i$ uses the keys of $A_i,B_i$, the
+reference points $x,y$, a common interval $V$ containing $S_{x,y}(A,B)$
+and the relative interval $[0,1/8]$.
+For $i=0,1$ we take the singleton intervals $\{r_{A_i}\}$ and
+$\{r_{B_i}\}$. For $g_2$ we take intervals containing $r_{A_2}$ and
+$r_{B_2}$ and invariant under $F_{u^t}$ and $F_{v^t}$, respectively.
+Thus appending $(u,v)$ gives the transitions
+\[
+  g_0\xrightarrow{(u,v)}g_1\xrightarrow{(u,v)}g_2
+  \xrightarrow{(u,v)}g_2.
+\]
+
+The remaining two rows $g_3,g_4$ have relative interval
+$[21/128,23/128]$ and use the reference point
+$\zeta=[0;\overline{3}]=(\sqrt{13}-3)/2$ on both sides.
+Writing $w_m=(1312\,3^m,31\,3^m)$, we use the transitions
+\[
+  g_0\xrightarrow{w_6}g_3,\qquad
+  g_1\xrightarrow{w_4}g_4,\qquad
+  g_2\xrightarrow{w_4}g_4.
+\]
+The two transitions to $g_4$ give the same pair of keys. On each
+side we take a single interval for $r$ containing both images, and
+we take a derivative ratio interval containing both images of $V$
+computed as in Section~\ref{sec:state-transitions}.
+
+Appending $(33,33)$ takes each of $g_3,g_4$ to itself. Indeed, the
+keys are unchanged, the intervals for $r$ are invariant under $F_{33}$,
+and $F_{33}(\zeta)=\zeta$ gives
+\[
+  S_{\zeta,\zeta}(a33,b33)=S_{\zeta,\zeta}(a,b).
+\]
+For $g_0,\ldots,g_4$ we use respectively $69$, $56$, $56$, $18$ and
+$20$ pairs of extensions, including those leading to ordinary rows.
+The full list for each row and the exact intervals $R_s,R_t,V$ are
+given in \texttt{certificates/freiman\_endpoint.json}.
+
+The five rows have three distinct derivative ratio intervals. Inserting
+their six endpoints into the grid of Section~\ref{sec:ordinary-tables}
+gives $316$ intervals. Splitting the adopted ordinary rows at these
+new grid points gives $3\,503\,558$ ordinary rows. For these rows
+we use only the $141$ pairs of Section~\ref{sec:ordinary-tables}
+and only ordinary successors. We verified that all $3\,503\,563$ rows
+pass the covering criterion with respect to the enlarged table.
+Thus the enlarged table is closed. The finite covers of initial
+intervals listed under \texttt{entrances} in \texttt{certificates/ray.json}
+are checked separately and may use longer extensions.
 
 \subsection{Initial intervals}
 
@@ -1369,11 +1428,9 @@ and verify directly that $[0;a^t]\in R_s$ and $[0;b^t]\in R_t$.
 
 \begingroup
 \linespread{1}\small
-IDs are numbered from $1$ in \texttt{certificates/ray.json}.
-The relative interval is $[p/32,q/32]$.
-After imposing the noncentral bound, we round the lower
-endpoints up and the upper endpoints down to nine decimal places,
-keeping $c_{\mathrm F}$ exact.
+IDs start at $1$ in \texttt{certificates/ray.json}. The relative interval
+is $[p/32,q/32]$. After imposing the noncentral bound, we round the
+endpoints inwards to nine decimal places, keeping $c_{\mathrm F}$ exact.
 
 \setlength{\intextsep}{4pt plus 6pt minus 3pt}
 \begin{table}[H]
@@ -1394,7 +1451,7 @@ $j$ & ID & $a$ & $b$ & $c$ & $p$ & $q$ & $L_j$ & $U_j$ \\
 \addlinespace[1.8pt]
 6 & 6 & 321 & 431 & 4 & 1 & 31 & 4.528615391 & 4.532178825 \\
 7 & 7 & 31 & 31 & 4 & 4 & 26 & 4.532138616 & 4.555654286 \\
-8 & 8 & 31 & 32 & 4 & 0 & 31 & 4.554484807 & 4.578046049 \\
+8 & 8 & 31 & 32 & 4 & 1 & 31 & 4.555244847 & 4.578046049 \\
 9 & 9 & 33 & 311 & 4 & 2 & 31 & 4.577688789 & 4.587088669 \\
 10 & 10 & 32 & 32 & 4 & 4 & 30 & 4.582911318 & 4.594642155 \\
 \addlinespace[1.8pt]
@@ -1424,7 +1481,7 @@ $j$ & ID & $a$ & $b$ & $c$ & $p$ & $q$ & $L_j$ & $U_j$ \\
 \addlinespace[1.8pt]
 31 & 37 & 32 & 211 & 4 & 2 & 31 & 4.670316085 & 4.688046876 \\
 32 & 38 & 22 & 311 & 4 & 0 & 29 & 4.684143987 & 4.703111155 \\
-33 & 39 & 23 & 31 & 4 & 0 & 31 & 4.697511608 & 4.721954809 \\
+33 & 39 & 23 & 31 & 4 & 1 & 31 & 4.698300098 & 4.721954809 \\
 34 & 40 & 33 & 221 & 4 & 0 & 31 & 4.720700656 & 4.730114747 \\
 35 & 41 & 21 & 21 & 4 & 4 & 26 & 4.724696004 & 4.769541459 \\
 \addlinespace[1.8pt]
@@ -1497,17 +1554,17 @@ $j$ & ID & $a$ & $b$ & $c$ & $p$ & $q$ & $L_j$ & $U_j$ \\
 13 & 13 & 3223331213 & 4313321313 & 4 & 4 & 30 & 4.527629296934 & 4.527629301379 \\
 14 & 14 & 32233313 & 43133213 & 4 & 3 & 30 & 4.527629298038 & 4.527629382710 \\
 \midrule
-15 & 22 & 1213213 & 1312313 & 3 & 2 & 29 & 4.521733145793 & 4.521749187292 \\
-16 & 23 & 12132 & 13123 & 3 & 1 & 31 & 4.521746986561 & 4.522197857403 \\
-17 & 24 & 1213 & 13122 & 3 & 1 & 14 & 4.521829510547 & 4.522676080222 \\
-18 & 25 & 1213 & 131211 & 3 & 1 & 14 & 4.522583024490 & 4.523414213643 \\
-19 & 26 & 12131 & 13122 & 3 & 1 & 29 & 4.522860742191 & 4.523752687998 \\
-20 & 27 & 12131 & 131211 & 3 & 3 & 26 & 4.523675600315 & 4.524381058392 \\
-21 & 28 & 3231 & 431 & 4 & 2 & 31 & 4.524218528701 & 4.525320239575 \\
+15 & 1 & 1213213 & 1312313 & 3 & 2 & 29 & 4.521733145793 & 4.521749187292 \\
+16 & 2 & 12132 & 13123 & 3 & 1 & 31 & 4.521746986561 & 4.522197857403 \\
+17 & 3 & 1213 & 13122 & 3 & 1 & 14 & 4.521829510547 & 4.522676080222 \\
+18 & 4 & 1213 & 131211 & 3 & 1 & 14 & 4.522583024490 & 4.523414213643 \\
+19 & 5 & 12131 & 13122 & 3 & 1 & 29 & 4.522860742191 & 4.523752687998 \\
+20 & 6 & 12131 & 131211 & 3 & 3 & 26 & 4.523675600315 & 4.524381058392 \\
+21 & 7 & 3231 & 431 & 4 & 2 & 31 & 4.524218528701 & 4.525320239575 \\
 \midrule
-22 & 1 & 1212 & 1311 & 3 & 4 & 30 & 4.511048877943 & 4.516468406695 \\
-23 & 2 & 1213 & 1311 & 3 & 1 & 27 & 4.515235708208 & 4.519857917686 \\
-24 & 3 & 12131 & 131112 & 3 & 3 & 27 & 4.519543072596 & 4.520265261347 \\
+22 & 8 & 1212 & 1311 & 3 & 4 & 30 & 4.511048877943 & 4.516468406695 \\
+23 & 9 & 1213 & 1311 & 3 & 1 & 27 & 4.515235708208 & 4.519857917686 \\
+24 & 10 & 12131 & 131112 & 3 & 3 & 27 & 4.519543072596 & 4.520265261347 \\
 \bottomrule
 \end{tabular*}
 \end{table}

@@ -41,7 +41,7 @@ def read_inputs(data, *, freiman_endpoint=False):
     Both certificates supply concrete rows; none are synthesized from metadata.
     """
     # Every interval, including the one touching c_F, is explicit in the JSON.
-    # For example, ray.json starts with pair 771, bin -8, type 32 at center 4.
+    # For example, ray.json starts with pair 727, bin -8, type 32 at center 4.
     sources = [('ray.json', ('endpoint',))]
     if not freiman_endpoint:
         sources.insert(0, ('roots.json', ('original', 'table')))
@@ -808,7 +808,7 @@ def verify_intervals(data, *, freiman_endpoint=False):
 if __name__ == '__main__':
     # Print the interval-stage report, and optionally save the same JSON:
     #   sage -python -B verify_intervals.py --output /tmp/intervals.json
-    # For example, original reports 36 rows, 5 merged intervals, and gluing margin 0.
+    # For example, original reports 14 rows, 1 merged interval, and gluing margin 0.
     args = parse_args()
     report = verify_intervals(args.data.resolve())
     text = json.dumps(report, indent=2) + '\n'

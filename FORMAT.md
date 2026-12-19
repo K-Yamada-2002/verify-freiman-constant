@@ -7,18 +7,17 @@ It follows the current [prepare.py](prepare.py); the final section compares V1.
 |---|---|---|
 | `NAME.dat` | Numeric bounds, endpoint IDs, and candidate transitions | `prepare.py` |
 | `NAME.meta.json` | Generator settings and labels for the numeric IDs | `prepare.py` |
-| `NAME.alive.bin` | Which candidate rows are adopted | A table search; the saved arrays were copied from V1 |
+| `NAME.alive.bin` | Which candidate rows are adopted | Ordinary search or refined grid with five added rows |
 | `roots.json` | Concrete starting words and bands for the interval proof | Separate certificate |
 
-`NAME` is `original` or `table`. Generating the first two files does not establish
+`NAME` is `original`, `table` or `endpoint`. Generating the first two files does not establish
 table closure or an interval inclusion. The V2 `kernel.cpp` currently reads
 all numeric sections, checks record shapes and ID ranges, reads the adoption
 array, and verifies every adopted row against the same fixed family. It
-certifies closure by uniform overlap of child intervals. Search remains
-unfinished; it is not needed to replay the saved adoption arrays.
+certifies closure by uniform overlap of child intervals. Search is separate from replay of the saved adoption arrays.
 
 ## 1. Numbers and IDs
-s
+
 The `.dat` file is ASCII text: a format tag followed by space-separated integers,
 with one record per line. It contains no comments or blank separator lines.
 All IDs start at zero.
@@ -90,12 +89,13 @@ or explicit state IDs in `.dat`. Word labels and the ratio-grid base are in
 The saved headers are:
 
 ```text
-original.dat: FREIMAN_DYADIC_GRAPH_V2 22 91 -155 154 32 1824
-table.dat:    FREIMAN_DYADIC_GRAPH_V2 26 244 -140 140 32 6927
+original.dat: FREIMAN_DYADIC_GRAPH_V2 22 40 -155 154 32 141
+table.dat:    FREIMAN_DYADIC_GRAPH_V2 26 40 -140 140 32 141
+endpoint.dat: FREIMAN_DYADIC_GRAPH_V2_D56 32 452 -155 160 34 360
 ```
 
-For `table.dat`, lines 2–33 are relative intervals, 34–6960 are extension
-pairs, and 6961–7242 are ratio cuts. State 0 starts on line 7243.
+For `table.dat`, lines 2–33 are relative intervals, 34–174 are extension
+pairs, and 175–456 are ratio cuts. State 0 starts on line 457.
 
 ## 3. Small example: the sections before the states
 
@@ -191,8 +191,8 @@ E transition records, each: -1 OR seven integers
 
 `M` is this state's endpoint count. The block has exactly `2+M+E` lines,
 even when some transitions are illegal. The next line is the next state's
-width record. For example, state 0 in the saved `table.dat` has `M=302`
-and `E=244`, so its block has `548` lines.
+width record. For example, state 0 in the saved `table.dat` has `M=54`
+and `E=40`, so its block has `96` lines.
 
 ### The mathematical coordinates
 
@@ -392,12 +392,21 @@ lengths or the minimizing tail. If flag 1 already
 exists for the same two IDs, keep it and add flag 0; repeated flag-0 pairs
 are written only once.
 
-These are shared candidate pairs: the kernel can try them at any parent where
+Without `--local-successors`, the candidate pairs are shared. The kernel can try them at any parent where
 both transition records are usable. Each state writes one record per candidate,
 using the selected child's reference for the scale and writing `-1` when the
 candidate cannot be used there. Metadata retains successor choices inside
 `additional_rows`, so regeneration requires no original JSON file. Registration
 does not adopt the source rows or prove their coverage.
+
+The saved Freiman table uses `--local-successors`. In this mode no automatic
+destination variants are added. The first 40 slots describe the empty word
+and the words of length 1–3. Slot 0 supplies the parent endpoints in all
+states. The other 39 slots are available only to ordinary states. Explicit
+successors use separate slots keyed by source ID, word and target. A slot
+writes `-1` outside its source, so each of the five named pairs can use
+only its own extension list. The input has 141 ordinary and 219 named pairs.
+The same state pair may have only one list in this mode.
 
 ### Endpoint records
 
@@ -510,6 +519,7 @@ empty word. Exact rational values are strings, not JSON decimal numbers.
 | `keys` | State keys `[matched_prefix_length, parity, suffix_digits]`, in state-ID order |
 | `prototypes` | Representative words, in the same state-ID order |
 | `extensions` | Appended words, in candidate-ID order; repeated words can select different destinations |
+| `extension_sources` | Present in local mode. Each slot has a named source ID or null for the default slots. |
 | `extension_targets` | With named states: one entry per candidate; null selects the original default, an integer fixes the destination state ID |
 | `pairs` | The same triples as the `.dat` pair section, in the same order |
 | `bands` | Exact relative endpoint pairs, in type-ID order |
@@ -571,8 +581,9 @@ adopted = alive[offset] == 1
 
 | Family | `S` | `B` | `T` | Bytes (`S*S*B*T`) | Adopted bytes |
 |---|---:|---:|---:|---:|---:|
-| `original` | 22 | 310 | 32 | 4,801,280 | 3,464,816 |
-| `table` | 26 | 281 | 32 | 6,078,592 | 4,260,954 |
+| `original` | 22 | 310 | 32 | 4,801,280 | 3,437,696 |
+| `table` | 26 | 281 | 32 | 6,078,592 | 4,247,932 |
+| `endpoint` | 32 | 316 | 34 | 11,001,856 | 3,503,563 |
 
 For original words `a='322'`, `b='431'`, the state IDs are 8 and 17,
 so `state_pair_id=193`. At bin `-20`, type 3 has byte offset
@@ -720,7 +731,7 @@ intended to check closure before running this stage.
 
 ```json
 {"a":"32113", "b":"4322", "center":4, "band":["0","1/8"],
- "state_pair_id":771, "bin":-8, "types":[32]}
+ "state_pair_id":727, "bin":-8, "types":[32]}
 ```
 
 It uses exactly the same direct-row fields and checks as the other rows.
@@ -780,11 +791,10 @@ V2 removes these fields; its endpoint IDs immediately follow the scale bounds.
 The V1 header's `root` is an initial state-pair/bin index, without a type ID:
 `(left*S+right)*B+(root_bin-L)`.
 
-The saved V2 tables preserve the state, extension, pair, type, and adoption-row
-ordering of the corresponding V1 certificates, so their adoption arrays are
-unchanged. Numeric bounds are regenerated by the V2 code. This preservation
-applies to these saved tables; changing generator settings may change IDs and
-requires a matching adoption array. V1 and V2 `.dat` files are not interchangeable.
+The ordinary V2 tables use only the 141 short extension pairs.
+Their adoption arrays were computed for these candidates. Always pair a
+numeric input with its matching adoption array. V1 and V2 numeric files
+have different layouts.
 
 ## 9. Implementation map
 

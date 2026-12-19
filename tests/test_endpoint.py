@@ -1,4 +1,4 @@
-"""Check the six endpoint definitions independently of an adoption search."""
+"""Check the five endpoint definitions independently of an adoption search."""
 from copy import deepcopy
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
@@ -50,7 +50,7 @@ class EndpointTests(unittest.TestCase):
                         additional_states=cls.spec['states'], additional_rows=cls.spec['rows'])
         # Concrete certificate row in this small test grid: its ratio is in bin 1.
         cls.row = dict(a='32113', b='4322', center=4, band=['0','1/8'],
-                       state_pair_id=771, bin=1, types=[0])
+                       state_pair_id=727, bin=1, types=[0])
 
     def table(self, meta=None, row=None):
         """Mark only the concrete endpoint byte; this is not a closed family."""
@@ -72,7 +72,7 @@ class EndpointTests(unittest.TestCase):
         self.assertGreater(claim['interval'][1], constant)
         self.assertTrue(claim['in_L'])
         self.assertLess(groups['test']['upper_bound_records'][0]['theta'], constant)
-        self.assertEqual(row['state_pair_id'], 771)
+        self.assertEqual(row['state_pair_id'], 727)
 
     def markov(self, table, row=None):
         """Run interval and gluing checks; the synthetic table has no closure proof."""
@@ -181,10 +181,10 @@ class EndpointTests(unittest.TestCase):
         group = report['groups']['endpoint']
         self.assertEqual(group['lagrange_intervals'], group['merged_intervals'])
         self.assertTrue(report['requires_fixed_table_replay'])
-        self.assertEqual(report['groups']['endpoint']['rows'][0]['state_pair_id'], 771)
+        self.assertEqual(report['groups']['endpoint']['rows'][0]['state_pair_id'], 727)
 
     def test_references_and_actual_prefix_parameters(self):
-        self.assertEqual((len(self.states), len(self.named), len(self.rows)), (34, 12, 6))
+        self.assertEqual((len(self.states), len(self.named), len(self.rows)), (32, 10, 5))
         for i, row in enumerate(self.rows):
             left, right = (self.named[name] for name in row['states'])
             for state in (left, right):
@@ -197,6 +197,54 @@ class EndpointTests(unittest.TestCase):
             ratio = derivative(right.word, right.anchor) / derivative(left.word, left.anchor)
             self.assertLessEqual(QQ(row['ratio'][0]), ratio)
             self.assertLessEqual(ratio, QQ(row['ratio'][1]))
+
+    def test_saved_tables_restrict_candidates_by_source(self):
+        """Check effective numeric pairs, including moves with an empty side."""
+        from itertools import product
+        from collections import Counter
+
+        words = [''.join(w) for n in range(4) for w in product('123', repeat=n)]
+        short = {(a, b) for a in words for b in words if 1 <= len(a)+len(b) <= 3}
+        self.assertEqual(len(short), 141)
+        for name in ('original', 'table', 'endpoint'):
+            stem = HERE / 'certificates' / name
+            meta = json.loads(stem.with_suffix('.meta.json').read_text())
+            digits = [''.join(map(str, w)) for w in meta['extensions']]
+            pairs = meta['pairs']
+            self.assertEqual({(digits[i], digits[j]) for i, j, _ in pairs[:141]}, short)
+            self.assertTrue(all(flag == 0 for _, _, flag in pairs))
+            if name != 'endpoint':
+                self.assertEqual(len(pairs), 141)
+                continue
+
+            lines = iter(stem.with_suffix('.dat').read_text().splitlines())
+            _, n, e, lo, hi, t, p = next(lines).split()
+            self.assertEqual((int(n), int(p)), (32, 141+219))
+            for _ in range(int(t)):
+                next(lines)
+            self.assertEqual([list(map(int, next(lines).split())) for _ in pairs], pairs)
+            for _ in range(int(hi)-int(lo)+2):
+                next(lines)
+            allowed = []
+            for parent in range(int(n)):
+                next(lines)
+                for _ in range(int(next(lines).split()[-1])):
+                    next(lines)
+                targets = [int(next(lines).split()[0]) for _ in range(int(e))]
+                allowed.append(targets)
+                self.assertEqual(targets[0], parent)
+                if parent < 22:
+                    self.assertTrue(all(j < 22 for j in targets))
+                    self.assertTrue(all(j == -1 for j in targets[40:]))
+                else:
+                    self.assertTrue(all(j == -1 for j in targets[1:40]))
+            self.assertIsNone(next(lines, None))
+            ids = meta['named_state_ids']
+            for row in self.rows:
+                left, right = (ids[k] for k in row['states'])
+                actual = Counter((digits[i], digits[j]) for i, j, _ in pairs
+                                 if allowed[left][i] >= 0 and allowed[right][j] >= 0)
+                self.assertEqual(actual, Counter(tuple(move['append']) for move in row['successors']))
 
     def test_named_transfers_fit_after_kernel_rounding(self):
         rows_by_states = {tuple(row['states']): row for row in self.rows}

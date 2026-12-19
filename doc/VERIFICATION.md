@@ -1,8 +1,13 @@
 # Verification and source guide
 
+Sections 6.1 and 6.2 of the [thesis](out/masters_thesis.pdf) describe the
+current tables. The two ordinary tables use 141 extension pairs. In the
+refined table, `--local-successors` restricts the five additional rows to
+their own lists and keeps the ordinary candidates unchanged.
+
 Section 8 of the preliminary draft
 [Intervals in the Lagrange and Markov Spectra](out/intervals.pdf)
-describes the finite checks. Section 6 explains how the verified segment
+describes the earlier six-row verification. Section 6 explains how the verified segment
 $[c_F,6]$ yields the full half-line $[c_F,\infty)$.
 
 The current verifier checks the [three targets below Freiman's constant](../README.md#intervals-below-halls-ray)
