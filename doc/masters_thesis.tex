@@ -207,7 +207,9 @@ For $a_1,a_2,\ldots\in\mathbb N=\{1,2,\ldots\}$ we write
 \]
 for the corresponding regular continued fraction. For a finite word
 $a=a_1\cdots a_n$ we write $|a|=n$ and $[0;a]=[0;a_1,\ldots,a_n]$.
-We denote the empty word by $\varepsilon$ and put $[0;\varepsilon]=0$.
+We call the reversed word $a^t=a_n\cdots a_1$ the \emph{transpose} of $a$.
+We denote the empty word by $\varepsilon$ and put
+$\varepsilon^t=\varepsilon$ and $[0;\varepsilon]=0$.
 Juxtaposition denotes concatenation, and an overline denotes infinite
 repetition of a block. In particular, if $u=u_1u_2\cdots$ is an infinite
 word, then $[0;au]=[0;a_1,\ldots,a_n,u_1,u_2,\ldots]$.
@@ -225,7 +227,7 @@ We write $p_a=p_n$ and $q_a=q_n$ when we wish to specify the word.
 For $n\geq1$, successive applications of
 $q_{j-1}/q_j=1/(a_j+q_{j-2}/q_{j-1})$ give
 \begin{equation}\label{eq:reversed}
-  r_a:=\frac{q_{n-1}}{q_n}=[0;a_n,\ldots,a_1].
+  r_a:=\frac{q_{n-1}}{q_n}=[0;a_n,\ldots,a_1]=[0;a^t].
 \end{equation}
 
 To study the effect of varying the tail after $a$, set
@@ -801,23 +803,556 @@ Finally, rows $22$--$24$ give
 
 \section{The algorithm}\label{sec:algorithm}
 
-\subsection{Comparison of endpoints}
+\subsection{State transitions}\label{sec:state-transitions}
 
-\subsection{The covering criterion}
+Given a row $(s,t,V,[\alpha,\beta])$ of a table $G$, we seek successors
+that are admissible for every pair of words represented by the row.
+We can compute the effect of appending a word on each side separately,
+before choosing the rows of $G$. In this section we assume that
+$\mathcal F$ is finite and that every legal word has an infinite legal
+continuation over $\{1,2,3\}$. For $\mathcal F_1$ and $\mathcal F_2$
+we can always append an infinite string of $2$'s.
 
-\subsection{The search algorithm}
+Fix a state $s=(\kappa,R,\xi)$ and let $(a,\xi)\in s$, where
+$a=a_1\cdots a_n$. Recall that
+\[
+  \kappa=(\sigma(a),n\bmod 2,a_{n-1}a_n).
+\]
+Let $u$ be a finite word over $\{1,2,3\}$, possibly empty.
+By the maximality of $\sigma(a)$, it suffices to
+inspect $\sigma(a)u$ to decide whether $au$ is legal and, if so, to
+find $\sigma(au)$. Thus $\kappa$ and $u$ determine the new key $\kappa(au)$.
 
-\subsection{The verification algorithm}
+Since $(au)^t=u^t a^t$, it follows from \eqref{eq:reversed} that
+\[
+  r_{au}=[0;u^t a^t]=F_{u^t}(r_a).
+\]
+For a state $s'=(\kappa',R',\xi')$, we record the transition
+$s\xrightarrow{u}s'$ if $au$ is legal and
+\[
+  \kappa(au)=\kappa',\qquad F_{u^t}(R)\subseteq R'.
+\]
+Since $F_{u^t}$ is monotone, it suffices to check the
+inclusion at the endpoints of $R$. This ensures that $(au,\xi')\in s'$
+whenever $(a,\xi)\in s$. Note that $s$ and $u$ uniquely determine
+the new key $\kappa'$, but need not determine the state $s'$.
+Any closed interval $R'\subseteq[0,1]$ containing $F_{u^t}(R)$
+and any reference point $\xi'\in[0,1]$ are allowed.
 
-\subsection{An example}
+For the comparison of endpoints in Section~\ref{sec:comparison}, we
+also record the two tails $x_0(u),x_1(u)$ defined by
+\[
+  F_a(x_0(u))=\min K(au),\qquad F_a(x_1(u))=\max K(au).
+\]
+Write $x_i(u)=[0;uw_i]$. By the alternating order of continued
+fractions, $\kappa(au)$ determines both $w_0$ and $w_1$. For
+$\mathcal F_1$ and $\mathcal F_2$, all forbidden words have length
+five, so the choice of each successive digit depends only on the
+preceding four digits and the parity of its position. Thus both
+continuations are eventually periodic.
+
+For a finite word $u$ over $\{1,2,3\}$ and reference points
+$\xi,\xi'\in[0,1]$, define
+\[
+  d_{u,\xi,\xi'}(r):=|F_u'(\xi')|
+  \left(\frac{1+r\xi}{1+rF_u(\xi')}\right)^2,
+  \qquad r\in[0,1].
+\]
+
+\begin{lemma}\label{lem:derivative-scale}
+Let $(a,\xi)\in s$ and suppose that $s\xrightarrow{u}s'$, where
+$\xi'$ is the reference point of $s'$. Then
+\begin{equation}\label{eq:derivative-scale}
+  \frac{|F_{au}'(\xi')|}{|F_a'(\xi)|}
+  =d_{u,\xi,\xi'}(r_a).
+\end{equation}
+The function $d_{u,\xi,\xi'}$ is monotone on $[0,1]$.
+\end{lemma}
+
+\begin{proof}
+Since $F_{au}=F_a\circ F_u$, the chain rule gives
+\[
+  \frac{|F_{au}'(\xi')|}{|F_a'(\xi)|}
+  =|F_u'(\xi')|\frac{|F_a'(F_u(\xi'))|}{|F_a'(\xi)|}.
+\]
+Substituting \eqref{eq:prefix-map} gives \eqref{eq:derivative-scale}.
+Monotonicity follows since the fraction $(1+r\xi)/(1+rF_u(\xi'))$
+is positive and its derivative has the sign of $\xi-F_u(\xi')$.
+\end{proof}
+
+Fix a left transition $s\xrightarrow{u}s'$ and a right transition
+$t\xrightarrow{v}t'$, with $u,v$ not both empty. Let $\xi,\xi'$
+and $\eta,\eta'$ be the reference points of $s,s'$ and $t,t'$,
+respectively. For $(a,\xi)\in s$ and $(b,\eta)\in t$,
+\eqref{eq:derivative-scale} gives
+\begin{equation}\label{eq:ratio-transition}
+  \begin{aligned}
+    S_{\xi',\eta'}(au,bv)
+    &=\frac{|F_{bv}'(\eta')|}{|F_{au}'(\xi')|}\\
+    &=\frac{|F_b'(\eta)|\,d_{v,\eta,\eta'}(r_b)}
+           {|F_a'(\xi)|\,d_{u,\xi,\xi'}(r_a)}\\
+    &=S_{\xi,\eta}(a,b)\,
+      \frac{d_{v,\eta,\eta'}(r_b)}{d_{u,\xi,\xi'}(r_a)}.
+  \end{aligned}
+\end{equation}
+Write $R_s$ and $R_t$ for the intervals of $s$ and $t$, and define
+\[
+  V'=\left\{
+    z\,\frac{d_{v,\eta,\eta'}(y)}{d_{u,\xi,\xi'}(x)}
+    \;\middle|\; (x,y,z)\in R_s\times R_t\times V
+  \right\}.
+\]
+If $S_{\xi,\eta}(a,b)\in V$, then \eqref{eq:ratio-transition} gives
+$S_{\xi',\eta'}(au,bv)\in V'$.
+By Lemma~\ref{lem:derivative-scale}, the minimum and maximum of $V'$
+are attained at vertices of the box $R_s\times R_t\times V$.
+If $d_{u,\xi,\xi'}$ and $d_{v,\eta,\eta'}$ have the same constant
+value, then $V'=V$.
+
+Thus $J_{\alpha',\beta'}(au,bv)$ is admissible if we can find
+$V_1,\ldots,V_m$ such that
+\[
+  V'\subseteq\bigcup_{i=1}^m V_i,\qquad
+  (s',t',V_i,[\alpha',\beta'])\in G\quad(1\leq i\leq m).
+\]
+
+\subsection{Comparison of endpoints}\label{sec:comparison}
+
+To check that a T-interval is covered by its successors, we need to
+compare their endpoints uniformly over all pairs of words represented
+by a given row. We first consider two continued fractions with a common
+prefix $a$.
+
+\begin{lemma}\label{lem:normalized-difference}
+Let $a$ be a nonempty finite word and let $x,y,\xi\in[0,1]$. Then
+\begin{equation}\label{eq:normalized-difference}
+  \frac{F_a(x)-F_a(y)}{|F_a'(\xi)|}
+  =(-1)^{|a|}(x-y)
+    \frac{(1+r_a\xi)^2}{(1+r_ax)(1+r_ay)}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Put $n=|a|$. By \eqref{eq:prefix-map} and the identity
+$p_{n-1}q_n-p_nq_{n-1}=(-1)^n$, we have
+\[
+  F_a(x)-F_a(y)
+  =\frac{(-1)^n(x-y)}{(q_n+q_{n-1}x)(q_n+q_{n-1}y)}
+  =\frac{(-1)^n(x-y)}{q_a^2(1+r_ax)(1+r_ay)}.
+\]
+Dividing by $|F_a'(\xi)|=1/(q_a^2(1+r_a\xi)^2)$ gives
+\eqref{eq:normalized-difference}.
+\end{proof}
+
+The factor $q_a^2$ cancels, so for fixed $x,y,\xi$ the normalized
+difference depends on $a$ only through the parity of $|a|$ and $r_a$.
+If $(a,\xi)$ belongs to a state $s=(\kappa,R,\xi)$, the parity is
+fixed by $\kappa$ and $r_a\in R$. To bound the right-hand side of
+\eqref{eq:normalized-difference} uniformly on $R$, we bound the two
+factors
+\[
+  \frac{1+r\xi}{1+rx},\qquad \frac{1+r\xi}{1+ry}
+\]
+separately. Each is monotone in $r$, so it suffices to evaluate
+each factor at the endpoints of $R$. Since both factors are positive,
+the product of their minima is a lower bound for their product, and
+the product of their maxima is an upper bound. These bounds need not
+be sharp.
+
+Fix a row $(s,t,V,[\alpha,\beta])$ and write $V=[V_-,V_+]$.
+Let $(a,\xi)\in s$ and $(b,\eta)\in t$ with $S_{\xi,\eta}(a,b)\in V$.
+For legal extensions $au,bv$, let $x_0(u),x_1(u)$ be as in
+Section~\ref{sec:state-transitions}, and define $y_0(v),y_1(v)$
+analogously for $b$. For $0\leq\gamma\leq1$, put
+\[
+  \begin{aligned}
+    A_u(\gamma)&=(1-\gamma)\min K(au)+\gamma\max K(au)\\
+               &=(1-\gamma)F_a(x_0(u))+\gamma F_a(x_1(u)),\\
+    B_v(\gamma)&=(1-\gamma)\min K(bv)+\gamma\max K(bv)\\
+               &=(1-\gamma)F_b(y_0(v))+\gamma F_b(y_1(v)).
+  \end{aligned}
+\]
+The point at relative position $\gamma$ in $H(au,bv)$ is given by
+\[
+  E_{u,v}(\gamma):=\ell(au,bv)+\gamma W(au,bv)
+  =A_u(\gamma)+B_v(\gamma).
+\]
+Thus $J_{\alpha',\beta'}(au,bv)=[E_{u,v}(\alpha'),E_{u,v}(\beta')]$.
+Taking $u=v=\varepsilon$ gives the endpoints of the parent
+at $\gamma=\alpha,\beta$.
+
+To compare two endpoints, we divide their difference by $|F_a'(\xi)|$.
+By Definition~\ref{def:derivative-ratio},
+\begin{equation}\label{eq:endpoint-comparison}
+  \frac{E_{u,v}(\gamma)-E_{u',v'}(\gamma')}{|F_a'(\xi)|}
+  =\frac{A_u(\gamma)-A_{u'}(\gamma')}{|F_a'(\xi)|}
+  +S_{\xi,\eta}(a,b)\,
+   \frac{B_v(\gamma)-B_{v'}(\gamma')}{|F_b'(\eta)|}.
+\end{equation}
+After collecting terms with equal tails, $A_u(\gamma)-A_{u'}(\gamma')$
+has at most four terms whose coefficients sum to zero. To apply
+Lemma~\ref{lem:normalized-difference}, we write
+\[
+  A_u(\gamma)-A_{u'}(\gamma')
+  =\sum_{i=1}^k c_i\bigl(F_a(z_i)-F_a(w_i)\bigr),
+  \qquad c_i>0,\quad 0\leq k\leq 3.
+\]
+Indeed, given two terms $pF_a(x)$ and $-qF_a(y)$ with $p,q>0$, we
+extract $\delta(F_a(x)-F_a(y))$, where $\delta=\min\{p,q\}$.
+Each step eliminates at least one term and preserves the zero sum
+of the remaining coefficients. The last two terms therefore give
+a single difference with a positive coefficient. If all terms cancel
+initially, we take $k=0$. We treat $B_v(\gamma)-B_{v'}(\gamma')$
+in the same way.
+
+\begin{samepage}
+Applying \eqref{eq:normalized-difference} term by term for $r_a\in R_s$
+and $r_b\in R_t$, we obtain uniform lower bounds
+\[
+  \frac{A_u(\gamma)-A_{u'}(\gamma')}{|F_a'(\xi)|}\geq L_a,\qquad
+  \frac{B_v(\gamma)-B_{v'}(\gamma')}{|F_b'(\eta)|}\geq L_b.
+\]
+Since $0<V_-\leq S_{\xi,\eta}(a,b)\leq V_+$,
+\eqref{eq:endpoint-comparison} gives
+\[
+  \frac{E_{u,v}(\gamma)-E_{u',v'}(\gamma')}{|F_a'(\xi)|}
+  \geq L_a+\min\{V_-L_b,V_+L_b\}.
+\]
+We compute these bounds using interval arithmetic with outward rounding.
+A nonnegative lower bound proves $E_{u,v}(\gamma)\geq E_{u',v'}(\gamma')$
+for every pair represented by the row. A negative lower bound is
+inconclusive.
+\end{samepage}
+
+For example, take $a=322$, $b=431$ and $\mathcal F=\mathcal F_1$
+as in Section~\ref{sec:below-ray}. Compare the left endpoints of
+$J_{1/16,7/8}(a,b)$ and $J_{1/16,31/32}(a,b1)$.
+The two $A_\varepsilon(1/16)$ terms cancel. Since the minimizing
+continuation after $431$ starts with $1$, we also have
+$y_0(\varepsilon)=y_0(1)$. The remaining coefficients on the right
+are $1/16$ and $-1/16$, so a single step with $\delta=1/16$ gives
+\[
+  E_{\varepsilon,\varepsilon}(1/16)-E_{\varepsilon,1}(1/16)
+  =\frac{F_b(y_1(\varepsilon))-F_b(y_1(1))}{16}\geq0,
+\]
+where the inequality follows from $K(b1)\subseteq K(b)$.
+
+\subsection{The covering criterion}\label{sec:covering-criterion}
+
+We give a sufficient condition for $G$ to be a closed table.
+All rows $(s,t,V,[\alpha,\beta])\in G$ with the same $s,t,V$ share
+the same candidates for admissible successors. Whether these successors
+cover the parent T-interval may depend on $[\alpha,\beta]$.
+
+For $(a,\xi)\in s$ and $(b,\eta)\in t$ with $S_{\xi,\eta}(a,b)\in V$,
+we consider finitely many ways of extending one or both words, such as
+\[
+  (a1,b),\qquad (a,b2),\qquad (a1,b3),\qquad (a12,b3).
+\]
+For each pair of transitions $s\xrightarrow{u}s'$ and
+$t\xrightarrow{v}t'$, we use Section~\ref{sec:state-transitions}
+to find admissible successors $J_{\alpha',\beta'}(au,bv)$.
+For this fixed pair of transitions, we merge relative intervals
+that overlap or share an endpoint. For example,
+\[
+  J_{2/32,4/32}(a1,b)\cup J_{3/32,5/32}(a1,b)
+  =J_{2/32,5/32}(a1,b).
+\]
+We thus obtain a finite family of T-intervals
+\[
+  J_i=J_{\alpha_i,\beta_i}(au_i,bv_i)=[\ell_i,h_i]
+  \qquad (1\leq i\leq N),
+\]
+each of which is a union of admissible successors.
+
+We seek a chain $J_{i_1},\ldots,J_{i_m}$ of overlapping intervals
+that reaches both ends of the parent T-interval
+(Figure~\ref{fig:covering-chain}). The row $(s,t,V,[\alpha,\beta])$
+passes the \emph{covering criterion} if we can verify the following
+two conditions for some such chain with $m\geq1$.
+\begin{gather}
+  J_{i_k}\cap J_{i_{k+1}}\ne\varnothing
+  \qquad (1\leq k<m),\label{eq:successor-overlap}\\
+  \ell_{i_1}\leq E_{\varepsilon,\varepsilon}(\alpha),\qquad
+  h_{i_m}\geq E_{\varepsilon,\varepsilon}(\beta).\label{eq:covering-criterion}
+\end{gather}
+For fixed extensions, the states $s,t$ determine the parities of
+$|a|,|b|$ and the tails used in the endpoint comparisons.
+By Section~\ref{sec:comparison}, the normalized differences then
+depend on $a,b$ only through $r_a,r_b$ and $S_{\xi,\eta}(a,b)$.
+Bounding these differences uniformly over $R_s\times R_t\times V$
+allows us to verify the same chain for every pair of words represented
+by the row.
+
+By \eqref{eq:successor-overlap}, the union of the intervals in the
+chain is an interval, and by \eqref{eq:covering-criterion} it contains
+$J_{\alpha,\beta}(a,b)$. Since each $J_{i_k}$ is a finite union of
+admissible successors, $G$ is a closed table if every row passes
+the covering criterion.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=0.79cm,y=0.62cm,font=\small,
+    segment/.style={line width=1.1pt},
+    guide/.style={black!40,thin,densely dashed}]
+  % The intervals are ordered along the chain, with J_8 isolated.
+  \foreach \lo/\hi/\top/\bottom in {2.6/4.4/1/2,3.6/4.65/2/3,
+      5.6/6.4/3/4,8.25/8.75/4/5,9.6/10.4/5/6,11.6/12.4/6/7}
+    \fill[black!14] (\lo,-\top) rectangle (\hi,-\bottom);
+  \foreach \k/\bottom in {2/-1,4/-3,6/-4,8/-4,9/-5,10/-6,12/-7,14/-7}{
+    \draw[guide] (\k,0) -- (\k,\bottom);
+    \node[above=3pt] at (\k,0) {$P_{\k}$};
+  }
+  \node[left=5pt] at (1,0) {$J_{\alpha,\beta}(a,b)$};
+  \draw[segment] (2,0) -- (14,0);
+  \foreach \k in {2,...,14}
+    \draw[line width=0.6pt] (\k,-0.09) -- (\k,0.09);
+  \foreach \i/\lo/\hi [count=\rownum] in {1/1.4/4.4,2/2.6/4.65,
+      3/3.6/6.4,4/5.6/8.75,7/8.25/10.4,5/9.6/12.4,6/11.6/14.4,8/15/16.6}{
+    \node[left=5pt] at (1,-\rownum) {$J_{\i}$};
+    \draw[segment] (\lo,-\rownum) -- (\hi,-\rownum);
+    \foreach \x in {\lo,\hi} \fill (\x,-\rownum) circle (1.6pt);
+  }
+  \foreach \x in {2,14} \fill (\x,0) circle (1.6pt);
+\end{tikzpicture}
+\caption{A covering of the parent interval $[P_2,P_{14}]$. Shading
+shows the overlaps of successive intervals in the diagram. The ticks
+mark the points $P_k$ defined in Section~\ref{sec:testing-covering-criterion}.}
+\label{fig:covering-chain}
+\end{figure}
+
+\subsection{Testing the covering criterion}\label{sec:testing-covering-criterion}
+
+To find a chain as in Section~\ref{sec:covering-criterion}, we
+construct a graph with one vertex for each
+$J_i$. We add an edge between $i$ and $j$ whenever we verify that
+$J_i\cap J_j\ne\varnothing$. A path between two vertices gives a
+chain satisfying \eqref{eq:successor-overlap}.
+
+Figure~\ref{fig:covering-graph} shows how we construct the graph
+for Figure~\ref{fig:covering-chain} in two stages. Let
+$\gamma_0<\cdots<\gamma_n$ be the distinct endpoints of all candidate
+relative intervals and put $P_k=E_{\varepsilon,\varepsilon}(\gamma_k)$.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\small,
+    vertex/.style={circle,draw,minimum size=7.8mm,inner sep=1pt},
+    extreme/.style={vertex,fill=black!16,semithick}]
+  \foreach \stage/\offset in {1/0,2/8.2}{
+    \begin{scope}[xshift=\offset cm]
+      \node[extreme] (j\stage1) at (0,0) {$J_1$};
+      \node[extreme] (j\stage6) at (6.4,0) {$J_6$};
+      \foreach \i/\x/\y in {2/0.8/1.15,3/1.6/0,4/2.35/-1.15,
+                            5/4.8/0,7/4.05/-1.15,8/3.2/1.15}
+        \node[vertex] (j\stage\i) at (\x,\y) {$J_{\i}$};
+      \foreach \a/\b in {1/2,1/3,2/3,3/4,7/5,5/6}
+        \draw[semithick] (j\stage\a) -- (j\stage\b);
+      \node[below] at (3.2,-1.72) {Stage \stage};
+    \end{scope}
+  }
+  \draw[thick,densely dashed] (j24) -- (j27);
+\end{tikzpicture}
+\caption{The shaded vertices $J_1$ and $J_6$ reach the left and right
+ends of the parent interval, respectively. The dashed edge added in
+the second stage joins their components.}
+\label{fig:covering-graph}
+\end{figure}
+
+In the first stage, we use two binary searches for each $J_i$.
+We seek indices $p_i$ and $q_i$, as small and as large as possible,
+respectively, for which we can verify that
+\[
+  \ell_i\leq P_{p_i},\qquad P_{q_i}\leq h_i.
+\]
+An inconclusive comparison may cause us to miss a point, but
+$[P_{p_i},P_{q_i}]\subseteq J_i$ whenever both indices are recorded
+and $p_i\leq q_i$. We join vertices whose ranges share a point $P_k$.
+In Figure~\ref{fig:covering-chain}, $J_1,J_2,J_3$ all contain $P_4$,
+and $J_3,J_4$ both contain $P_6$. Thus $J_1,\ldots,J_4$ together
+cover $[P_2,P_8]$. Similarly, $J_7,J_5,J_6$ cover $[P_9,P_{14}]$.
+
+In each connected component, choose $i$ with the smallest recorded
+$p_i$ and $j$ with the largest recorded $q_j$, provided both exist.
+For every row with $\gamma_{p_i}\leq\alpha<\beta\leq\gamma_{q_j}$,
+a path from $i$ to $j$ then gives a chain satisfying
+\eqref{eq:covering-criterion}.
+Once the covering criterion has been verified for every adopted row
+with the given $s,t,V$, no further edges need to be examined.
+
+Two intervals may overlap for every pair of words represented by
+the row even though no single index $k$ satisfies $P_k\in J_i\cap J_j$
+for all such pairs. If any rows remain, we proceed to the second
+stage. For vertices $i,j$ in different components, we test directly
+whether
+\[
+  h_i\geq\ell_j,\qquad h_j\geq\ell_i.
+\]
+If both inequalities are verified, we join the two components,
+update their extreme indices and repeat the covering test.
+In Figure~\ref{fig:covering-chain}, $J_4$ and $J_7$ overlap between
+$P_8$ and $P_9$. The dashed edge in Figure~\ref{fig:covering-graph}
+therefore completes the chain $J_1,J_3,J_4,J_7,J_5,J_6$ covering
+$[P_2,P_{14}]$. The vertex $J_8$ remains isolated.
+
+\begin{remark}
+One could construct the graph using only the direct overlap test
+of the second stage, checking \eqref{eq:covering-criterion} separately
+at the two ends of the parent T-interval. The first stage allows us
+to skip direct comparisons between intervals already connected
+through common points $P_k$.
+\end{remark}
+
+\subsection{Search and verification}\label{sec:search-verification}
+
+We describe a method for finding a nonempty closed table. Fix finite
+sets of states, ratio intervals and relative intervals, and let $G_0$
+consist of all candidate rows formed from these sets. We also fix a
+finite list of pairs of extensions to try. The choices used in our
+computations are described in Section~\ref{sec:results}.
+
+Starting with $G_0$, we successively delete rows according to the rule
+\begin{equation}\label{eq:table-search}
+  G_{n+1}=\{g\in G_n\mid
+  g\text{ passes the covering criterion with respect to }G_n\}.
+\end{equation}
+At each step we keep $G_n$ fixed until all its rows have been tested.
+A row may pass the test using a successor whose admissibility depends
+on a row deleted at this step. We therefore test the surviving rows
+again with respect to $G_{n+1}$ whenever a deletion occurs.
+
+Since $G_0$ is finite and $G_{n+1}\subseteq G_n$, we eventually reach
+an empty table or a nonempty table $G_N$ with $G_{N+1}=G_N$.
+In the latter case, every row of $G_N$ passes the test with respect
+to $G_N$ itself, so $G_N$ is a closed table by
+Section~\ref{sec:covering-criterion}. The criterion is only sufficient.
+In particular, deleting a row does not rule out the existence of a
+covering, and we make no claim that $G_N$ is maximal.
+
+To verify a given nonempty table $G$, it suffices to apply
+\eqref{eq:table-search} once with $G_0=G$ and check that $G_1=G$.
+This verification is independent of how $G$ was obtained and
+requires no record of the search.
 
 \section{Computational results}\label{sec:results}
 
-\subsection{Construction of the ordinary tables}
+\subsection{Construction of the ordinary tables}\label{sec:ordinary-tables}
 
-\subsection{Additional rows for Freiman's constant}
+We apply the search of Section~\ref{sec:search-verification} to
+$\mathcal F_1$ and $\mathcal F_2$, obtaining two \emph{ordinary tables}.
+
+We take one ordinary state for each key $\kappa(a)$ arising from a
+legal word $a$ over $\{1,2,3\}$ of length at least two. Ignoring parity
+for the moment, we have $3^2=9$ possibilities when $|\sigma(a)|\leq2$,
+since the last two digits determine $\sigma(a)$ in this case.
+When $|\sigma(a)|\geq3$, each possible value of $\sigma(a)$ determines
+the last two digits. The prefixes of length three or four give two
+further possibilities for $\mathcal F_1$ ($313$ and $3131$) and four
+for $\mathcal F_2$ ($313$, $3131$, $131$ and $1313$).
+Taking $a$ to be the two-digit word or the prefix in question and
+optionally prepending $2$ realizes both parities in each case.
+Thus we obtain $2(9+2)=22$ ordinary states for $\mathcal F_1$ and
+$2(9+4)=26$ for $\mathcal F_2$.
+
+Put $I=[1/4,4/5]$ and $R(w)=F_{w^t}(I)$ for each word $w$ over
+$\{1,2,3\}$. Since $F_d(I)\subseteq I$ for every $d\in\{1,2,3\}$,
+we have $R(dw)=F_{w^t}(F_d(I))\subseteq R(w)$. Thus
+$R(w)\subseteq R(w')$ whenever $w'$ is a suffix of $w$.
+
+The last two digits of $a$ appear in reverse order at the start of
+$[0;a^t]=r_a$. We retain them even when $|\sigma(a)|<2$
+to narrow the range of $r_a$ in the endpoint comparisons.
+Let $w$ be the suffix of $a$ of length $\max\{2,|\sigma(a)|\}$.
+We take the state $s=(\kappa(a),R_s,\xi)$ with
+\begin{equation}\label{eq:ordinary-state}
+  R_s=R(w),\qquad F_a(\xi)=\min K(a).
+\end{equation}
+The key determines both $w$ and the minimizing continuation defining
+$\xi$. Let $\mathcal S$ denote the set of ordinary states so obtained.
+
+For every $s\in\mathcal S$ and every legal extension $u$ from $s$,
+there is a unique $s'\in\mathcal S$ such that
+$s\xrightarrow{u}s'$.
+
+Indeed, let $a$ be a word used to construct $s$. The only possible
+destination is the unique state $s'\in\mathcal S$ with key $\kappa(au)$.
+Let $w$ and $w'$ be the suffixes retained for $a$ and $au$, respectively.
+Since $\sigma(au)$ is a suffix of $\sigma(a)u$ and $|w|\geq2$,
+$w'$ is a suffix of $wu$. Hence
+\[
+  F_{u^t}(R_s)=R(wu)\subseteq R(w')=R_{s'}.
+\]
+
+For the derivative ratio we use a family $\mathcal V$ of intervals
+$[\rho^i,\rho^{i+1}]$
+of constant relative width, with $\rho=51/50$. We take
+$-155\leq i\leq154$ for $\mathcal F_1$ and $-140\leq i\leq140$
+for $\mathcal F_2$. Both tables use the relative intervals
+\[
+  \mathcal P=\{[0,1]\}\cup
+  \bigl\{[j/32,(j+2)/32]:0\leq j\leq30\bigr\}.
+\]
+Consecutive intervals of length $2/32$ overlap by $1/32$.
+By merging them we can form any $[j/32,k/32]$
+with integers $0\leq j<k\leq32$ and $k-j\geq2$. We start with
+all rows in $G_0=\mathcal S^2\times\mathcal V\times\mathcal P$.
+
+We try all pairs of extensions $(u,v)$ with $1\leq |u|+|v|\leq3$.
+To cover points near the left endpoint of $H(a,b)$, we also try
+extensions of equal length $m$ that follow the continuations
+attaining $\min K(a)$ and $\min K(b)$ through the first $m-1$
+digits, with the last digit on each side free. We take $1\leq m\leq6$
+for $\mathcal F_1$ and $1\leq m\leq10$ for $\mathcal F_2$.
+For example, take $a=322$ and $b=431$ with $\mathcal F=\mathcal F_1$.
+Both minimizing continuations begin with $131312$. For $m=3$ we
+keep the first two digits $13$ and try all nine pairs
+\[
+  (u,v)\in\{131,132,133\}^2.
+\]
+
+For $\mathcal F_1$ we also try all pairs of cyclic shifts of $131213$.
+One such pair is $(131213,313121)$, which we shall use in
+Section~\ref{sec:freiman-rows}. In all cases we discard any pair
+for which $au$ or $bv$ is illegal.
+
+Table~\ref{tab:ordinary-tables} gives the number of candidate rows
+$|\mathcal S|^2|\mathcal V||\mathcal P|$ and the number of adopted
+rows. For each of the two resulting tables, we verified that every
+adopted row passes the covering criterion with respect to that table.
+Thus both ordinary tables are closed.
+
+\begin{table}[H]
+\centering\small
+\caption{Candidate and adopted rows in the ordinary tables.}
+\label{tab:ordinary-tables}
+\begin{tabular}{@{}crrrrr@{}}
+\toprule
+$\mathcal F$ & $|\mathcal S|$ & $|\mathcal V|$ & $|\mathcal P|$
+  & Candidates & Adopted \\
+\midrule
+$\mathcal F_1$ & 22 & 310 & 32 & $4\,801\,280$ & $3\,464\,816$ \\
+$\mathcal F_2$ & 26 & 281 & 32 & $6\,078\,592$ & $4\,260\,954$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}
+We repeated the search with $I=[0,1]$ in place of $[1/4,4/5]$,
+keeping all other parameters fixed. For $\mathcal F_1$ we obtained
+a closed table with $3\,416\,306$ rows. For $\mathcal F_2$ the search
+deleted all candidate rows in $44$ rounds.
+\end{remark}
+
+\subsection{Additional rows for Freiman's constant}\label{sec:freiman-rows}
 
 \subsection{Initial intervals}
+
+A transition $s\xrightarrow{u}s'$ gives $r_{au}\in R_{s'}$ provided
+that $r_a\in R_s$. For an initial word $a$, knowing its key alone
+need not suffice to establish $r_a\in R_s$. Hence, when applying a row
+$(s,t,V,[\alpha,\beta])$ to initial words $a,b$, we check that
+$\kappa(a)$ and $\kappa(b)$ are the keys of $s$ and $t$, respectively,
+and verify directly that $[0;a^t]\in R_s$ and $[0;b^t]\in R_t$.
 
 \subsection{Verification of the computational propositions}
 
