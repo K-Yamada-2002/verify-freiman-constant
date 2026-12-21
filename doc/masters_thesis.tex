@@ -699,7 +699,7 @@ Hence the first row gives an interval starting at Freiman's constant,
 \]
 
 We defer the verification of the following proposition to
-Section~\ref{sec:results}.
+Section~\ref{sec:computational-verification}.
 
 \begin{proposition}\label{prop:hall-ray}
 We have $B_{\mathcal F_1}\leq 4\sqrt{462}/19<c_{\mathrm F}$.
@@ -757,7 +757,7 @@ enough to reach both the left endpoint of $I_1$ and the interval $I_2$.
 As in Section~\ref{sec:hall-ray}, write $J=J_{p/32,q/32}(a,b)$ for
 the T-interval in row $j$. We use $\mathcal F_1$ for rows $1$--$14$
 and $\mathcal F_2$ for rows $15$--$24$. The following proposition
-will be verified in Section~\ref{sec:results}.
+will be verified in Section~\ref{sec:computational-verification}.
 
 \begin{proposition}\label{prop:below-ray}
 We have
@@ -1565,24 +1565,159 @@ We verified that every row passes the covering criterion with
 respect to the enlarged table.
 Thus the enlarged table is closed.
 
+\subsection{Noncentral bounds}\label{sec:noncentral-bounds}
+
+Let $\mathcal F$ be either $\mathcal F_1$ or $\mathcal F_2$.
+We seek a bound $\Theta$ as in Lemma~\ref{lem:markov}, valid for
+all completions of a fixed block $(a,b;c)$.
+We first compute $B_{\mathcal F}$, the largest local
+value on a legal bi-infinite sequence over $\{1,2,3\}$. For a legal
+word $h$, put
+\[
+  E(h)=\{[0;u]:u\in\{1,2,3\}^{\mathbb N},\ hu\text{ is legal}\}.
+\]
+The extrema of $E(h)$ are attained by eventually periodic tails
+as in Section~\ref{sec:state-transitions}. We evaluate and compare
+them exactly as real algebraic numbers.
+
+Let $w=d_{-2}d_{-1}d_0d_1d_2$ be a legal word over $\{1,2,3\}$.
+Since the forbidden words are palindromes of length five, the two
+tails outside $w$ can be chosen independently, using $w^t$ on the
+left and $w$ on the right. Both two-digit maps are increasing, so
+the largest value at the middle digit is
+\[
+  d_0+F_{d_{-1}d_{-2}}(\max E(w^t))
+     +F_{d_1d_2}(\max E(w)).
+\]
+Maximizing over the $242$ legal words for $\mathcal F_1$ and the
+$241$ for $\mathcal F_2$, we obtain
+\[
+  B_{\mathcal F_1}=\frac{4\sqrt{462}}{19},\qquad
+  B_{\mathcal F_2}=\frac{4\sqrt{41667}}{181}.
+\]
+In both cases the maximum is attained at $21313$ and its reversal.
+
+Write $a=a_1\cdots a_n$ and $b=b_1\cdots b_m$. In a completion
+\[
+  z=\ldots,u_2,u_1,
+  \underbrace{a_n,\ldots,a_1,c^*,b_1,\ldots,b_m}_{\text{fixed block}},
+  v_1,v_2,\ldots,
+\]
+we first consider a position $i\ne0$ in the fixed block. Read the
+fixed digits on either side of $z_i$ outwards to obtain words $p$
+on the left and $q$ on the right. The maximum of $\lambda_i(z)$
+over all completions is
+\[
+  z_i+\max_{x\in E(a)}F_p(x)+\max_{y\in E(b)}F_q(y).
+\]
+By monotonicity, it suffices to check the extrema of $E(a)$ and $E(b)$.
+Let $C$ be the largest of these bounds over the noncentral positions
+in the fixed block.
+
+To bound the local value at a digit $v_k$ in the right tail,
+we keep the entire tail $v$ and replace the digits to its left
+to obtain a sequence $z'\in X_{\mathcal F}$, as in
+Figure~\ref{fig:noncentral-tail}. Since $\lambda_{m+k}(z')\leq
+B_{\mathcal F}$, it remains to estimate how much larger
+$\lambda_{m+k}(z)$ can be.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\normalsize,inner sep=0pt,
+    reading/.style={->,>=stealth,semithick}]
+  \fill[black!12] (2.52,-0.77) rectangle (3.16,0.77);
+  \draw[densely dashed] (0,-0.99) -- (0,0.99);
+  \node[anchor=base east] at (-0.17,0.31)
+    {$z=\ldots,u_2,u_1,a_n,\ldots,a_1,c^*,b_1,\ldots,b_m$};
+  \node[anchor=base east] at (-0.17,-0.50)
+    {$z'=\ldots,w_4,w_3,w_2,w_1$};
+  \foreach \h in {0.31,-0.50}{
+    \node[anchor=base west] at (0.17,\h) {$v_1,\ldots,v_{k-1},$};
+    \node[anchor=base] at (2.84,\h) {$v_k$};
+    \node[anchor=base west] at (3.16,\h) {$,v_{k+1},\ldots$};
+  }
+  \draw[reading] (-0.17,0.87) -- (-6.30,0.87)
+    node[midway,above=3pt] {$x$};
+  \draw[reading] (-0.17,-0.87) -- (-3.10,-0.87)
+    node[midway,below=3pt] {$y$};
+  \draw[reading] (2.48,0.87) -- (0.17,0.87)
+    node[midway,above=3pt] {$p$};
+  \draw[reading] (2.48,-0.87) -- (0.17,-0.87)
+    node[midway,below=3pt] {$p$};
+\end{tikzpicture}
+\caption{The two sequences agree to the right of the dashed line.
+Reading left from the shaded digit gives the same word $p$ in
+both rows, followed by tails of values $x$ and $y$, respectively.}
+\label{fig:noncentral-tail}
+\end{figure}
+
+Write $w=w_1w_2\ldots$ for the new digits read to the left from
+the dashed line. The continued fractions at this boundary are
+\[
+  x=[0;b^t c a u]=F_{b^t c a}([0;u]),\qquad y=[0;w].
+\]
+Let $x_-,x_+$ be the minimum and maximum of $F_{b^t c a}$ on $E(a)$.
+For $d=v_1v_2v_3v_4$, the possible values of $y$ form exactly
+$E(d^t)$. Indeed, a forbidden word crossing the dashed line uses
+at most four digits of $v$. Since $\mathcal F$ is closed under
+reversal, $z'$ is legal if and only if $d^t w$ is legal.
+
+Write $y_-=\min E(d^t)$ and $y_+=\max E(d^t)$. The amount by
+which $[x_-,x_+]$ extends beyond $[y_-,y_+]$ on either side is
+bounded by
+\[
+  \delta_R(d)=\max\{0,\,y_--x_-,\,x_+-y_+\}.
+\]
+Define $\delta_L(d)$ by interchanging $a$ and $b$, and put
+\[
+  \Delta=\max\left\{
+    \max_{\substack{d\in\{1,2,3\}^4\\ bd\text{ legal}}}\delta_R(d),
+    \max_{\substack{d\in\{1,2,3\}^4\\ ad\text{ legal}}}\delta_L(d)
+  \right\}.
+\]
+
+\begin{lemma}\label{lem:noncentral-bound}
+For every completion $z$ of $(a,b;c)$, we have
+\[
+  \lambda_i(z)\leq B_{\mathcal F}+\Delta
+  \qquad\text{if } i<-n \text{ or } i>m.
+\]
+Consequently, in Lemma~\ref{lem:markov} we may take
+\[
+  \Theta=\max\{C,\,B_{\mathcal F}+\Delta\}.
+\]
+\end{lemma}
+
+\begin{proof}
+Fix $k\geq1$ and consider the digit $v_k$ at position $m+k$.
+Reading left from $v_k$ in Figure~\ref{fig:noncentral-tail}, we
+first read $p=v_{k-1}\cdots v_1$, with $p=\varepsilon$ for $k=1$.
+Since $v_k$ and all digits to its right are unchanged,
+\[
+  \lambda_{m+k}(z)-\lambda_{m+k}(z')=F_p(x)-F_p(y).
+\]
+We may choose $w$ separately for each $k$. If $F_p$ is increasing,
+take $y=y_+$, so $x-y\leq\delta_R(d)$. Otherwise take $y=y_-$,
+so $y-x\leq\delta_R(d)$. In either case, monotonicity and
+\eqref{eq:tail-bound} give $F_p(x)-F_p(y)\leq\delta_R(d)$.
+Thus
+\[
+  \lambda_{m+k}(z)\leq\lambda_{m+k}(z')+\delta_R(d)
+  \leq B_{\mathcal F}+\Delta.
+\]
+The same argument with $a$ and $b$ interchanged applies to the
+left tail. The second assertion follows from the definition of $C$.
+\end{proof}
+
 \subsection{Verification of the computational propositions}
 \label{sec:computational-verification}
 
-We verify the claims of Propositions~\ref{prop:hall-ray}
-and~\ref{prop:below-ray} used in Section~\ref{sec:main-proofs} to
-show that $[L_j,U_j]\subseteq L\cap M$. For each row $j$ of
-Tables~\ref{tab:hall-ray} and~\ref{tab:below-ray}, we first show
-that every point of $c+J$ occurs as the central value of a completion
-of $(a,b;c)$, where $J=J_{p/32,q/32}(a,b)$. It then remains to
-bound the noncentral values and check the endpoints.
-
-\subsubsection{Inclusion in the sumsets}\label{sec:initial-intervals}
-
-By Section~\ref{sec:sumsets-markov}, it suffices for the first step
-to prove $J\subseteq K(a)+K(b)$. We use the enlarged closed table of
-Section~\ref{sec:freiman-rows} for Table~\ref{tab:hall-ray} and the
-ordinary closed tables of Section~\ref{sec:ordinary-tables} for
-Table~\ref{tab:below-ray}.
+\begin{proof}[Proof of Propositions~\ref{prop:hall-ray} and~\ref{prop:below-ray}]
+Fix a row $j$ of Table~\ref{tab:hall-ray} or~\ref{tab:below-ray}
+and write $J=J_{p/32,q/32}(a,b)$. To prove $J\subseteq K(a)+K(b)$,
+we use the enlarged closed table of Section~\ref{sec:freiman-rows}
+for Table~\ref{tab:hall-ray} and the ordinary closed tables of
+Section~\ref{sec:ordinary-tables} for Table~\ref{tab:below-ray}.
 
 For rows $1$--$4$, $6$, $12$--$14$, $16$--$29$ and $51$--$54$ of
 Table~\ref{tab:hall-ray} and all rows of Table~\ref{tab:below-ray},
@@ -1630,142 +1765,24 @@ $\kappa(313)$ cannot be used directly, since
 \]
 In this case, we use seven successors to cover $J$.
 
-\subsubsection{Noncentral bounds}\label{sec:noncentral-bounds}
+Section~\ref{sec:noncentral-bounds} gives the stated values of
+$B_{\mathcal F_1}$ and $B_{\mathcal F_2}$, with
+$B_{\mathcal F_1}<c_{\mathrm F}$. For each row, we applied
+Lemma~\ref{lem:noncentral-bound} to $(a,b;c)$ or to a shorter
+pair of prefixes with the same central digit, as explained after
+Lemma~\ref{lem:markov}. In every case we verified that
+$B_{\mathcal F}\leq\Theta\leq L_j$. Hence
+every completion $z$ of $(a,b;c)$ satisfies
+$\lambda_i(z)\leq L_j$ for all $i\ne0$.
 
-We now bound $\lambda_i(z)$ for all $i\ne0$ and all completions $z$
-of $(a,b;c)$. We first compute $B_{\mathcal F}$, the largest local
-value on a legal bi-infinite sequence over $\{1,2,3\}$. For a legal
-word $h$, put
-\[
-  E(h)=\{[0;u]:u\in\{1,2,3\}^{\mathbb N},\ hu\text{ is legal}\}.
-\]
-The extrema of $E(h)$ are attained by eventually periodic tails
-as in Section~\ref{sec:state-transitions}. We evaluate and compare
-them exactly as real algebraic numbers.
-
-Let $w=d_{-2}d_{-1}d_0d_1d_2$ be a legal word over $\{1,2,3\}$.
-Since the forbidden words are palindromes of length five, the two
-tails outside $w$ can be chosen independently, using $w^t$ on the
-left and $w$ on the right. Both two-digit maps are increasing, so
-the largest value at the middle digit is
-\[
-  d_0+F_{d_{-1}d_{-2}}(\max E(w^t))
-     +F_{d_1d_2}(\max E(w)).
-\]
-Maximizing over the $242$ legal words for $\mathcal F_1$ and the
-$241$ for $\mathcal F_2$, we obtain
-\[
-  B_{\mathcal F_1}=\frac{4\sqrt{462}}{19},\qquad
-  B_{\mathcal F_2}=\frac{4\sqrt{41667}}{181}.
-\]
-In both cases the maximum is attained at $21313$ and its reversal.
-
-Write $a=a_1\cdots a_n$ and $b=b_1\cdots b_m$. In a completion
-\[
-  z=\ldots,u_2,u_1,
-  \underbrace{a_n,\ldots,a_1,c^*,b_1,\ldots,b_m}_{\text{fixed block}},
-  v_1,v_2,\ldots,
-\]
-we first consider a position $i\ne0$ in the fixed block. Read the
-fixed digits on either side of $z_i$ outwards to obtain words $p$
-on the left and $q$ on the right. The maximum of $\lambda_i(z)$
-over all completions is
-\[
-  z_i+\max_{x\in E(a)}F_p(x)+\max_{y\in E(b)}F_q(y).
-\]
-By monotonicity, it suffices to check the extrema of $E(a)$ and $E(b)$.
-Let $C$ be the largest of these bounds over the noncentral positions
-in the fixed block.
-
-Now consider the digit $v_k$ at position $m+k$, where $k\geq1$.
-We keep the entire right tail $v$ and replace the digits to its left
-to obtain a sequence $z'\in X_{\mathcal F}$, as in
-Figure~\ref{fig:noncentral-tail}. Then $\lambda_{m+k}(z')\leq
-B_{\mathcal F}$. To bound $\lambda_{m+k}(z)$, we need only compare
-the two continued fractions read to the left of $v_k$.
-
-\begin{figure}[H]
-\centering
-\begin{tikzpicture}[font=\normalsize,inner sep=0pt,
-    reading/.style={->,>=stealth,semithick}]
-  \fill[black!12] (2.52,-0.77) rectangle (3.16,0.77);
-  \draw[densely dashed] (0,-0.99) -- (0,0.99);
-  \node[anchor=base east] at (-0.17,0.31)
-    {$z=\ldots,u_2,u_1,a_n,\ldots,a_1,c^*,b_1,\ldots,b_m$};
-  \node[anchor=base east] at (-0.17,-0.50)
-    {$z'=\ldots,w_4,w_3,w_2,w_1$};
-  \foreach \h in {0.31,-0.50}{
-    \node[anchor=base west] at (0.17,\h) {$v_1,\ldots,v_{k-1},$};
-    \node[anchor=base] at (2.84,\h) {$v_k$};
-    \node[anchor=base west] at (3.16,\h) {$,v_{k+1},\ldots$};
-  }
-  \draw[reading] (-0.17,0.87) -- (-6.30,0.87)
-    node[midway,above=3pt] {$x$};
-  \draw[reading] (-0.17,-0.87) -- (-3.10,-0.87)
-    node[midway,below=3pt] {$y$};
-  \draw[reading] (2.48,0.87) -- (0.17,0.87)
-    node[midway,above=3pt] {$p$};
-  \draw[reading] (2.48,-0.87) -- (0.17,-0.87)
-    node[midway,below=3pt] {$p$};
-\end{tikzpicture}
-\caption{The two sequences agree to the right of the dashed line.
-Reading left from the shaded digit gives the same word $p$ in
-both rows, followed by tails of values $x$ and $y$, respectively.}
-\label{fig:noncentral-tail}
-\end{figure}
-
-Write $w=w_1w_2\ldots$ for the new digits read to the left from
-the dashed line. The continued fractions at this boundary are
-\[
-  x=[0;b^t c a u]=F_{b^t c a}([0;u]),\qquad y=[0;w].
-\]
-Starting instead at $v_k$, we first read $p=v_{k-1}\cdots v_1$,
-with $p=\varepsilon$ for $k=1$. Since $v_k$ and all digits to
-its right are unchanged, we have
-\[
-  \lambda_{m+k}(z)-\lambda_{m+k}(z')=F_p(x)-F_p(y).
-\]
-
-We can choose $w$ separately for each $k$. Put $d=v_1v_2v_3v_4$.
-Since a forbidden word crossing the dashed line uses at most four
-digits of $v$ and $\mathcal F$ is closed under reversal, $z'$ is
-legal if and only if $d^t w$ is legal. Thus $y$ ranges over
-$E(d^t)$. Write $y_-=\min E(d^t)$ and $y_+=\max E(d^t)$.
-Let $x_-,x_+$ be the extrema of $F_{b^t c a}$ on $E(a)$, and put
-\[
-  \delta=\max\{0,\,y_--x_-,\,x_+-y_+\}.
-\]
-If $F_p$ is increasing, take $y=y_+$,
-so $x-y\leq\delta$. Otherwise take $y=y_-$, so $y-x\leq\delta$.
-In either case, monotonicity and \eqref{eq:tail-bound} give
-\[
-  \lambda_{m+k}(z)\leq\lambda_{m+k}(z')+\delta
-  \leq B_{\mathcal F}+\delta.
-\]
-
-Let $\Delta$ be the maximum of $\delta$ over all
-$d\in\{1,2,3\}^4$ with $bd$ legal and over the analogous choices
-on the left, interchanging $a$ and $b$. In Lemma~\ref{lem:markov}
-we may therefore take
-\[
-  \Theta=\max\{C,\,B_{\mathcal F}+\Delta\}.
-\]
-We verified $\Theta\leq L_j$ for every row of Tables~\ref{tab:hall-ray}
-and~\ref{tab:below-ray}, reusing bounds for shorter prefixes as
-noted after Lemma~\ref{lem:markov}.
-
-\subsubsection{Verification of the endpoints}\label{sec:verification-endpoints}
-
-For each row $j$ of Table~\ref{tab:hall-ray} or Table~\ref{tab:below-ray},
-we verified by exact comparison that
+Finally, for each row we verified by exact comparison that
 \[
   c+\ell(a,b)+\frac{p}{32}W(a,b)
   \leq L_j<U_j\leq
   c+\ell(a,b)+\frac{q}{32}W(a,b).
 \]
-Thus $[L_j,U_j]\subseteq c+J$. Together with the noncentral bounds
-established above, this completes the verification of
-Propositions~\ref{prop:hall-ray} and~\ref{prop:below-ray}.
+Thus $[L_j,U_j]\subseteq c+J$, as required.
+\end{proof}
 
 \section{Further questions}
 
