@@ -537,20 +537,18 @@ To conclude that $x\in M$, it suffices to show that no other position
 of $z$ gives a larger value.
 
 \begin{lemma}\label{lem:markov}
-Suppose that $J_{\alpha,\beta}(a,b)\subseteq K(a)+K(b)$ and write
-\[
-  c+J_{\alpha,\beta}(a,b)=[L_0,U_0].
-\]
+Suppose that $J_{\alpha,\beta}(a,b)\subseteq K(a)+K(b)$.
 Let $\Theta$ be an upper bound for $\lambda_i(z)$ over all completions
-$z$ of $(a,b;c)$ and all $i\ne 0$. If $\Theta\leq U_0$, then
+$z$ of $(a,b;c)$ and all $i\ne 0$. Then
 \[
-  [\max\{L_0,\Theta\},U_0]\subseteq M.
+  \bigl(c+J_{\alpha,\beta}(a,b)\bigr)\cap[\Theta,\infty)\subseteq M.
 \]
 \end{lemma}
 
 \begin{proof}
-Fix $x\in[\max\{L_0,\Theta\},U_0]$. Since $x-c\in K(a)+K(b)$, there
-exists a completion $z$ of $(a,b;c)$ such that $\lambda_0(z)=x$.
+Fix $x\in c+J_{\alpha,\beta}(a,b)$ with $x\geq\Theta$.
+Since $x-c\in K(a)+K(b)$, there exists a completion $z$ of
+$(a,b;c)$ such that $\lambda_0(z)=x$.
 For every $i\ne 0$ we have
 $\lambda_i(z)\leq\Theta\leq x$. Hence $\sup_{i\in\mathbb Z}\lambda_i(z)=x$,
 so $x\in M$.
@@ -1662,44 +1660,88 @@ $241$ for $\mathcal F_2$, we obtain
 \]
 In both cases the maximum is attained at $21313$ and its reversal.
 
-Let $C$ be the maximum of $\lambda_i(z)$ over all completions and
-all noncentral positions in $a^t c b$. At position $i$, read the
+Write $a=a_1\cdots a_n$ and $b=b_1\cdots b_m$. In a completion
+\[
+  z=\ldots,u_2,u_1,
+  \underbrace{a_n,\ldots,a_1,c^*,b_1,\ldots,b_m}_{\text{fixed block}},
+  v_1,v_2,\ldots,
+\]
+we first consider a position $i\ne0$ in the fixed block. Read the
 fixed digits on either side of $z_i$ outwards to obtain words $p$
-on the left and $q$ on the right. The maximum at $i$ is
+on the left and $q$ on the right. The maximum of $\lambda_i(z)$
+over all completions is
 \[
   z_i+\max_{x\in E(a)}F_p(x)+\max_{y\in E(b)}F_q(y).
 \]
 By monotonicity, it suffices to check the extrema of $E(a)$ and $E(b)$.
+Let $C$ be the largest of these bounds over the noncentral positions
+in the fixed block.
 
-Outside the fixed block, we compare $z$ with a sequence in
-$X_{\mathcal F}$ that agrees with $z$ on the tail under consideration.
-Consider first the right tail $v=v_1v_2\ldots$ following $b$.
-At $v_1$ the continued fraction looking to the left has value
+Now consider the digit $v_k$ at position $m+k$, where $k\geq1$.
+We keep the entire right tail $v$ and replace the digits to its left
+to obtain a sequence $z'\in X_{\mathcal F}$, as in
+Figure~\ref{fig:noncentral-tail}. Then $\lambda_{m+k}(z')\leq
+B_{\mathcal F}$. To bound $\lambda_{m+k}(z)$, we need only compare
+the two continued fractions read to the left of $v_k$.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\normalsize,inner sep=0pt,
+    reading/.style={->,>=stealth,semithick}]
+  \fill[black!12] (2.52,-0.77) rectangle (3.16,0.77);
+  \draw[densely dashed] (0,-0.99) -- (0,0.99);
+  \node[anchor=base east] at (-0.17,0.31)
+    {$z=\ldots,u_2,u_1,a_n,\ldots,a_1,c^*,b_1,\ldots,b_m$};
+  \node[anchor=base east] at (-0.17,-0.50)
+    {$z'=\ldots,w_4,w_3,w_2,w_1$};
+  \foreach \h in {0.31,-0.50}{
+    \node[anchor=base west] at (0.17,\h) {$v_1,\ldots,v_{k-1},$};
+    \node[anchor=base] at (2.84,\h) {$v_k$};
+    \node[anchor=base west] at (3.16,\h) {$,v_{k+1},\ldots$};
+  }
+  \draw[reading] (-0.17,0.87) -- (-6.30,0.87)
+    node[midway,above=3pt] {$x$};
+  \draw[reading] (-0.17,-0.87) -- (-3.10,-0.87)
+    node[midway,below=3pt] {$y$};
+  \draw[reading] (2.48,0.87) -- (0.17,0.87)
+    node[midway,above=3pt] {$p$};
+  \draw[reading] (2.48,-0.87) -- (0.17,-0.87)
+    node[midway,below=3pt] {$p$};
+\end{tikzpicture}
+\caption{The two sequences agree to the right of the dashed line.
+Reading left from the shaded digit gives the same word $p$ in
+both rows, followed by tails of values $x$ and $y$, respectively.}
+\label{fig:noncentral-tail}
+\end{figure}
+
+Write $w=w_1w_2\ldots$ for the new digits read to the left from
+the dashed line. The continued fractions at this boundary are
 \[
-  x=F_{b^t c a}([0;u]),
+  x=[0;b^t c a u]=F_{b^t c a}([0;u]),\qquad y=[0;w].
 \]
-where $u$ is the tail following $a$ on the left. Let $x_-,x_+$
-be the minimum and maximum of $F_{b^t c a}$ on $E(a)$.
-In a sequence in $X_{\mathcal F}$ with the same right tail $v$,
-the possible values in place of $x$ form exactly $E(d^t)$, where
-$d=v_1v_2v_3v_4$. Indeed, any forbidden word crossing the boundary
-uses at most four digits of $v$, and $\mathcal F$ is closed under
-reversal.
+Starting instead at $v_k$, we first read $p=v_{k-1}\cdots v_1$,
+with $p=\varepsilon$ for $k=1$. Since $v_k$ and all digits to
+its right are unchanged, we have
+\[
+  \lambda_{m+k}(z)-\lambda_{m+k}(z')=F_p(x)-F_p(y).
+\]
 
-Write $y_-=\min E(d^t)$ and $y_+=\max E(d^t)$, and put
+We can choose $w$ separately for each $k$. Put $d=v_1v_2v_3v_4$.
+Since a forbidden word crossing the dashed line uses at most four
+digits of $v$ and $\mathcal F$ is closed under reversal, $z'$ is
+legal if and only if $d^t w$ is legal. Thus $y$ ranges over
+$E(d^t)$. Write $y_-=\min E(d^t)$ and $y_+=\max E(d^t)$.
+Let $x_-,x_+$ be the extrema of $F_{b^t c a}$ on $E(a)$, and put
 \[
   \delta=\max\{0,\,y_--x_-,\,x_+-y_+\}.
 \]
-At $v_k$ the left continued fraction is $F_p(x)$ with
-$p=(v_1\cdots v_{k-1})^t$. If $F_p$ is increasing, take $y=y_+$,
+If $F_p$ is increasing, take $y=y_+$,
 so $x-y\leq\delta$. Otherwise take $y=y_-$, so $y-x\leq\delta$.
 In either case, monotonicity and \eqref{eq:tail-bound} give
 \[
-  F_p(x)\leq F_p(y)+\delta.
+  \lambda_{m+k}(z)\leq\lambda_{m+k}(z')+\delta
+  \leq B_{\mathcal F}+\delta.
 \]
-The digit $v_k$ and the continued fraction to its right are
-unchanged by this replacement. Thus
-$\lambda_{|b|+k}(z)\leq B_{\mathcal F}+\delta$ for every $k\geq1$.
 
 Let $\Delta$ be the maximum of $\delta$ over all
 $d\in\{1,2,3\}^4$ with $bd$ legal and over the analogous choices
@@ -1711,6 +1753,19 @@ we may therefore take
 We verified $\Theta\leq L_j$ for every row of Tables~\ref{tab:hall-ray}
 and~\ref{tab:below-ray}, reusing bounds for shorter prefixes as
 noted after Lemma~\ref{lem:markov}.
+
+\subsubsection{Verification of the endpoints}\label{sec:verification-endpoints}
+
+For each row $j$ of Table~\ref{tab:hall-ray} or Table~\ref{tab:below-ray},
+we verified by exact comparison that
+\[
+  c+\ell(a,b)+\frac{p}{32}W(a,b)
+  \leq L_j<U_j\leq
+  c+\ell(a,b)+\frac{q}{32}W(a,b).
+\]
+Thus $[L_j,U_j]\subseteq c+J$. Together with the noncentral bounds
+established above, this completes the verification of
+Propositions~\ref{prop:hall-ray} and~\ref{prop:below-ray}.
 
 \section{Further questions}
 
