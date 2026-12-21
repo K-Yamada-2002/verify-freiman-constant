@@ -1016,7 +1016,8 @@ Since $0<V_-\leq S_{\xi,\eta}(a,b)\leq V_+$,
   \frac{E_{u,v}(\gamma)-E_{u',v'}(\gamma')}{|F_a'(\xi)|}
   \geq L_a+\min\{V_-L_b,V_+L_b\}.
 \]
-We compute these bounds using interval arithmetic with outward rounding.
+We compute these bounds using interval arithmetic with outward rounding
+(Appendix~\ref{app:implementation}).
 A nonnegative lower bound proves $E_{u,v}(\gamma)\geq E_{u',v'}(\gamma')$
 for every pair represented by the row. A negative lower bound is
 inconclusive.
@@ -1940,23 +1941,167 @@ $j$ & ID & $a$ & $b$ & $c$ & $p$ & $q$ & $L_j$ & $U_j$ \\
 \endgroup
 
 \clearpage
-\section{Implementation details}
+\section{Implementation details}\label{app:implementation}
 
+\begingroup
+\linespread{1.06}\selectfont
+\subsection{Exact arithmetic}
+
+SageMath evaluates the eventually periodic tails of
+Section~\ref{sec:state-transitions} as real algebraic numbers.
+Before rounding, we identify equal tails to combine their coefficients
+in Section~\ref{sec:comparison}. We also detect equal constant
+derivative factors in \eqref{eq:ratio-transition} and use $V'=V$
+in that case.
+
+In Section~\ref{sec:computational-verification} we use exact rational
+and algebraic arithmetic to check the finite covers and compute
+$(c+J)\cap[\Theta,\infty)$ with $\Theta$ as in Lemma~\ref{lem:noncentral-bound}.
+Rounding these intervals inwards to nine decimal places in
+Table~\ref{tab:hall-ray} and twelve in Table~\ref{tab:below-ray},
+while keeping $c_{\mathrm F}$ exact, preserves the required coverage.
+
+\subsection{Interval arithmetic}
+
+The C++ program uses $D=2^{48}$ for the ordinary tables and $D=2^{56}$
+for the enlarged table. It rounds $[l,h]$ outwards to
+$[\lfloor Dl\rfloor/D,\lceil Dh\rceil/D]$. Products and quotients
+use all four endpoint pairs, with division restricted to positive
+divisor intervals.
+
+Consider the first term on the right of \eqref{eq:endpoint-comparison}.
+As in Section~\ref{sec:comparison}, write
+\[
+  \frac{A_u(\gamma)-A_{u'}(\gamma')}{|F_a'(\xi)|}
+  =\sum_i c_i X_i,\qquad
+  X_i=\frac{F_a(z_i)-F_a(w_i)}{|F_a'(\xi)|}.
+\]
+The relative endpoints are multiples of $1/D$, so $c_i=m_i/D$
+for nonnegative integers $m_i$. If $X_i\in[l_i/D,h_i/D]$, then
+\[
+  \sum_i c_i X_i\in
+  \left[\frac{\sum_i m_i l_i}{D^2},\,
+        \frac{\sum_i m_i h_i}{D^2}\right].
+\]
+We round only after summing the numerators, and proceed likewise for $B_v$.
+
+The positive coefficients initially sum to $(1-\gamma)+\gamma=1$.
+Cancellation between terms with the same tail can reduce this sum.
+Hence $\sum_i m_i=D\sum_i c_i\leq D$.
+Since $l_i,h_i$ are signed $64$-bit integers and $D\leq2^{56}$,
+\[
+  \left|\sum_i m_i l_i\right|
+  \leq\sum_i m_i|l_i|\leq 2^{63}D\leq 2^{119}.
+\]
+The same bound holds for the upper endpoint. Thus both sums fit in
+signed $128$-bit integers. The program stops if a rounded numerator
+does not fit in $64$ bits.
+
+Write $t_0<\cdots<t_N$ for the powers of $\rho=51/50$ used in
+Section~\ref{sec:ordinary-tables}, inserting the six endpoints of
+$V,V_3,V_4$ for the enlarged table of Section~\ref{sec:freiman-rows}.
+Put $\widehat V_k=[t_k,t_{k+1}]$. Given $V'\subseteq[l,h]$ from
+\eqref{eq:ratio-transition}, we certify
+\[
+  V'\subseteq\bigcup_{k=i}^{j-1}\widehat V_k=[t_i,t_j]
+  \qquad\text{if}\qquad
+  t_i\leq\frac{\lceil Dt_i\rceil}{D}
+  \leq l\leq h
+  \leq\frac{\lfloor Dt_j\rfloor}{D}\leq t_j.
+\]
+We discard the transition pair if $[t_0,t_N]$ fails this test or if the
+rounded lower bound for $d_{u,\xi,\xi'}(r_a)$ is zero.
+Each proposed relative interval requires an adopted row for every
+$\widehat V_k$ with $i\leq k<j$.
+
+We require a nonnegative lower bound for the difference in
+\eqref{eq:endpoint-comparison}. Insufficient precision can prevent
+certification but cannot produce a false covering.\par
+\endgroup
+
+\clearpage
 \section{Reproducibility}\label{app:reproducibility}
 
-The file \path{certificates/freiman_endpoint.json} defines the five
-additional rows of Section~\ref{sec:freiman-rows}. For each row,
-the field \texttt{successors} lists the pairs of words to append
-and the corresponding target states. The relative intervals of the
-admissible successors are determined from the adopted rows during
-verification.
+\begingroup
+\linespread{1.06}\selectfont
+\subsection{Verification procedure}
 
-The file \path{certificates/ray.json} records the initial intervals
-of Appendix~\ref{app:hall-ray} under \texttt{endpoint.rows}.
-When an entry has an \texttt{entrance} field, its value is a
-zero-based index into \texttt{endpoint.entrances}, which contains
-the finite covers checked separately from the closure of the table.
+The source code and certificates are available at
+\begin{center}
+  \url{https://github.com/K-Yamada-2002/verify-freiman-constant}
+\end{center}
+% Final version: add the commit hash of the verified code and certificates.
+To reproduce the finite checks, install SageMath and a C++17 compiler
+with support for signed $128$-bit integers. From the root of the
+repository, run
+\begin{center}
+  \texttt{sage -python -B verify.py}
+\end{center}
+For each of the three tables, the program regenerates the numerical
+input and metadata and compares them with the saved files. It checks
+every adopted row against the fixed table, verifying closure without
+repeating the search (Section~\ref{sec:search-verification}).
 
+It then checks the finite covers and noncentral bounds of
+Section~\ref{sec:computational-verification}. It verifies that each
+retained interval lies in $[B_{\mathcal F},\infty)$ for the relevant
+$\mathcal F$ (Section~\ref{sec:markov-lagrange}) and that their union
+covers the stated targets. On success it exits with status zero and
+prints a JSON report with the top-level field \verb|"passed": true|.
+
+One complete run took approximately $134$ seconds on an Apple M3
+running macOS 27.0 with SageMath 10.2 and Apple Clang 17.0.0.
+
+\subsection{Certificates}
+
+The directory \path{certificates/} contains three files for each
+table. The \path{.dat} file stores the numerical input and the
+\path{.meta.json} file records the parameters used to generate it.
+The \path{.alive.bin} file indicates which rows were adopted.
+
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+File & Contents \\
+\midrule
+\path{original.*} & Ordinary table for $\mathcal F_1$ \\
+\path{table.*} & Ordinary table for $\mathcal F_2$ \\
+\path{endpoint.*} & Enlarged table for Freiman's constant \\
+\path{freiman_endpoint.json} & The five additional rows $g_0,\ldots,g_4$ and their extensions \\
+\path{ray.json} & Initial intervals for Hall's ray and their finite covers \\
+\path{roots.json} & The $24$ initial intervals in Appendix~\ref{app:below-ray} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+For each additional row, \texttt{successors} in
+\path{freiman_endpoint.json} lists the extension pairs and target
+states. The verifier reads these lists from \path{endpoint.meta.json}
+and obtains the relative intervals from the adopted rows.
+
+The list \texttt{endpoint.rows} in \path{ray.json} contains $85$
+initial intervals covering $[c_{\mathrm F},6]$. The $54$ entries
+identified by the IDs in Appendix~\ref{app:hall-ray} already cover
+$[c_{\mathrm F},c_{\mathrm F}+1]$, which suffices for the argument
+of Section~\ref{sec:hall-ray}.
+
+Suppose that admissible T-intervals with the same words $a,b$ cover
+the initial T-interval. The fields \texttt{state\_pair\_id} and
+\texttt{bin} identify the state pair $(s,t)$ and the derivative
+ratio interval $V$, respectively. The field \texttt{types} lists
+the indices of the adopted relative intervals covering $[p/32,q/32]$.
+
+When a cover by successors is needed, the field \texttt{entrance}
+instead gives its zero-based index in \texttt{endpoint.entrances}.
+For example, row $5$ of Table~\ref{tab:hall-ray} has \verb|"entrance": 0|,
+so the first entry lists the seven successors of
+Section~\ref{sec:computational-verification}. The verifier applies
+the same checks to each successor and verifies that their union
+covers $J_{3/32,28/32}(313,313)$.\par
+\endgroup
+
+\clearpage
 \begin{thebibliography}{9}
 \bibitem{EMM}
 H.~Erazo, C.~Matheus and C.~G.~Moreira,
