@@ -31,7 +31,14 @@ The Freiman table splits the 310 ratio bins of `original` at six additional
 endpoints. Copying the adopted ordinary rows to the refined grid gives
 3,503,558 rows. Adding five rows gives 3,503,563. Rows 0–2 use minimizing
 tails and rows 3–4 use $[0;\overline{3}]$ on both sides. Rows 1 and 2 both
-enter row 4. The table has 32 states, 316 ratio bins and 34 relative intervals.
+enter row 4. The table has 32 state IDs, 316 ratio bins and 34 relative intervals.
+
+Section 6.2 of the [thesis](../doc/out/masters_thesis.pdf) gives the exact
+decimal bounds stored as fractions in `freiman_endpoint.json`. Rows 3 and 4
+share both mathematical states, with $R_\zeta=[0.30277,0.30281]$ on both
+sides. Their ratio intervals are $[8.43192,8.43193]$ and $[8.42597,8.42598]$.
+Separate IDs keep their successor lists distinct. The numeric checker
+rounds bounds outwards at 56 bits.
 
 The 360 pairs in `endpoint.dat` consist of 141 ordinary pairs and five
 separate lists of 69, 56, 56, 18 and 20 pairs. Source-specific transition

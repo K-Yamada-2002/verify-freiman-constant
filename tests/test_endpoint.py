@@ -13,8 +13,9 @@ from sage.all import AA, QQ, identity_matrix, matrix
 
 from prepare import (extension_r_bounds, read_anchor, read_rows, read_states,
                      representative_prefixes, tail_endpoints)
-from verify_intervals import (check_lagrange_inclusion, check_markov_intervals, check_target_intervals,
-                              prefix_r, verify_intervals)
+from verify_intervals import (NoncentralBounds, check_lagrange_inclusion, check_markov_intervals,
+                              check_noncentral_bounds, check_target_intervals, prefix_r,
+                              verify_intervals)
 import verify
 
 HERE = Path(__file__).resolve().parents[1]
@@ -71,7 +72,10 @@ class EndpointTests(unittest.TestCase):
         self.assertEqual(claim['interval'][0], constant)
         self.assertGreater(claim['interval'][1], constant)
         self.assertTrue(claim['in_L'])
-        self.assertLess(groups['test']['upper_bound_records'][0]['theta'], constant)
+        record = groups['test']['upper_bound_records'][0]
+        self.assertEqual(record['delta'], 0)
+        self.assertEqual(record['theta'], record['core_upper'])
+        self.assertLess(record['theta'], constant)
         self.assertEqual(row['state_pair_id'], 727)
 
     def markov(self, table, row=None):
@@ -114,28 +118,68 @@ class EndpointTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'start exactly at c_F'):
             check_target_intervals(groups, freiman_endpoint=True)
 
-    def test_large_noncentral_bound_is_rejected_and_fallback_is_used(self):
-        with patch('verify_intervals.compatible_past_bound', return_value=QQ(5)):
+    def test_boundary_excess_at_both_ends(self):
+        forbidden = ('31313',)
+        bounds = NoncentralBounds(forbidden)
+        # These four-digit continuations attain the worst lower and upper
+        # excesses, respectively. Compute the inward values by matrix action.
+        for near, other, first, lower in [('12', '21', '1313', True),
+                                           ('121', '13', '3131', False)]:
+            with self.subTest(near=near):
+                m = cf_matrix(near[::-1] + '4' + other)
+                inward = [(m[0,0]*t + m[0,1]) / (m[1,0]*t + m[1,1])
+                          for t in tail_endpoints(other, '', forbidden)]
+                legal = tail_endpoints(first[::-1], '', forbidden)
+                expected = min(legal) - min(inward) if lower else max(inward) - max(legal)
+                self.assertGreater(expected, 0)
+                self.assertEqual(bounds.boundary_excess(near, other, 4), expected)
+
+    def test_boundary_excess_can_determine_theta_on_either_side(self):
+        # Only the '12' side contributes. Swapping the words must leave
+        # the bound unchanged, including the clipping of the test interval.
+        rows = [dict(a='12', b='21', center=4), dict(a='21', b='12', center=4)]
+        groups = check_noncentral_bounds({'test': {'rows': rows}}, {'test': self.table()},
+                                         {'test': [(QQ(4), QQ(6))] * 2})
+        records = groups['test']['upper_bound_records']
+        self.assertEqual(len(records), 2)
+        delta = NoncentralBounds(('31313',)).boundary_excess('12', '21', 4)
+        self.assertGreater(delta, 0)
+        theta = 4*AA(462).sqrt()/19 + delta
+        for record in records:
+            self.assertEqual(record['delta'], delta)
+            self.assertLess(record['core_upper'], theta)
+            self.assertEqual(record['theta'], theta)
+        self.assertEqual(groups['test']['intervals'], [(theta, QQ(6))] * 2)
+
+    def test_below_ray_positive_excess_is_dominated_by_core(self):
+        # Appendix B, row 18. The inward range extends just below the
+        # compatible range, but B + delta is still below the core maximum.
+        row = dict(a='1213', b='131211', center=3)
+        table = {'meta': {'language': '31313,13131'}}
+        group = check_noncentral_bounds({'test': {'rows': [row]}}, {'test': table},
+                                        {'test': [(QQ(4), QQ(5))]})['test']
+        record = group['upper_bound_records'][0]
+        self.assertGreater(record['delta'], QQ(2)/10**6)
+        self.assertLess(record['delta'], QQ(3)/10**6)
+        self.assertLess(group['legal_upper_bound'] + record['delta'], record['core_upper'])
+        self.assertEqual(record['theta'], record['core_upper'])
+
+    def test_large_noncentral_bound_is_rejected(self):
+        with patch.object(NoncentralBounds, 'boundary_excess', return_value=QQ(1)):
             with self.assertRaisesRegex(ValueError, 'Noncentral bound leaves no interval'):
                 self.markov(self.table())
-        with patch('verify_intervals.compatible_past_bound', return_value=None), \
-             patch('verify_intervals.NoncentralBounds') as bounds:
-            bounds.return_value.finite_window_bound.return_value = dict(theta=QQ(4), method='test')
-            _, groups = self.markov(self.table())
-            bounds.return_value.finite_window_bound.assert_called_once_with('32113','4322',4)
-            self.assertEqual(groups['test']['upper_bound_records'][0]['method'], 'test')
 
     def test_noncentral_clipping_is_common_and_endpoint_condition_is_a_target(self):
         _, groups = self.markov(self.table())
         lower, upper = groups['test']['intervals'][0]
         theta = (lower + upper) / 2
-        with patch('verify_intervals.compatible_past_bound', return_value=theta):
+        with patch.object(NoncentralBounds, 'core_upper', return_value=theta):
             _, clipped = self.markov(self.table())
         self.assertEqual(clipped['test']['intervals'], [(theta, upper)])
         with self.assertRaisesRegex(ValueError, 'start exactly at c_F'):
             check_target_intervals(clipped, freiman_endpoint=True)
         # theta=c_F keeps the endpoint. Gluing separately uses B<c_F, not theta<c_F.
-        with patch('verify_intervals.compatible_past_bound', return_value=lower):
+        with patch.object(NoncentralBounds, 'core_upper', return_value=lower):
             _, touching = self.markov(self.table())
         self.assertEqual(check_target_intervals(touching, freiman_endpoint=True)[0]['interval'],
                          (lower, upper))
@@ -197,6 +241,19 @@ class EndpointTests(unittest.TestCase):
             ratio = derivative(right.word, right.anchor) / derivative(left.word, left.anchor)
             self.assertLessEqual(QQ(row['ratio'][0]), ratio)
             self.assertLessEqual(ratio, QQ(row['ratio'][1]))
+
+    def test_thesis_intervals_are_preserved_by_conversion(self):
+        from tools.convert_endpoint import convert
+        source = json.loads((HERE / 'tools/data/endpoint.json').read_text())
+        self.assertEqual(convert(source), self.spec)
+        common = (QQ(30277)/100000, QQ(30281)/100000)
+        for row in self.rows[3:]:
+            for name in row['states']:
+                self.assertEqual(self.named[name].r_bounds, common)
+        # Narrow V3 past the image from g0. The published cuts must stay fixed.
+        source['rows'][3]['ratio'][0] = '8.431922'
+        with self.assertRaisesRegex(ValueError, 'g0 does not fit g3'):
+            convert(source)
 
     def test_saved_tables_restrict_candidates_by_source(self):
         """Check effective numeric pairs, including moves with an empty side."""
@@ -273,6 +330,8 @@ class EndpointTests(unittest.TestCase):
                     a, b = AA(D*left[0]).floor(), AA(D*left[1]).ceil()
                     c, d = AA(D*right[0]).floor(), AA(D*right[1]).ceil()
                     self.assertGreater(a, 0)
+                    # The decimal parent cuts need outward rounding in the kernel.
+                    lower, upper = (D*lower).floor()/QQ(D), (D*upper).ceil()/QQ(D)
                     lower = QQ(AA(D*lower*c/b).floor()) / D
                     upper = QQ(AA(D*upper*d/a).ceil()) / D
                 self.assertLessEqual(QQ(target['ratio'][0]), lower)

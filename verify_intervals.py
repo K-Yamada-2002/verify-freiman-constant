@@ -388,18 +388,14 @@ class NoncentralBounds:
     precision is needed: Sage evaluates and compares the extrema exactly.
     """
 
-    def __init__(self, forbidden_words, *, backward=8):
+    def __init__(self, forbidden_words):
         if (not forbidden_words
                 or any(word != word[::-1] or '2' in word for word in forbidden_words)):
             raise ValueError('Noncentral bounds require palindromic forbidden words without 2')
         self.forbidden_words = forbidden_words
         self.memory = max(map(len, forbidden_words)) - 1
-        if backward < self.memory:
-            raise ValueError('Insufficient backward depth')
-        self.backward = backward
-        # Keep caches local to this language.
+        # Share the exact tail extrema across all blocks in this language.
         self.tail_interval = cache(self.tail_interval)
-        self.far_bound = cache(self.far_bound)
 
     def legal(self, word):
         return not any(bad in word for bad in self.forbidden_words)
@@ -434,84 +430,27 @@ class NoncentralBounds:
                    + self.upper(core[index + 1:], b)
                    for index, digit in enumerate(core) if index != len(a))
 
-    def far_bound(self):
-        """Bound all positions farther than backward digits from the core.
+    def boundary_excess(self, near, other, center):
+        """Maximum excess of the inward tail beyond the legal range on one side.
 
-        Only a digit 3 can exceed 4. Enumerate its legal backward windows;
-        replace the more distant past by any t in [0, 1]. This includes
-        every infinite past, rather than sampling finitely many sequences.
+        For near='12', other='21', center=4, the inward prefix is '21421'.
+        If the next four digits are '1313', compare its range with the
+        legal tails after '3131', reading back towards the center.
+        Here the lower endpoint falls below the legal minimum. Take the
+        largest excess at either end over all legal continuations. It
+        bounds the increase at every later digit because each prefix
+        map is monotone and 1-Lipschitz.
         """
-        maximum, count = QQ(4), 0
-        for digits in product('123', repeat=self.backward):
-            past = ''.join(digits)
-            if not self.legal(past + '3'):
-                continue
-            backward = max(continued_fraction_value(past[::-1], t) for t in (QQ(0), QQ(1)))
-            maximum = max(maximum, 3 + backward + self.upper('', past + '3'))
-            count += 1
-        return maximum, count
-
-    def finite_window_bound(self, a, b, center):
-        """Bound the core, every near extension, and all remaining positions.
-
-        Enumerate each side's legal extensions through distance backward.
-        At a new digit 3, the inward prefix runs back through the center
-        to the other side; the outward tail continues the new extension.
-        For example, extending a='322' by '13' gives inward prefix
-        '12234'+b at its new 3. Farther positions use far_bound().
-        """
-        far, windows = self.far_bound()
-        theta = max(far, self.core_upper(a, b, center))
-        count = 0
-        for near, other in ((a, b), (b, a)):
-            frontier = ['']
-            for _ in range(self.backward):
-                frontier = [extension + digit for extension in frontier for digit in '123'
-                            if self.legal(near + extension + digit)]
-                count += len(frontier)
-                for extension in frontier:
-                    if extension[-1] != '3':
-                        continue  # Digits 1 and 2 give a value below 4.
-                    inward = (near + extension[:-1])[::-1] + str(center) + other
-                    if far >= QQ(9) / 2 and int(inward[0]) >= 2:
-                        continue  # Value < 3+1/2+1=4.5, already covered.
-                    value = 3 + self.upper(inward, other) + self.upper('', near + extension)
-                    theta = max(theta, value)
-        return {'theta': theta, 'method': 'finite_backward_windows',
-                'far_windows': windows, 'near_prefixes': count}
-
-
-def compatible_past_bound(a, b, center, forbidden_words):
-    """Return the fixed-core bound if both boundary tests pass, else None.
-
-    At each boundary, enclose the inward value coming through the fixed
-    core. For every legal first four new digits v, require this whole
-    range to lie between the legal extrema of a past following reverse(v).
-    Compare exact Sage algebraic endpoints. A legal extremal past can then
-    replace the inward value without decreasing any appended local value,
-    so those values are at most B.
-
-    Four-digit interfaces suffice (the forbidden length minus one).
-    A failed containment returns None so the caller uses the finite-window
-    method instead.
-    """
-    upper_bound_calculator = NoncentralBounds(forbidden_words)
-    for near, other in ((a, b), (b, a)):
         prefix = near[::-1] + str(center) + other
-        terminal = upper_bound_calculator.tail_interval(other[-upper_bound_calculator.memory:])
-        past = sorted(continued_fraction_value(prefix, t) for t in terminal)
-        has_continuation = False
-        for digits in product('123', repeat=upper_bound_calculator.memory):
+        terminal = self.tail_interval(other[-self.memory:])
+        inward_min, inward_max = sorted(continued_fraction_value(prefix, t) for t in terminal)
+        excess = QQ(0)
+        for digits in product('123', repeat=self.memory):
             first = ''.join(digits)
-            if not upper_bound_calculator.legal(near + first):
-                continue
-            lower, upper = upper_bound_calculator.tail_interval(first[::-1])
-            if not lower <= past[0] <= past[1] <= upper:
-                return None
-            has_continuation = True
-        if not has_continuation:
-            raise ValueError('No legal continuation at a core boundary')
-    return upper_bound_calculator.core_upper(a, b, center)
+            if self.legal(near + first):
+                legal_min, legal_max = self.tail_interval(first[::-1])
+                excess = max(excess, legal_min - inward_min, inward_max - legal_max)
+        return excess
 
 
 def check_noncentral_bounds(roots, tables, intervals):
@@ -519,7 +458,8 @@ def check_noncentral_bounds(roots, tables, intervals):
 
     Return one dict per group with 'intervals' in row order, the exact
     'legal_upper_bound', and the ancestor 'upper_bound_records'.
-    Each record contains a, b, center, theta, and the method used.
+    Each record gives the fixed block, its noncentral maximum core_upper,
+    the two sides' maximum boundary excess delta, and the resulting theta.
     Use the validated rows and exact intervals returned by check_rows().
 
     A bound for shorter prefixes also holds for their legal extensions:
@@ -527,9 +467,7 @@ def check_noncentral_bounds(roots, tables, intervals):
     For example, the bound for ('322', '431', 4) can also be used for
     ('3223131', '4313121', 4). Compute it once and reuse it.
 
-    Replace [L, U] by [max(L, theta), U]. Reject an empty result. The
-    finite-window alternative is a rigorous bound at every position,
-    including positions beyond its enumerated backward depth.
+    Replace [L, U] by [max(L, theta), U]. Reject an empty result.
     For ('322', '431', 4), theta=B is about 4.525091634, below the band's
     lower endpoint 4.525777278..., so that interval remains unchanged.
     """
@@ -553,13 +491,14 @@ def check_noncentral_bounds(roots, tables, intervals):
                             and all(d in '123' for d in row['b'][len(key[1]):]))
             if ancestor not in computed:
                 a, b, center = ancestor
-                core_upper = compatible_past_bound(a, b, center, forbidden)
-                if core_upper is None:
-                    result = upper_bound_calculator.finite_window_bound(a, b, center)
-                else:
-                    result = {'theta': max(legal_upper_bound, core_upper),
-                              'method': 'compatible_past', 'core_upper': core_upper}
-                computed[ancestor] = {'a': a, 'b': b, 'center': center, **result}
+                core_upper = upper_bound_calculator.core_upper(a, b, center)
+                delta = max(upper_bound_calculator.boundary_excess(a, b, center),
+                            upper_bound_calculator.boundary_excess(b, a, center))
+                computed[ancestor] = {
+                    'a': a, 'b': b, 'center': center, 'method': 'boundary_excess',
+                    'core_upper': core_upper, 'delta': delta,
+                    'theta': max(core_upper, legal_upper_bound + delta),
+                }
             theta = computed[ancestor]['theta']
             lower = max(lower, theta)
             if lower >= upper:
