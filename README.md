@@ -1,25 +1,22 @@
 # Verify Freiman Constant
 
-Exact finite certificate checks, combined with continued-fraction limit and
-block-gluing arguments, prove interval inclusions in the Markov spectrum $M$
-and the Lagrange spectrum $L$.
+This repository contains the code and certificates for a computer-assisted
+proof of interval inclusions in the Lagrange spectrum $L$ and the Markov
+spectrum $M$.
 
-## Preliminary draft
+## Master's thesis
 
-**Intervals in the Lagrange and Markov Spectra** · Koki Yamada · December 12, 2026
+**Intervals in the Lagrange and Markov Spectra** · Koki Yamada
 
-[Read the PDF](doc/out/intervals.pdf) · [LaTeX source](doc/intervals.tex) · [Verification guide](doc/VERIFICATION.md)
+[Read the thesis](doc/out/masters_thesis.pdf) · [LaTeX source](doc/masters_thesis.tex) · [Verification guide](doc/VERIFICATION.md)
 
-This English draft presents a computer-assisted proof of
-$[c_F,\infty)\subseteq L\cap M$ and of the two interval inclusions below.
-The exposition is still in progress. The [current certificates](certificates/README.md) use the 141 ordinary
-extension pairs and five additional rows described in
-[Section 6 of the thesis](doc/out/masters_thesis.pdf). The preliminary
-draft records the earlier six-row computation.
+The thesis proves $[c_F,\infty)\subseteq L\cap M$ and uses the same covering
+argument to exhibit two intervals below Hall's ray. The intervals lie in
+distinct connected components of each spectrum.
 
 ## Intervals below Hall's ray
 
-The main interior-interval results are
+Theorem 1.2 gives
 
 ```math
 [4.51104888,\,4.52]\;\cup\;[4.52173315,\,4.52762938]\;\subseteq\; M\cap L.
@@ -27,8 +24,10 @@ The main interior-interval results are
 
 Both intervals lie strictly below Freiman's constant, $c_F\approx4.527829566$.
 The second extends the original interval $[4.52578,4.52754]$ at both ends.
-The current verifier checks all three targets below $c_F$, together with
-$[c_F,6]\subseteq M\cap L$.
+The verifier checks all three targets below $c_F$, together with
+$[c_F,6]\subseteq M\cap L$. Section 4.3 of the thesis proves the full
+half-line inclusion by increasing the central digit in the constructions
+for $[c_F,c_F+1]$.
 
 The [archived Freiman verifier](old/Freiman/README.md) retains the complete
 $[c_F,\infty)\subseteq M\cap L$ proof. The [Lean project](Lean/README.md)
@@ -57,7 +56,7 @@ nonzero exit code. `--output` also saves the report.
 | Numeric format and metadata, with examples | [FORMAT.md](FORMAT.md) |
 | Saved proof inputs and regeneration commands | [certificates/](certificates/README.md) |
 | Generator input examples | [doc/examples/](doc/examples/) |
-| Mathematical papers and proofs | [doc/](doc/README.md) |
+| Thesis reading guide and related proofs | [doc/](doc/README.md) |
 | Regression tests | [tests/](tests/README.md) |
 | Certificate conversion tools | [tools/](tools/README.md) |
 | Formal proofs and checker replay | [Lean/](Lean/README.md) |

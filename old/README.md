@@ -1,19 +1,20 @@
 # Unchanged historical implementations
 
-All files moved here retain their original contents. Current sources are at
-the repository root; regression tests are in `tests/`, and active conversion
-tools are in `tools/`.
+The archived implementations and certificates retain their original contents.
+Current sources are at the repository root. Regression tests are in `tests/`
+and active conversion tools are in `tools/`.
 
 | Directory | Contents |
 |---|---|
 | `Freiman/` | Previous complete `[c_F,infinity)` verifier and its certificates |
+| `doc/` | Japanese proof accompanying the Freiman verifier ([PDF](doc/out/lemma2_schecker.pdf) · [TeX](doc/lemma2_schecker.tex)) |
 | `V1/` | V1 interior-interval verifier, tests and certificates |
 | `Markov_interior/` | Pre-move V2 snapshot, including past experiments in `research/` |
 | `misc/` | Supporting notebooks for classical proofs |
 
 The V2 snapshot is retained because historical experiments import its exact
 generators and rely on its directory layout. Its `old` link points to `../V1`.
-The `doc`, `Lean`, `Schecker` and `out` links preserve shared relative paths
+The `Lean`, `Schecker` and `out` links preserve shared relative paths
 without editing archived sources. Historical README commands are preserved
 as records; commands using the former root layout can be run from `old/`.
 
@@ -32,8 +33,12 @@ cd old
 sage -python -B Markov_interior/research/search_endpoint.py --help
 ```
 
-The current root verifier covers the below-c_F intervals and `[c_F,6]` in
-M and L. The archived `Freiman` verifier retains the complete half-line claim.
+The [master's thesis](../doc/out/masters_thesis.pdf) proves the full half-line
+inclusion using the current verifier's finite checks. The archived
+[Freiman verifier](Freiman/README.md) records the SHA-256 hash of the
+earlier proof's TeX source and checks that it stays unchanged during the run.
+To run it independently, copy `old/Freiman/` and `old/doc/` into the same
+directory and run `python3 -B -S Freiman/verify.py` there.
 
 ## Intervals below Hall's ray
 

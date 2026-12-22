@@ -1,43 +1,39 @@
-# Papers
+# Master's thesis
 
-## English manuscript
+**Intervals in the Lagrange and Markov Spectra** · Koki Yamada
 
-**Intervals in the Lagrange and Markov Spectra** — preliminary draft, December 12, 2026
+[Read the thesis](out/masters_thesis.pdf) · [LaTeX source](masters_thesis.tex) · [Verification guide](VERIFICATION.md)
 
-[PDF](out/intervals.pdf) · [LaTeX source](intervals.tex)
+## Reading guide
 
-Sections 2–5 develop the covering argument. Section 6 extends the verified
-segment $[c_F,6]$ to the full half-line by increasing the central digit.
-Section 7 treats the two intervals below Hall's ray. For the finite calculations,
-read Section 8 alongside the [verification guide](VERIFICATION.md) and
-[certificate descriptions](../certificates/README.md).
+| Topic | Where to look |
+|---|---|
+| Hall's ray and the two intervals below it | Section 1, especially Theorems 1.1(i) and 1.2 |
+| Continued fractions, states, T-intervals and successive coverings | Sections 2–3 |
+| Realization in both spectra | Sections 4.1–4.2 |
+| The full half-line and the intervals below it | Sections 4.3–4.4 and the initial intervals in Appendices A–B |
+| Testing covers, searching for closed tables and verifying them | Section 5 |
+| The ordinary tables and the five additional rows for Freiman's constant | Sections 6.1–6.2 |
+| Noncentral bounds and verification of the initial intervals | Sections 6.3–6.4 |
+| Arithmetic and reproduction of the computations | Appendices C–D, the [verification guide](VERIFICATION.md) and the [certificates](../certificates/README.md) |
 
-Build the draft from the repository root with
+Build the thesis from the repository root with
 
 ```sh
-latexmk -pdf -outdir=doc/out doc/intervals.tex
+latexmk -pdf -outdir=doc/out doc/masters_thesis.tex
 ```
 
-## Japanese notes
+## Related proofs
 
-| Paper | TeX | PDF |
-|---|---|---|
-| Intervals in the Markov spectrum (draft) | [paper.tex](paper.tex) | [paper.pdf](out/paper.pdf) |
-| Proof of the Freiman half-line using Schecker's method | [lemma2_schecker.tex](lemma2_schecker.tex) | [lemma2_schecker.pdf](out/lemma2_schecker.pdf) |
-
-`paper.tex` is a draft on the common successor-covering framework. The sections
-on locally admissible interval covers and interior points below Hall's ray
-are still in progress. `lemma2_schecker.tex` gives the detailed Freiman half-line
-proof, with the implementation correspondence in Appendix A.
-Compilation outputs are stored in `out/`.
-
-## Related documentation
-
-For code, certificates and execution instructions, see the
-[current verification guide](VERIFICATION.md) and the
-[archived Freiman verifier](../old/Freiman/README.md).
-Formal verification is documented in [Lean/](../Lean/README.md).
-An earlier argument for the extended interior intervals is in
-[old/V1/PROOF.md](../old/V1/PROOF.md).
+- [Schecker's argument](../Schecker/doc/out/schecker.pdf) ([TeX](../Schecker/doc/schecker.tex), in Japanese)
+  explains the calculations in the [Schecker notebooks](../Schecker/README.md).
+- [Earlier proof of the Freiman half-line](../old/doc/out/lemma2_schecker.pdf)
+  ([TeX](../old/doc/lemma2_schecker.tex), in Japanese) gives the analytic argument for the
+  [archived Freiman verifier](../old/Freiman/README.md), which checks four
+  local conditions near the endpoint. The verifier records the SHA-256 hash
+  of this TeX source in its report.
+- [V1 proof of the interior intervals](../old/V1/PROOF.md) accompanies the
+  [archived V1 verifier](../old/V1/README.md).
+- [Lean project](../Lean/README.md) documents the formal proofs and checker runs.
 
 Input examples for `prepare.py` are in [examples/](examples/).

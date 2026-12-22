@@ -103,10 +103,9 @@ when rows remain; that is not a closed-family certificate.
 
 ## Documents and formal verification
 
-The draft paper introduces the shared successor-cover method. Its section on
-interior intervals is still in preparation. [PDF](../../doc/out/paper.pdf) and
-[TeX source](../../doc/paper.tex).
-For the proof of all three interval inclusions, including the noncentral
+The [master's thesis](../../doc/out/masters_thesis.pdf) develops the
+successor-covering argument for the current verifier.
+For the V1 proof of all three interval inclusions, including the noncentral
 bounds and the gluing argument, see [PROOF.md](PROOF.md).
 
 The shared [Lean project](../../Lean/README.md) remains at the repository root.

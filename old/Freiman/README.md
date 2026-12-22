@@ -2,16 +2,18 @@
 
 このディレクトリには、禁制語31313を用いる後続被覆による
 **$[c_F,\infty)\subset M\cap L$** の実装と固定証明書を置く。
-数学的な証明はルートの [doc/](../doc/README.md) にある。
+数学的な証明は [旧検証器に対応する論文](../doc/out/lemma2_schecker.pdf) にある。
 $c_F=(2221564096+283748\sqrt{462})/491993569$。
 下端の最適性は対象外。
+
+リポジトリの `old/` で次を実行する。
 
 ```sh
 python3 -B -S Freiman/verify.py
 ```
 
 Python 3.9以降の標準ライブラリと C++17 コンパイラを使う。
-別の場所で実行する場合は、`Freiman/` とルートの `doc/` を同じ親の下へコピーする。
+別の場所で実行する場合は、`old/Freiman/` と `old/doc/` を同じ親ディレクトリの下へコピーする。
 `Freiman/` 内で `python3 -B -S verify.py` と実行してもよい。
 検証レポートには論文の TeX のハッシュも記録する。
 `Markov_interior/`、`Lean/` には依存しない。
