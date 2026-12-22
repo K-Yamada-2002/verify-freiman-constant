@@ -20,7 +20,7 @@
 
 
 \usepackage{float}
-\usepackage{euscript,eufrak,verbatim}
+\usepackage{euscript,verbatim}
 \usepackage{graphicx}
 %\usepackage[psamsfonts]{amssymb}
 %\usepackage{amscd,pifont}
@@ -223,8 +223,8 @@ Markov determined both spectra below $3$.
 There they coincide and form a discrete set with $3$ as its only
 accumulation point.
 
-For sufficiently large values, the two spectra have a very different
-structure. In 1947 Hall~\cite{Hall} proved that $[6,\infty)\subseteq L$
+At the other end of the spectra, the situation is quite different.
+In 1947 Hall~\cite{Hall} proved that $[6,\infty)\subseteq L$
 by studying sums of continued fractions with bounded partial quotients.
 For the Gauss--Cantor set
 \[
@@ -248,12 +248,13 @@ At every other position we have
 
 Let $w$ be the sequence obtained by concatenating the blocks
 $z_{-n}\cdots z_0\cdots z_n$ for $n=1,2,\ldots$ and extending the
-result arbitrarily to the left. At the centres of these blocks,
+result arbitrarily to the left. At the centers of these blocks,
 $\lambda_i(w)$ tends to $x$. At all other positions in the blocks,
 $w_i\leq4$, so the same estimate gives $\lambda_i(w)<6$.
 Hence $\limsup_{i\to+\infty}\lambda_i(w)=x$.
 
-Following earlier work by Freiman and Yudin and later by Hall,
+Freiman and Yudin, and later Hall himself, extended the known
+half-line in $L$ to the left.
 Freiman and Schecker~\cite{Schecker} each obtained
 $[\sqrt{21},\infty)\subseteq L$. In 1975 Freiman determined the
 optimal left endpoint for both spectra.
@@ -419,11 +420,14 @@ For the point $t$ shown, we continue with $I(22\mid22)$.}
 \label{fig:schecker-cover}
 \end{figure}
 
-To prove the covering lemma, Schecker~\cite[Lemma~2]{Schecker}
-lists families of admissible successors with connected union.
-The list depends on the parity of $|a|+|b|$ and on the range of
-a quantity he calls the T-ratio. Suitable families from this list
-together cover the parent interval.
+Schecker~\cite[Lemma~2]{Schecker} seeks to cover the parent interval
+by combining families of admissible successors with connected union.
+He distinguishes cases according to the parity of $|a|+|b|$ and the
+range of the T-ratio.\footnote{In 1988, Perrine~\cite[pp.~IV.114--IV.136]{Perrine}
+traced an error in Schecker's Lemma~2 to the formula for the T-ratio
+of a successor (Hilfssatz~4) and corrected both results.
+We reconstructed Schecker's argument before
+learning of Perrine's work (see Appendix~\ref{app:schecker}).}
 
 To show that $x\in M$, we seek a sequence $z$ with $\lambda_0(z)=x$
 and $\lambda_i(z)\leq x$ for all $i\ne0$. With unrestricted tails
@@ -437,8 +441,8 @@ Thus any upper bound on the noncentral values valid for all such tails
 is at least $\sqrt{21}$. To lower this bound, we forbid certain words
 on either side of the central digit. We also allow different
 subintervals of the same convex hull to serve as T-intervals.
-We search both for families of successors playing the role of those
-in Schecker's Lemma~2 and for the admissibility conditions themselves.
+We search for both the admissibility conditions and the families of
+successors, independently of the lists in Schecker's Lemma~2.
 
 We start with a finite table of candidate conditions. Each row
 specifies two states, a range for a derivative ratio measuring the
@@ -819,13 +823,15 @@ interval in $(0,\infty)$, and $[\alpha,\beta]$ is a relative interval.
 A \emph{table} $G$ for $\mathcal F$ is a finite set of such rows.
 We call its elements the \emph{adopted rows}.
 
-We say that a T-interval $J_{\alpha,\beta}(a,b)$ is
-\emph{admissible with respect to $G$} if there exist a row
-$(s,t,V,[\alpha,\beta])\in G$ and reference points $\xi,\eta$
-such that
+Given a T-interval $J_{\alpha,\beta}(a,b)$, we say that a row
+$(s,t,V,[\alpha,\beta])$ \emph{represents} the pair $(a,b)$ and
+the T-interval $J_{\alpha,\beta}(a,b)$ if there exist reference
+points $\xi,\eta$ such that
 \[
   (a,\xi)\in s,\qquad (b,\eta)\in t,\qquad S_{\xi,\eta}(a,b)\in V.
 \]
+A T-interval is \emph{admissible with respect to $G$} if it is
+represented by at least one row of $G$.
 \end{definition}
 
 A \emph{closed table} is a table $G$ for which every T-interval admissible
@@ -912,19 +918,11 @@ with $z_0=c$ and $u,v\in\{1,2,3\}^{\mathbb N}$ such that $au$ and $bv$
 are legal. We impose no forbidden word condition across the center.
 \end{definition}
 
-Suppose that $J_{\alpha,\beta}(a,b)$ is admissible with respect to a
-closed table. By Lemma~\ref{lem:successive-coverings}, for each
-$x\in c+J_{\alpha,\beta}(a,b)$ we can choose legal extensions $au$ and
-$bv$ such that
-\[
-  x-c=[0;au]+[0;bv].
-\]
-Place $c$ at position zero and write the digits of $au$ to its left
-and those of $bv$ to its right, starting next to $c$ and proceeding
-outwards on both sides. The resulting completion $z$ of $(a,b;c)$
-clearly satisfies $\lambda_0(z)=x$.
-To conclude that $x\in M$, it suffices to show that no other position
-of $z$ gives a larger value.
+If $J_{\alpha,\beta}(a,b)$ is admissible with respect to a closed
+table, Lemma~\ref{lem:successive-coverings} allows us to realize every
+$x\in c+J_{\alpha,\beta}(a,b)$ as the central value $\lambda_0(z)$
+of a completion $z$ of $(a,b;c)$. It remains to bound the values
+at all other positions.
 
 \begin{lemma}\label{lem:markov}
 Suppose that $J_{\alpha,\beta}(a,b)\subseteq K(a)+K(b)$.
@@ -1863,9 +1861,9 @@ For $i=0,1,2$, direct comparison of the endpoints gives
   \tau_i\in J_{0,1/8}(A_i,B_i)
   \setminus J_{0,1/8}(A_{i+1},B_{i+1}).
 \]
-For these three values of $i$, we also checked that none of the
-successors leading to ordinary rows in the list for $g_i$ contains
-$\tau_i$.
+For each of these three values of $i$, we also checked that no
+extension pair used in our search for $g_i$ yields a successor
+that both contains $\tau_i$ and is represented by an ordinary row.
 
 To cover a neighborhood of each $\tau_i$, we introduce $g_3$ and
 $g_4$. Both tails in $\tau_i$ eventually consist entirely of $3$'s,
@@ -2216,12 +2214,10 @@ of $L$ and $M$ containing $4.52$ have the same right endpoint,
 $4.520794225892\ldots$. The author has not yet independently
 verified these results.
 
-We still know very little about the structure of the interiors of the
-Lagrange and Markov spectra. For instance, one may ask whether their
-common interior has infinitely many connected components below Hall's ray.
-
-More fundamentally, is there a common mechanism that gives rise to
-all intervals in the two spectra, including Hall's ray?
+The fact that variations of the same method yield intervals in
+different regions of the spectra raises a more fundamental question.
+Is there a common mechanism that gives rise to all intervals in the
+two spectra, including Hall's ray?
 
 The method developed in this thesis may have captured only a small
 part of such a mechanism. The role of forbidden words in our
@@ -2458,8 +2454,9 @@ an enclosure $V'\subseteq[l,h]$, we certify
 \]
 We discard the transition pair if $[t_0,t_N]$ fails this test or if the
 rounded lower bound for $d_{u,\xi,\xi'}(r_a)$ is zero.
-In either case, each proposed relative interval requires an adopted
-row for every grid interval $\widehat V_k$ used to cover $V'$.
+For every retained transition pair, each proposed relative interval
+requires an adopted row for every grid interval $\widehat V_k$ used
+to cover $V'$.
 
 We require a nonnegative lower bound for the difference in
 \eqref{eq:endpoint-comparison}. Insufficient precision can prevent
@@ -2470,41 +2467,35 @@ certification but cannot produce a false covering.\par
 \section{Reproducibility}\label{app:reproducibility}
 
 \begingroup
-\linespread{1.06}\selectfont
-\subsection{Verification procedure}
+\linespread{1}\selectfont
+\subsection{Verification procedure}\label{app:verification-procedure}
 
-The source code and certificates are available at
-\begin{center}
-  \url{https://github.com/K-Yamada-2002/verify-freiman-constant}
-\end{center}
-% Final version: add the commit hash of the verified code and certificates.
-To reproduce the finite checks, install SageMath and a C++17 compiler
-with support for signed $128$-bit integers. From the root of the
-repository, run
+For code and certificates, see commit
+\href{https://github.com/K-Yamada-2002/verify-freiman-constant/tree/c9f0d8f65c61f311a5eae349d5de67cfd386bd80}{\texttt{c9f0d8f65c61}} of\\
+\url{https://github.com/K-Yamada-2002/verify-freiman-constant}.
+Use SageMath and a C++17 compiler supporting signed $128$-bit integers.
+From the repository root, run
 \begin{center}
   \texttt{sage -python -B verify.py}
 \end{center}
-For each of the three tables, the program regenerates the numerical
-input and metadata and compares them with the saved files. It checks
-every adopted row against the fixed table, verifying closure without
-repeating the search (Section~\ref{sec:search-verification}).
+For each table, the program regenerates the input and metadata,
+compares them with the saved files and verifies closure by checking
+every adopted row against the fixed table (Section~\ref{sec:search-verification}).
 
-It then checks the finite covers and noncentral bounds of
-Section~\ref{sec:computational-verification}. It verifies that each
-retained interval lies in $[B_{\mathcal F},\infty)$ for the relevant
-$\mathcal F$ (Section~\ref{sec:markov-lagrange}) and that their union
-covers the stated targets. On success it exits with status zero and
-prints a JSON report with the top-level field \verb|"passed": true|.
+It then checks the finite covers and noncentral bounds
+(Section~\ref{sec:computational-verification}), verifies that each retained
+interval lies in $[B_{\mathcal F},\infty)$ for its $\mathcal F$, and checks
+that their union covers the stated targets. On success it exits with
+status zero and prints a JSON report with the top-level field \verb|"passed": true|.
 
 One complete run took approximately $134$ seconds on an Apple M3
 running macOS 27.0 with SageMath 10.2 and Apple Clang 17.0.0.
 
 \subsection{Certificates}
 
-The directory \path{certificates/} contains three files for each
-table. The \path{.dat} file stores the numerical input and the
-\path{.meta.json} file records the parameters used to generate it.
-The \path{.alive.bin} file indicates which rows were adopted.
+For each table, \path{certificates/} contains the numerical input
+(\path{.dat}), the parameters used to generate it (\path{.meta.json})
+and a record of which rows were adopted (\path{.alive.bin}).
 
 \begin{center}
 \small
@@ -2536,11 +2527,10 @@ identified by the IDs in Appendix~\ref{app:hall-ray} already cover
 $[c_{\mathrm F},c_{\mathrm F}+1]$, which suffices for the argument
 of Section~\ref{sec:hall-ray}.
 
-Suppose that admissible T-intervals with the same words $a,b$ cover
-the initial T-interval. The fields \texttt{state\_pair\_id} and
-\texttt{bin} identify the state pair $(s,t)$ and the derivative
-ratio interval $V$, respectively. The field \texttt{types} lists
-the indices of the adopted relative intervals covering $[p/32,q/32]$.
+For a cover with unchanged words $a,b$, \texttt{state\_pair\_id} and
+\texttt{bin} identify $(s,t)$ and $V$, respectively. The field
+\texttt{types} lists the indices of the adopted relative intervals
+covering $[p/32,q/32]$.
 
 When a cover by successors is needed, the field \texttt{entrance}
 instead gives its zero-based index in \texttt{endpoint.entrances}.
@@ -2549,6 +2539,15 @@ so the first entry lists the seven successors of
 Section~\ref{sec:computational-verification}. The verifier applies
 the same checks to each successor and verifies that their union
 covers $J_{3/32,28/32}(313,313)$.\par
+
+\subsection{Schecker's argument}\label{app:schecker}
+
+In our \href{https://github.com/K-Yamada-2002/verify-freiman-constant/blob/c5249a408ec3044c5fb8a4c3707d3961a10b49df/Schecker/doc/out/schecker.pdf}{reconstruction} (in Japanese),
+we interchange the left and right extensions in Schecker's Lemma~2.
+The \href{https://github.com/K-Yamada-2002/verify-freiman-constant/blob/c5249a408ec3044c5fb8a4c3707d3961a10b49df/Schecker/schecker_proof_2.ipynb}{accompanying notebook}
+checks admissibility and connectedness numerically in all six cases
+of the modified lemma. These checks are separate from the verification
+in Appendix~\ref{app:verification-procedure}.\par
 \endgroup
 
 \clearpage
@@ -2600,6 +2599,11 @@ C.~G.~Moreira,
 \href{https://doi.org/10.4007/annals.2018.188.1.3}{\emph{Geometric
 properties of the Markov and Lagrange spectra}},
 Ann. of Math. (2) \textbf{188} (2018), 145--170.
+
+\bibitem{Perrine}
+S.~Perrine, \emph{Approximation diophantienne (Th\'eorie de Markoff)},
+doctoral thesis, Universit\'e de Metz, 1988, vol.~3, Part~IV,
+Chap.~VII, pp.~IV.115--IV.136.
 
 \bibitem{Schecker}
 H.~Schecker, \emph{\"Uber die Menge der Zahlen, die als Minima
