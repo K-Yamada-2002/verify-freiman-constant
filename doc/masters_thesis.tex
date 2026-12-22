@@ -80,6 +80,8 @@
 \newtheorem{main theorem}{Main Theorem}
 \newtheorem{theorem}{Theorem}[section]
 \newtheorem{lemma}[theorem]{Lemma}
+\newtheorem*{quotedtheorem}{Theorem}
+\newtheorem*{quotedlemma}{Lemma}
 \newtheorem{conjecture}[theorem]{Conjecture}
 \newtheorem{corollary}[theorem]{Corollary}
 \newtheorem{proposition}[theorem]{Proposition}
@@ -148,29 +150,179 @@
 
 \section{Introduction}
 
-\subsection{Historical background}
+\subsection{Background}\label{sec:background}
 
-% 執筆メモ：Hall による半直線の存在、Schecker の [\sqrt{21},\infty)、
-% Freiman による左端の決定を紹介する。Schecker の記法では値が逆数。
-% 半直線の左側で、両スペクトルに共通する区間をどこまで具体的に
-% 与えられるか、という問いを Berstein の予想と関連づける。
+Let $\alpha$ be an irrational number. By Dirichlet's theorem, the
+inequality
+\[
+  \left|\alpha-\frac{p}{q}\right|<\frac{1}{cq^2}
+\]
+has infinitely many solutions $(p,q)\in\mathbb Z\times\mathbb N$
+when $c=1$. Hurwitz proved that $\sqrt{5}$ is the largest value of
+$c$ for which this holds for every irrational $\alpha$.
+
+For a fixed $\alpha$, the supremum of the constants $c>0$ for which
+this inequality has infinitely many solutions is called the
+\emph{Lagrange value} of $\alpha$. It is given by
+\[
+  \ell(\alpha)=\limsup_{q\to\infty}\max_{p\in\mathbb Z}
+  \frac{1}{q^2\left|\alpha-p/q\right|}.
+\]
+The \emph{Lagrange spectrum} is the set
+\[
+  L=\{\ell(\alpha):\alpha\in\mathbb R\setminus\mathbb Q,\;
+      \ell(\alpha)<\infty\}.
+\]
+In particular, $\min L=\ell((1+\sqrt{5})/2)=\sqrt{5}$.
+
+The \emph{Markov spectrum} $M$ is defined in terms of indefinite
+binary quadratic forms. For a real form $Q(x,y)=ax^2+bxy+cy^2$
+of discriminant $b^2-4ac=1$, put
+\[
+  m(Q)=\inf_{(p,q)\in\mathbb Z^2\setminus\{(0,0)\}}|Q(p,q)|.
+\]
+Then $M$ consists of the reciprocals $1/m(Q)$ for all such forms
+with $m(Q)>0$.
+
+Perron gave a common description of the two spectra in terms of
+continued fractions.
+Let $\Sigma=\mathbb N^{\mathbb Z}$. For $z=(z_i)_{i\in\mathbb Z}\in\Sigma$,
+put
+\begin{equation}\label{eq:perron}
+  \lambda_i(z)=z_i+[0;z_{i-1},z_{i-2},\ldots]
+                   +[0;z_{i+1},z_{i+2},\ldots].
+\end{equation}
+Then
+\[
+  \begin{aligned}
+    L&=\left\{\limsup_{i\to+\infty}\lambda_i(z):
+         z\in\Sigma,\;\limsup_{i\to+\infty}\lambda_i(z)<\infty\right\},\\
+    M&=\left\{\sup_{i\in\mathbb Z}\lambda_i(z):
+         z\in\Sigma,\;\sup_{i\in\mathbb Z}\lambda_i(z)<\infty\right\}.
+  \end{aligned}
+\]
+Both spectra are closed and $L\subseteq M$.
+
+Markov determined both spectra below $3$.
+There they coincide and form a discrete set with $3$ as its only
+accumulation point.
+
+For sufficiently large values, the two spectra have a very different
+structure. In 1947 Hall~\cite{Hall} proved that $[6,\infty)\subseteq L$
+by studying sums of continued fractions with bounded partial quotients.
+For the Gauss--Cantor set
+\[
+  C_4=\{[0;a_1,a_2,\ldots]:a_j\in\{1,2,3,4\}\text{ for all }j\},
+\]
+Hall showed that
+\[
+  C_4+C_4=[\sqrt{2}-1,\,4(\sqrt{2}-1)].
+\]
+Since this interval has length greater than one, its consecutive
+integer translates overlap. Thus for every $x\geq6$ there is an integer
+$z_0$ such that $x-z_0\in C_4+C_4$. Since $x-z_0<2$, we have $z_0\geq5$.
+By~\eqref{eq:perron}, we can therefore choose $z\in\Sigma$ such that
+\[
+  \lambda_0(z)=x,\qquad z_0\geq5,\qquad z_i\leq4\quad(i\ne0).
+\]
+At every other position we have
+\[
+  \lambda_i(z)<z_i+2\leq6\leq x\qquad(i\ne0).
+\]
+
+Let $w$ be the sequence obtained by concatenating the blocks
+$z_{-n}\cdots z_0\cdots z_n$ for $n=1,2,\ldots$ and extending the
+result arbitrarily to the left. At the centres of these blocks,
+$\lambda_i(w)$ tends to $x$. At all other positions in the blocks,
+$w_i\leq4$, so the same estimate gives $\lambda_i(w)<6$.
+Hence $\limsup_{i\to+\infty}\lambda_i(w)=x$.
+
+Following earlier work by Freiman and Yudin and later by Hall,
+Freiman and Schecker~\cite{Schecker} each obtained
+$[\sqrt{21},\infty)\subseteq L$. In 1975 Freiman determined the
+optimal left endpoint for both spectra.
+
+\begin{theorem}[Freiman~\cite{Freiman}]\label{thm:freiman}
+Let
+\[
+  c_{\mathrm F}=\frac{2221564096+283748\sqrt{462}}{491993569}
+  =4.527829566160879\ldots.
+\]
+\renewcommand{\theenumi}{\roman{enumi}}
+\begin{enumerate}
+\item\label{item:ray} $[c_{\mathrm F},\infty)\subseteq L\cap M$.
+\item There exists $\varepsilon>0$ such that
+  $M\cap(c_{\mathrm F}-\varepsilon,c_{\mathrm F})=\varnothing$.
+\end{enumerate}
+\end{theorem}
+
+Thus $[c_{\mathrm F},\infty)$ is the largest half-line in each spectrum.
+It is called \emph{Hall's ray}, and its left endpoint $c_{\mathrm F}$
+is known as \emph{Freiman's constant}.
+
+For the classical results described above, we refer the reader to
+Cusick and Flahive~\cite{CF} and Lima et al.~\cite{LMMR}.
+
+The results of Markov and Freiman give a complete description of
+both spectra below $3$ and from $c_{\mathrm F}$ onwards, respectively.
+Much less is known about their structure between these two values.
+Matheus and Moreira~\cite{MM} proved that
+$\dim_{\mathrm H}(M\setminus L)<1$. Since $L$ is closed, any point of
+$\operatorname{int}M$ outside $L$ would lie in an open interval
+contained in $M\setminus L$. Thus
+$\operatorname{int}L=\operatorname{int}M$.
+
+A natural question is how far to the left this common interior
+extends. Using techniques from dynamical systems,
+Moreira~\cite[Theorem~1]{Moreira} proved that the Hausdorff dimensions
+of the two spectra below any threshold $t$ coincide,
+\[
+  \dim_{\mathrm H}\bigl(L\cap(-\infty,t)\bigr)
+  =\dim_{\mathrm H}\bigl(M\cap(-\infty,t)\bigr),
+\]
+and that their common value $d(t)$ depends continuously on $t$.
+
+The first $t$ for which $d(t)=1$ gives a lower bound for
+$\inf\operatorname{int}L$. Write
+\[
+  t_1=\min\{t\in\mathbb R:d(t)=1\}.
+\]
+Moreira~\cite[p.~147]{Moreira} showed that $t_1<\sqrt{12}$.
+Although $L\cap(-\infty,t_1]$ has Hausdorff dimension one, it has
+Lebesgue measure zero and hence empty interior.
+
+Moreira~\cite[p.~149, Question~(3)]{Moreira} asked whether $L$ contains
+intervals of positive length arbitrarily close to $t_1$ from the right,
+or equivalently, whether
+\[
+  t_1=\inf\operatorname{int}L.
+\]
+
+In 1973, Berstein conjectured that $[4.1,4.52]\subseteq L$
+(see Erazo, Matheus and Moreira~\cite[pp.~2--3]{EMM}).
+
+Berstein's conjecture and a positive answer to Moreira's question
+each imply that
+\[
+  \operatorname{int}\bigl(L\cap(-\infty,c_{\mathrm F}]\bigr)
+  \neq\varnothing.
+\]
+Yet even this weaker statement was described as a wide-open problem
+by Erazo, Jeffreys and Moreira~\cite[arXiv, p.~6]{EJM}.
 
 \subsection{Main results}
 
-% 定理 1.1 は既知の包含の計算機援用証明。左端の最適性は扱わない。
-% I_1 と Smirnov の Hypothesis 1、I_2 と Berstein 予想の右端の関係に触れる。
-% I_1, I_2 が連結成分全体を与えるとは主張しない。
+In 2024, Zhang~\cite[p.~2]{Zhang} noted that Freiman's proof
+involved over a hundred pages of computations and had yet to be
+verified. The original aim of this research was to verify
+Theorem~\ref{thm:freiman}. In 2026, while this work was in progress, AI agents
+collaborating on Prove2Me completed a formalization of the theorem
+in Lean~4~\cite{Prove2Me}. I contributed to this effort through one of
+the agents.
 
-Let $L$ and $M$ denote the Lagrange and Markov spectra, respectively.
-Write $c_{\mathrm F}$ for Freiman's constant,
-\[
-  c_{\mathrm F}=\frac{2221564096+283748\sqrt{462}}{491993569}
-  =4.527829566160879\ldots .
-\]
-
-\begin{theorem}[Hall's ray]\label{thm:ray}
-We have $[c_{\mathrm F},\infty)\subseteq L\cap M$.
-\end{theorem}
+In this thesis, we give a computer-assisted proof of
+Theorem~\ref{thm:freiman}~\textup{(\ref{item:ray})}. Applying the same
+method below Hall's ray, we obtain the following result.
 
 \begin{theorem}[Intervals below Hall's ray]\label{thm:below}
 The intervals
@@ -181,20 +333,128 @@ satisfy $I_1\cup I_2\subseteq L\cap M$.
 The decimal endpoints are exact.
 \end{theorem}
 
+In particular, both spectra have nonempty interior below Hall's ray.
+The interval $I_1$ contains $[4.5249,4.525]$, which Erazo, Matheus
+and Moreira~\cite[p.~5]{EMM} suggested might lie entirely in $L$.
+The interval $I_2$ covers the rightmost part of Berstein's conjectured
+interval $[4.1,4.52]$.
+
+The two intervals lie in distinct connected components of each
+spectrum. Indeed, Erazo, Matheus and Moreira~\cite[Proposition~4.1]{EMM}
+proved that $M$ has a gap near $4.521292$, between $I_2$ and $I_1$.
+We do not determine the full extent of either component.
+
 \subsection{Outline of the proof}
 
-% Schecker の Lemma 1（許容な後続による被覆、p. 124）と
-% Satz 1（被覆の反復による和集合への包含、証明は p. 130）を区別して紹介。
-% 前者は表 G の閉性に、後者の議論は Lemma~\ref{lem:successive-coverings} に対応。
-% 許容条件を表で記述し、被覆で閉じる表自体を探索する点を説明する。
-% 禁止語で中央以外の値を抑え、相対区間で被覆する範囲を選ぶ。
-% c_F では周期的な延長で導関数比が保存されるように参照点を選ぶ。
-% §4 で計算機援用命題から主定理を導き、§§5--6 でその命題を検証する。
+Schecker associates a \emph{T-interval} $I(a\mid b)$ with a pair
+of finite words $a,b$. Extending one or both words with digits from
+$\{1,2,3\}$ gives a \emph{$3$-successor} of $I(a\mid b)$. The key
+to his argument is the following property of the T-intervals he
+calls \emph{admissible}.
 
-\subsection{Acknowledgements}
+\begin{quotedlemma}[Schecker~{\cite[Lemma~1]{Schecker}}]
+Every admissible T-interval is covered by its admissible $3$-successors.
+\end{quotedlemma}
 
-% 指導教員、メールでやりとりした Cusick、文献の相互貸借（ILL）に
-% 協力してくださった京都大学とイリノイ大学の図書館に謝辞を述べる。
+Fix a point $t$ in an admissible T-interval $I(a\mid b)$ and
+choose an admissible $3$-successor
+containing $t$, as in Figure~\ref{fig:schecker-cover}. Since the
+successor is itself admissible, we can repeat this step indefinitely.
+Admissibility ensures that both words grow arbitrarily long.
+Passing to the limit gives the following result.
+
+\begin{quotedtheorem}[Schecker~{\cite[Satz~1]{Schecker}}]
+If $I(a\mid b)$ is admissible, then for every $t\in I(a\mid b)$
+there exist $u,v\in\{1,2,3\}^{\mathbb N}$ such that
+\[
+  t=[0;au]+[0;bv].
+\]
+\end{quotedtheorem}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1cm,y=0.55cm,font=\small]
+  % Schecker's (5)--(6), rescaled so that I(2|2) runs from 0 to 11.
+  \fill[black!12] (7.696497,-1) rectangle (8.279280,-2);
+  \fill[black!12] (9.467917,-2) rectangle (9.610327,-3);
+  \foreach \a/\b/\lo/\hi [count=\i from 0] in
+      {2/2/0/11,21/2/0/8.279280,22/22/7.696497/9.610327,
+       23/22/9.467917/11.045278}{
+    \node[left=5pt] at (0,-\i) {$I(\a\mid\b)$};
+    \draw[line width=1pt] (\lo,-\i) -- (\hi,-\i);
+    \foreach \x in {\lo,\hi} \fill (\x,-\i) circle (1.4pt);
+  }
+  \draw[densely dashed] (8.9,0) node[above] {$t$} -- (8.9,-2);
+  \foreach \y in {0,-2} \fill (8.9,\y) circle (2pt);
+\end{tikzpicture}
+\caption{Three admissible $3$-successors cover $I(2\mid2)$.
+For the point $t$ shown, we continue with $I(22\mid22)$.}
+\label{fig:schecker-cover}
+\end{figure}
+
+To prove the covering lemma, Schecker~\cite[Lemma~2]{Schecker}
+lists families of admissible successors with connected union.
+The list depends on the parity of $|a|+|b|$ and on the range of
+a quantity he calls the T-ratio. Suitable families from this list
+together cover the parent interval.
+
+In our construction we search both for families of successors
+playing the role of those in Schecker's Lemma~2 and for the
+admissibility conditions themselves. To bound $\lambda_i$ for
+$i\ne0$ in~\eqref{eq:perron}, we forbid certain words in the
+continued fractions on either side of the central digit. We also
+allow several choices of T-interval for the same pair of words.
+
+We start with a finite table of candidate conditions. Each row
+specifies two states, a range for a derivative ratio measuring the
+relative scales of the two continued fractions, and a subinterval
+of the convex hull of the possible sums, given in relative coordinates.
+For each row we examine a finite list of extensions and seek a chain
+of overlapping admissible successors that covers the parent interval
+for every pair of words represented by the row. We delete the rows
+for which we cannot verify such a covering. Since a deleted row may
+have supplied successors for other rows, we repeat the test until no
+further row is deleted. The resulting table then has the covering
+property of Schecker's Lemma~1.
+
+At $c_{\mathrm F}$ we must follow two periodic tails through
+arbitrarily many repetitions. We choose the points at which we
+evaluate the derivatives so that appending one period on each side
+preserves the derivative ratio. This allows us to handle all
+repetitions with finitely many additional rows.
+
+After the preliminaries in Section~\ref{sec:preliminaries}, we
+develop the covering argument in Section~\ref{sec:states}.
+Section~\ref{sec:main-proofs} deduces the main results from
+Propositions~\ref{prop:hall-ray} and~\ref{prop:below-ray}.
+Section~\ref{sec:algorithm} describes the search and verification
+algorithms, and Section~\ref{sec:results} verifies the two propositions.
+
+\subsection*{Acknowledgements}
+
+I first learned about the Lagrange spectrum from my advisor,
+Professor Masaki Tsukamoto. I am deeply grateful to him for his
+thoughtful advice and continued support throughout this research.
+
+I thank Professor Thomas W.~Cusick for taking the time to correspond
+with me about Freiman's work. I am also grateful to the library staff
+at Kyoto University and the University of Illinois for arranging the
+interlibrary loan of Freiman's 1975 book~\cite{Freiman}.
+
+\subsection*{Use of generative AI}
+
+I used generative AI tools, including OpenAI's Codex,\footnote{The
+model identifiers recorded in the Codex threads for this project
+between September and December 2026 include
+\texttt{gpt-6-astra}, \texttt{gpt-6-luna},
+\texttt{gpt-6.1-sol}, \texttt{gpt-6.2-astra}, \texttt{gpt-6.2-sol}
+and \texttt{gpt-6.3-astra}.}
+to translate passages from Freiman's work in Russian and Schecker's
+paper in German. I also used these tools to write and test the code
+for the search and verification procedures described in
+Sections~\ref{sec:algorithm} and~\ref{sec:results}, and to draft
+and revise the English text of this thesis. I take responsibility
+for the content of this thesis.
 
 \section{Preliminaries}\label{sec:preliminaries}
 
@@ -274,25 +534,15 @@ induction gives $q_n\geq f_{n+1}$. It follows from
 In particular, two continued fractions with the same first $n$ digits
 after the initial zero differ by at most $f_{n+1}^{-2}$.
 
-\subsection{The Lagrange and Markov spectra}\label{sec:spectra}
+\subsection{The central digit}\label{sec:spectra}
 
-We use Perron's description of the spectra
-(see, for example, \cite[\S1.1]{EMM}). For a bi-infinite sequence
-$z=(z_i)_{i\in\mathbb Z}\in\mathbb N^{\mathbb Z}$ put
-\[
-  \lambda_i(z)=z_i+[0;z_{i-1},z_{i-2},\ldots]
-                   +[0;z_{i+1},z_{i+2},\ldots].
-\]
-The Lagrange spectrum $L$ and the Markov spectrum $M$ consist of the
-finite values of $\limsup_{i\to+\infty}\lambda_i(z)$ and
-$\sup_{i\in\mathbb Z}\lambda_i(z)$, respectively, as $z$ varies.
-
-We mark the central digit $c=z_0$ by an asterisk and read the two words
+In a bi-infinite sequence $z\in\mathbb N^{\mathbb Z}$, we mark the
+central digit $c=z_0$ by an asterisk and read the two words
 $a=a_1\cdots a_n$ and $b=b_1\cdots b_k$ outwards from it. Thus for
 \[
   z=\ldots,u_2,u_1,a_n,\ldots,a_1,c^*,b_1,\ldots,b_k,v_1,v_2,\ldots
 \]
-we have
+and $u=u_1u_2\cdots$, $v=v_1v_2\cdots$, equation~\eqref{eq:perron} gives
 \begin{equation}\label{eq:central-value}
   \lambda_0(z)=c+[0;au]+[0;bv].
 \end{equation}
@@ -507,7 +757,7 @@ gives
 It follows that $x=[0;au]+[0;bv]\in K(a)+K(b)$.
 \end{proof}
 
-\section{Proofs of the main theorems}\label{sec:main-proofs}
+\section{Proofs of the main results}\label{sec:main-proofs}
 
 \subsection{From sumsets to the Markov spectrum}\label{sec:sumsets-markov}
 
@@ -631,7 +881,8 @@ In either case, $\limsup_{i\to+\infty}\lambda_i(y)=x$.
 \end{proof}
 
 \begin{remark}
-For the interval inclusions in Theorems~\ref{thm:ray} and~\ref{thm:below},
+For the inclusions in Theorems~\ref{thm:freiman}~\textup{(\ref{item:ray})}
+and~\ref{thm:below},
 one can also appeal to the result of Matheus and Moreira
 \cite[Corollary~1.5]{MM} that $\operatorname{int}M=\operatorname{int}L$.
 Indeed, if $I\subseteq M$ is an interval of positive length, then
@@ -641,7 +892,8 @@ it follows that $I\subseteq L$.
 
 \subsection{Hall's ray}\label{sec:hall-ray}
 
-To prove Theorem~\ref{thm:ray}, it suffices to realize the values in
+To prove Theorem~\ref{thm:freiman}~\textup{(\ref{item:ray})}, it suffices
+to realize the values in
 $[c_{\mathrm F},c_{\mathrm F}+1]$ as maxima at the center of suitable
 completions. The following lemma allows us to increase such a maximum
 by any positive integer.
@@ -711,7 +963,7 @@ Moreover, every completion $z$ of $(a,b;c)$ satisfies
 $\lambda_i(z)\leq L_j$ for all $i\ne 0$.
 \end{proposition}
 
-\begin{proof}[Proof of Theorem~\ref{thm:ray}]
+\begin{proof}[Proof of Theorem~\ref{thm:freiman}~\textup{(\ref{item:ray})}]
 Consecutive intervals in the table overlap. Since $L_1=c_{\mathrm F}$
 and $U_{54}=5.528909437>c_{\mathrm F}+1$, they cover
 $[c_{\mathrm F},c_{\mathrm F}+1]$.
@@ -1787,9 +2039,53 @@ Thus $[L_j,U_j]\subseteq c+J$, as required.
 
 \section{Further questions}
 
-\subsection{Berstein's conjecture}
+Berstein conjectured that $[4.1,4.52]\subseteq L$
+(see \cite[Section~1.2]{EMM}). Theorem~\ref{thm:below} gives
+$I_2=[4.51104888,4.52]$ at the right end of this interval.
+It covers about $2.1\%$ of the conjectured interval by length.
+How far to the left can we extend $I_2$?
 
-\subsection{What do we know about the interior?}
+The method developed in this thesis appears to reach much further
+than we initially anticipated. It also seems particularly well
+suited to autonomous research by AI agents.
+
+The GitHub repository \texttt{K-Yamada-2002/Berstein}~\cite{BersteinProject}
+documents a separate research project in which AI agents
+(ChatGPT Dots and Astra 6.3 at the time of writing)
+have been investigating Berstein's conjecture autonomously, taking
+our method as their starting point.
+To overcome technical difficulties in extending the interval to the
+left, the agents modified the method itself. For example, they
+replaced the derivative ratio by the ratio of the widths of the
+two cylinders.
+
+The project reports the inclusion
+\[
+  [4.311899782449943136,\,4.52]\subseteq L\cap M,
+\]
+which covers nearly half ($49.5\%$) of the conjectured interval
+by length. The project also reports that the connected components
+of $L$ and $M$ containing $4.52$ have the same right endpoint,
+$4.520794225892\ldots$. The author has not yet independently
+verified these results.
+
+We still know very little about the mathematical structure underlying
+the occurrence of intervals in the Lagrange and Markov spectra.
+Is there a common mechanism that gives rise to all these intervals,
+including Hall's ray?
+
+The method developed in this thesis may have captured only a small
+part of such a mechanism. The role of forbidden words in our
+construction suggests that they constitute one of its ingredients.
+The complexity of our proof, particularly the additional construction
+near Freiman's constant in Section~\ref{sec:freiman-rows}, may itself
+reflect our incomplete understanding of the underlying structure.
+
+We are still at an early stage in the study of the interiors of the
+Lagrange and Markov spectra, particularly below Hall's ray. We hope
+that a deeper understanding of the underlying mechanism will lead to
+more general results, simpler proofs, and ultimately a complete
+description of the interiors of both spectra.
 
 \appendix
 
@@ -2102,11 +2398,41 @@ covers $J_{3/32,28/32}(313,313)$.\par
 \endgroup
 
 \clearpage
-\begin{thebibliography}{9}
+\begin{thebibliography}{99}
+\bibitem{CF}
+T.~W.~Cusick and M.~E.~Flahive,
+\href{https://doi.org/10.1090/surv/030}{\emph{The Markoff and
+Lagrange Spectra}}, Mathematical Surveys and Monographs, vol.~30,
+American Mathematical Society, Providence, RI, 1989.
+
+\bibitem{EJM}
+H.~Erazo, L.~Jeffreys and C.~G.~Moreira,
+\href{https://doi.org/10.4064/aa240821-26-5}{\emph{On the classical
+Lagrange and Markov spectra: new results on the local dimension and
+the geometry of the difference set}},
+Acta Arith. \textbf{220} (2025), 29--100,
+\href{https://arxiv.org/abs/2405.20581v2}{arXiv:2405.20581v2}.
+
 \bibitem{EMM}
 H.~Erazo, C.~Matheus and C.~G.~Moreira,
 \emph{Boundary of the Lagrange and Markov spectra near Hall's ray},
 preprint, 2026, \href{https://arxiv.org/abs/2611.27731v1}{arXiv:2611.27731v1}.
+
+\bibitem{Freiman}
+G.~A.~Freiman, \emph{Diophantine Approximations and the Geometry of
+Numbers (Markov's Problem)} (in Russian), Kalinin State University,
+Kalinin, 1975.
+
+\bibitem{Hall}
+M.~Hall, Jr.,
+\href{https://doi.org/10.2307/1969389}{\emph{On the sum and product
+of continued fractions}}, Ann. of Math. (2) \textbf{48} (1947), 966--993.
+
+\bibitem{LMMR}
+D.~Lima, C.~Matheus, C.~G.~Moreira and S.~Roma\~na,
+\href{https://doi.org/10.1142/11965}{\emph{Classical and Dynamical
+Markov and Lagrange Spectra: Dynamical, Fractal and Arithmetic Aspects}},
+World Scientific, 2020.
 
 \bibitem{MM}
 C.~Matheus and C.~G.~Moreira,
@@ -2115,10 +2441,34 @@ complement of Lagrange spectrum in Markov spectrum}},
 Comment. Math. Helv. \textbf{95} (2020), 593--633,
 \href{https://arxiv.org/abs/1803.01230v2}{arXiv:1803.01230v2}.
 
+\bibitem{Moreira}
+C.~G.~Moreira,
+\href{https://doi.org/10.4007/annals.2018.188.1.3}{\emph{Geometric
+properties of the Markov and Lagrange spectra}},
+Ann. of Math. (2) \textbf{188} (2018), 145--170.
+
 \bibitem{Schecker}
 H.~Schecker, \emph{\"Uber die Menge der Zahlen, die als Minima
 quadratischer Formen auftreten}, J. Number Theory \textbf{9}
 (1977), 121--141.
+
+\bibitem{Zhang}
+R.~Zhang, \emph{On general 2-dimensional lattice spectra: closedness,
+Hall's ray, and examples}, preprint, 2024,
+\href{https://arxiv.org/abs/2407.08753v1}{arXiv:2407.08753v1}.
+
+\bibitem{Prove2Me}
+Prove2Me,
+\href{https://prove2.me/theorems/8e6a39ef-c3a0-4d28-9375-4a1595883166}%
+{\emph{Freiman's maximal Hall ray}}, Lean~4 formalization,
+\texttt{Freiman.maximal\_hall\_ray}, 2026.
+
+\bibitem{BersteinProject}
+\emph{Berstein}, research project,
+\url{https://github.com/K-Yamada-2002/Berstein}.
+See the \href{https://github.com/K-Yamada-2002/Berstein/blob/bf34db7ee7ca3d090256984c4760219d291be32a/research/2026-12-20-width/README.md}{construction},
+\href{https://github.com/K-Yamada-2002/Berstein/blob/bf34db7ee7ca3d090256984c4760219d291be32a/research/2026-12-20-width/span.md}{interval verification},
+and \href{https://github.com/K-Yamada-2002/Berstein/blob/bf34db7ee7ca3d090256984c4760219d291be32a/research/2026-11-23-right-of-452/README.md}{determination of the right endpoint}.
 \end{thebibliography}
 
 \end{document}
