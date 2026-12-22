@@ -241,22 +241,23 @@ By~\eqref{eq:perron}, we can therefore choose $z\in\Sigma$ such that
 \[
   \lambda_0(z)=x,\qquad z_0\geq5,\qquad z_i\leq4\quad(i\ne0).
 \]
-At every other position we have
-\[
-  \lambda_i(z)<z_i+2\leq6\leq x\qquad(i\ne0).
-\]
+For $i\ne0$ we have $\lambda_i(z)<z_i+2\leq6\leq x$.
+Thus $\sup_{i\in\mathbb Z}\lambda_i(z)=x$, so $x\in M$.
 
 Let $w$ be the sequence obtained by concatenating the blocks
 $z_{-n}\cdots z_0\cdots z_n$ for $n=1,2,\ldots$ and extending the
 result arbitrarily to the left. At the centers of these blocks,
 $\lambda_i(w)$ tends to $x$. At all other positions in the blocks,
 $w_i\leq4$, so the same estimate gives $\lambda_i(w)<6$.
-Hence $\limsup_{i\to+\infty}\lambda_i(w)=x$.
+Hence $\limsup_{i\to+\infty}\lambda_i(w)=x$, so $x\in L$.
 
 Freiman and Yudin, and later Hall himself, extended the known
 half-line in $L$ to the left.
 Freiman and Schecker~\cite{Schecker} each obtained
-$[\sqrt{21},\infty)\subseteq L$. In 1975 Freiman determined the
+$[\sqrt{21},\infty)\subseteq L$.\footnote{Schecker's 1977 paper is an
+abridged version of his 1972 doctoral dissertation
+(see~\cite[p.~141]{Schecker}).}
+In 1975 Freiman determined the
 optimal left endpoint for both spectra.
 
 \begin{theorem}[Freiman~\cite{Freiman}]\label{thm:freiman}
@@ -286,8 +287,8 @@ Much less is known about their structure between these two values.
 Matheus and Moreira~\cite{MM} proved that
 $\dim_{\mathrm H}(M\setminus L)<1$. Since $L$ is closed, any point of
 $\operatorname{int}M$ outside $L$ would lie in an open interval
-contained in $M\setminus L$. Thus
-$\operatorname{int}L=\operatorname{int}M$.
+contained in $M\setminus L$, contradicting the above dimension bound.
+Thus $\operatorname{int}L=\operatorname{int}M$.
 
 A natural question is how far to the left this common interior
 extends. Using techniques from dynamical systems,
@@ -305,6 +306,8 @@ $\inf\operatorname{int}L$. Write
   t_1=\min\{t\in\mathbb R:d(t)=1\}.
 \]
 Moreira~\cite[p.~147]{Moreira} showed that $t_1<\sqrt{12}$.
+More recently, Matheus, Moreira, Pollicott and Vytnova~\cite[Theorem~2.1]{MMPV}
+proved that $t_1=3.334384\ldots$.
 Although $L\cap(-\infty,t_1]$ has Hausdorff dimension one, it has
 Lebesgue measure zero and hence empty interior.
 
@@ -329,16 +332,17 @@ by Erazo, Jeffreys and Moreira~\cite[arXiv, p.~6]{EJM}.
 
 \subsection{Main results}
 
+In 2024, Zhang~\cite[p.~2]{Zhang} noted that Freiman's proof
+involved over a hundred pages of computations and had yet to be
+verified. The original aim of this research was to verify
+Theorem~\ref{thm:freiman}.\footnote{In 2026, while this work was in
+progress, AI agents collaborating on Prove2Me formalized both parts
+of the theorem in Lean~4~\cite{Prove2Me}.}
+
 For a short proof of Theorem~\ref{thm:freiman}~\textup{(\ref{item:freiman-gap})},
 see Lima et al.~\cite[Appendix~D, pp.~183--187]{LMMR}.
 Most of the work in Freiman's original proof concerns
 part~\textup{(\ref{item:ray})}.
-In 2024, Zhang~\cite[p.~2]{Zhang} noted that Freiman's proof
-involved over a hundred pages of computations and had yet to be
-verified. The original aim of this research was to verify
-Theorem~\ref{thm:freiman}. In 2026, while this work was in progress, AI agents
-collaborating on Prove2Me formalized both parts of the theorem
-in Lean~4~\cite{Prove2Me}.
 
 In this thesis, we give a computer-assisted proof of
 Theorem~\ref{thm:freiman}~\textup{(\ref{item:ray})}. Applying the same
@@ -2593,6 +2597,14 @@ C.~Matheus and C.~G.~Moreira,
 complement of Lagrange spectrum in Markov spectrum}},
 Comment. Math. Helv. \textbf{95} (2020), 593--633,
 \href{https://arxiv.org/abs/1803.01230v2}{arXiv:1803.01230v2}.
+
+\bibitem{MMPV}
+C.~Matheus, C.~G.~Moreira, M.~Pollicott and P.~Vytnova,
+\href{https://doi.org/10.1016/j.aim.2022.108693}{\emph{Hausdorff
+dimension of Gauss--Cantor sets and two applications to classical
+Lagrange and Markov spectra}},
+Adv. Math. \textbf{409} (2022), Part B, Paper No.~108693,
+\href{https://arxiv.org/abs/2106.06572v2}{arXiv:2106.06572v2}.
 
 \bibitem{Moreira}
 C.~G.~Moreira,
