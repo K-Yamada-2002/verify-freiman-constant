@@ -33,7 +33,7 @@ cd old
 sage -python -B Markov_interior/research/search_endpoint.py --help
 ```
 
-The [master's thesis](../doc/out/masters_thesis.pdf) proves the full half-line
+The [manuscript](../doc/out/intervals.pdf) proves the full half-line
 inclusion using the current verifier's finite checks. The archived
 [Freiman verifier](Freiman/README.md) records the SHA-256 hash of the
 earlier proof's TeX source and checks that it stays unchanged during the run.

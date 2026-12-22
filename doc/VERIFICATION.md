@@ -1,6 +1,6 @@
 # Verification and source guide
 
-Sections 6.1–6.2 of the [master's thesis](out/masters_thesis.pdf) describe
+Sections 6.1–6.2 of the [manuscript](out/intervals.pdf) describe
 the tables. The two ordinary tables use 141 extension pairs. In the
 refined table, `--local-successors` restricts the five additional rows to
 their own lists and keeps the ordinary candidates unchanged.

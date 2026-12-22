@@ -2,7 +2,7 @@
 
 All files in this folder are experimental. The input with the wider interval must be paired with its own adoption array. The normal verifier regenerates the narrower input. Do not replace the repository certificates with these files.
 
-## Thesis Section 6.1
+## Section 6.1 of the [manuscript](../../doc/out/intervals.pdf)
 
 To repeat the comparison with the 141 short pairs, run these commands
 from the repository root. The local copy of the generator still defaults

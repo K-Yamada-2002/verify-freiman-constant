@@ -13,7 +13,8 @@ sage -python -B tools/convert_endpoint.py --output /tmp/freiman-endpoint.json
 
 This converts the five rows in [data/endpoint.json](data/endpoint.json) into
 `certificates/freiman_endpoint.json`. In version 2 of the source file,
-`shapes` and `ratio` hold the exact rational intervals in thesis Section 6.2.
+`shapes` and `ratio` hold the exact rational intervals in Section 6.2
+of the [manuscript](../doc/out/intervals.pdf).
 The converter reads decimal strings as fractions and rejects a named
 transition if its 56-bit ratio enclosure exceeds the specified target.
 Only legacy version 1 sources use automatic padding and enlargement.

@@ -103,7 +103,7 @@ when rows remain; that is not a closed-family certificate.
 
 ## Documents and formal verification
 
-The [master's thesis](../../doc/out/masters_thesis.pdf) develops the
+The [manuscript](../../doc/out/intervals.pdf) develops the
 successor-covering argument for the current verifier.
 For the V1 proof of all three interval inclusions, including the noncentral
 bounds and the gluing argument, see [PROOF.md](PROOF.md).

@@ -1,8 +1,10 @@
-# Master's thesis
+# Manuscript
 
 **Intervals in the Lagrange and Markov Spectra** · Koki Yamada
 
-[Read the thesis](out/masters_thesis.pdf) · [LaTeX source](masters_thesis.tex) · [Verification guide](VERIFICATION.md)
+[PDF](out/intervals.pdf) · [LaTeX source](intervals.tex) · [Verification guide](VERIFICATION.md)
+
+The present version is the author's master's thesis.
 
 ## Reading guide
 
@@ -17,10 +19,10 @@
 | Noncentral bounds and verification of the initial intervals | Sections 6.3–6.4 |
 | Arithmetic and reproduction of the computations | Appendices C–D, the [verification guide](VERIFICATION.md) and the [certificates](../certificates/README.md) |
 
-Build the thesis from the repository root with
+Build the manuscript from the repository root with
 
 ```sh
-latexmk -pdf -outdir=doc/out doc/masters_thesis.tex
+latexmk -pdf -outdir=doc/out doc/intervals.tex
 ```
 
 ## Related proofs

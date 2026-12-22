@@ -4,13 +4,15 @@ This repository contains the code and certificates for a computer-assisted
 proof of interval inclusions in the Lagrange spectrum $L$ and the Markov
 spectrum $M$.
 
-## Master's thesis
+## Manuscript
 
 **Intervals in the Lagrange and Markov Spectra** · Koki Yamada
 
-[Read the thesis](doc/out/masters_thesis.pdf) · [LaTeX source](doc/masters_thesis.tex) · [Verification guide](doc/VERIFICATION.md)
+[PDF](doc/out/intervals.pdf) · [LaTeX source](doc/intervals.tex) · [Verification guide](doc/VERIFICATION.md)
 
-The thesis proves $[c_F,\infty)\subseteq L\cap M$ and uses the same covering
+The present version is the author's master's thesis.
+
+The manuscript proves $[c_F,\infty)\subseteq L\cap M$ and uses the same covering
 argument to exhibit two intervals below Hall's ray. The intervals lie in
 distinct connected components of each spectrum.
 
@@ -25,7 +27,7 @@ Theorem 1.2 gives
 Both intervals lie strictly below Freiman's constant, $c_F\approx4.527829566$.
 The second extends the original interval $[4.52578,4.52754]$ at both ends.
 The verifier checks all three targets below $c_F$, together with
-$[c_F,6]\subseteq M\cap L$. Section 4.3 of the thesis proves the full
+$[c_F,6]\subseteq M\cap L$. Section 4.3 of the manuscript proves the full
 half-line inclusion by increasing the central digit in the constructions
 for $[c_F,c_F+1]$.
 
@@ -56,7 +58,7 @@ nonzero exit code. `--output` also saves the report.
 | Numeric format and metadata, with examples | [FORMAT.md](FORMAT.md) |
 | Saved proof inputs and regeneration commands | [certificates/](certificates/README.md) |
 | Generator input examples | [doc/examples/](doc/examples/) |
-| Thesis reading guide and related proofs | [doc/](doc/README.md) |
+| Manuscript reading guide and related proofs | [doc/](doc/README.md) |
 | Regression tests | [tests/](tests/README.md) |
 | Certificate conversion tools | [tools/](tools/README.md) |
 | Formal proofs and checker replay | [Lean/](Lean/README.md) |

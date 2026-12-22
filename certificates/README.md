@@ -25,7 +25,7 @@ The two ordinary searches start from all candidate rows. Each uses the 141
 pairs of words with total length 1–3, including pairs with an empty side.
 The `original` search stabilized in 164 rounds and `table` in 73, counting
 the last unchanged round. Both masks passed independent replay in `kernel.cpp`.
-The entries of `roots.json` are ordered as in Appendix B of the thesis.
+The entries of `roots.json` are ordered as in Appendix B of the manuscript.
 
 The Freiman table splits the 310 ratio bins of `original` at six additional
 endpoints. Copying the adopted ordinary rows to the refined grid gives
@@ -33,7 +33,7 @@ endpoints. Copying the adopted ordinary rows to the refined grid gives
 tails and rows 3–4 use $[0;\overline{3}]$ on both sides. Rows 1 and 2 both
 enter row 4. The table has 32 state IDs, 316 ratio bins and 34 relative intervals.
 
-Section 6.2 of the [thesis](../doc/out/masters_thesis.pdf) gives the exact
+Section 6.2 of the [manuscript](../doc/out/intervals.pdf) gives the exact
 decimal bounds stored as fractions in `freiman_endpoint.json`. Rows 3 and 4
 share both mathematical states, with $R_\zeta=[0.30277,0.30281]$ on both
 sides. Their ratio intervals are $[8.43192,8.43193]$ and $[8.42597,8.42598]$.
