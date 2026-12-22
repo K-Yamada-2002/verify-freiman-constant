@@ -143,8 +143,24 @@
 \begin{document}
 
 \begin{abstract}
-    We discuss the intervals in the Lagrange and Markov spectra
-\end{abstract}   
+We prove that the Lagrange spectrum $L$ and the Markov spectrum $M$
+have nonempty interior below Hall's ray. More precisely, we show that
+\[
+  [4.52173315,\,4.52762938]\cup[4.51104888,\,4.52]\subseteq L\cap M.
+\]
+These two intervals lie in distinct connected components of each
+spectrum. We also give a computer-assisted proof of Freiman's result
+that
+\[
+  [c_{\mathrm F},\infty)\subseteq L\cap M,
+\]
+where $c_{\mathrm F}$ is Freiman's constant.
+
+Both proofs are inspired by a covering argument of Schecker.
+We use a computer to search for admissibility conditions and to verify
+that every admissible interval is covered by finitely many admissible
+successors.
+\end{abstract}
 
 \maketitle
 
@@ -251,7 +267,7 @@ Let
 \renewcommand{\theenumi}{\roman{enumi}}
 \begin{enumerate}
 \item\label{item:ray} $[c_{\mathrm F},\infty)\subseteq L\cap M$.
-\item There exists $\varepsilon>0$ such that
+\item\label{item:freiman-gap} There exists $\varepsilon>0$ such that
   $M\cap(c_{\mathrm F}-\varepsilon,c_{\mathrm F})=\varnothing$.
 \end{enumerate}
 \end{theorem}
@@ -312,6 +328,10 @@ by Erazo, Jeffreys and Moreira~\cite[arXiv, p.~6]{EJM}.
 
 \subsection{Main results}
 
+For a short proof of Theorem~\ref{thm:freiman}~\textup{(\ref{item:freiman-gap})},
+see Lima et al.~\cite[Appendix~D, pp.~183--187]{LMMR}.
+Most of the work in Freiman's original proof concerns
+part~\textup{(\ref{item:ray})}.
 In 2024, Zhang~\cite[p.~2]{Zhang} noted that Freiman's proof
 involved over a hundred pages of computations and had yet to be
 verified. The original aim of this research was to verify
@@ -346,8 +366,16 @@ We do not determine the full extent of either component.
 
 \subsection{Outline of the proof}
 
-Schecker associates a \emph{T-interval} $I(a\mid b)$ with a pair
-of finite words $a,b$. Extending one or both words with digits from
+Given two finite words $a,b$ over $\{1,2,3,4\}$, consider the set of sums
+\[
+  \bigl\{[0;au]+[0;bv]:u,v\in\{1,2,3\}^{\mathbb N}\bigr\}.
+\]
+Schecker~\cite[Definition~1]{Schecker} selects a subinterval
+$I(a\mid b)$ of the convex hull of this set and calls it a
+\emph{T-interval}. His aim is to show that, under suitable conditions,
+every point of $I(a\mid b)$ can be represented as such a sum.
+
+Extending one or both words with digits from
 $\{1,2,3\}$ gives a \emph{$3$-successor} of $I(a\mid b)$. The key
 to his argument is the following property of the T-intervals he
 calls \emph{admissible}.
@@ -398,41 +426,135 @@ The list depends on the parity of $|a|+|b|$ and on the range of
 a quantity he calls the T-ratio. Suitable families from this list
 together cover the parent interval.
 
-In our construction we search both for families of successors
-playing the role of those in Schecker's Lemma~2 and for the
-admissibility conditions themselves. To bound $\lambda_i$ for
-$i\ne0$ in~\eqref{eq:perron}, we forbid certain words in the
-continued fractions on either side of the central digit. We also
-allow several choices of T-interval for the same pair of words.
+To show that $x\in M$, we seek a sequence $z$ with $\lambda_0(z)=x$
+and $\lambda_i(z)\leq x$ for all $i\ne0$. With unrestricted tails
+over $\{1,2,3\}$, we can append $1,3,1,3,\ldots$ to the right of
+any fixed central block. At successive occurrences of $3$ in this
+tail, the values $\lambda_i(z)$ tend to
+\[
+  3+2[0;\overline{1,3}]=\sqrt{21}.
+\]
+Thus any upper bound on the noncentral values valid for all such tails
+is at least $\sqrt{21}$. To lower this bound, we forbid certain words
+on either side of the central digit. We also allow different
+subintervals of the same convex hull to serve as T-intervals.
+We search both for families of successors playing the role of those
+in Schecker's Lemma~2 and for the admissibility conditions themselves.
 
 We start with a finite table of candidate conditions. Each row
 specifies two states, a range for a derivative ratio measuring the
 relative scales of the two continued fractions, and a subinterval
-of the convex hull of the possible sums, given in relative coordinates.
-For each row we examine a finite list of extensions and seek a chain
-of overlapping admissible successors that covers the parent interval
-for every pair of words represented by the row. We delete the rows
-for which we cannot verify such a covering. Since a deleted row may
-have supplied successors for other rows, we repeat the test until no
-further row is deleted. The resulting table then has the covering
+of the convex hull in relative coordinates. At each stage, a T-interval
+is admissible if it satisfies the conditions in at least one remaining row.
+For each row, we search for a family of admissible successors whose
+union covers the parent interval for every pair of words represented
+by the row. We delete rows for which we cannot verify such a covering.
+Since other rows may rely on the deleted rows for their successors,
+we repeat the test until the table stabilizes
+(Figure~\ref{fig:table-search}). The resulting table has the covering
 property of Schecker's Lemma~1.
 
-At $c_{\mathrm F}$ we must follow two periodic tails through
-arbitrarily many repetitions. We choose the points at which we
-evaluate the derivatives so that appending one period on each side
-preserves the derivative ratio. This allows us to handle all
-repetitions with finitely many additional rows.
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=0.53cm,font=\small,>=stealth]
+  % The rows and their dependencies illustrate the search, not a computed table.
+  \node at (7.5,1.18) {$G_0$};
+  \foreach \i in {3,5}
+    \fill[black!10] (0,-\i-.5) rectangle (15,-\i+.5);
+  \draw[semithick] (0,.6) -- (15,.6) (0,-5.5) -- (15,-5.5);
+  \draw[thin] (0,-.5) -- (15,-.5);
+  \foreach \x/\heading in {0.6/Row,2.1/States,4.4/Derivative ratio,
+      7.5/Relative interval,10.95/Covering verified?,13.9/Rows used}
+    \node at (\x,0) {\heading};
+  \foreach \id/\s/\t/\v/\lo/\hi/\result/\used [count=\i] in {
+      A/1/1/1/0/1/Yes/{$A,D$},
+      B/1/2/2/0/{1/16}/Yes/{$C,D$},
+      C/2/1/1/{1/4}/{5/16}/No/---,
+      D/2/2/3/0/1/Yes/{$A,D$},
+      E/1/2/2/{1/2}/{9/16}/No/---}{
+    \node at (.6,-\i) {$\id$};
+    \node at (2.1,-\i) {$s_{\s},t_{\t}$};
+    \node at (4.4,-\i) {$V_{\v}$};
+    \node at (7.5,-\i) {$[\lo,\hi]$};
+    \node at (10.95,-\i) {\result};
+    \node at (13.9,-\i) {\used};
+  }
+  \draw[->,semithick] (3.1,-5.7) -- (3.1,-7.05)
+    node[midway,right,font=\footnotesize] {Delete $C,E$};
+  % Only the verification results change for the surviving rows.
+  \begin{scope}[shift={(0,-9)}]
+    \fill[black!10] (0,-2.5) rectangle (6.2,-1.5);
+    \foreach \pos/\titletext/\n in {0/G_1/3,8.8/{G_2=G_3}/2}{
+      \begin{scope}[shift={(\pos,0)}]
+        \node at (3.1,1.18) {$\titletext$};
+        \draw[semithick] (0,.6) -- (6.2,.6) (0,-\n-.5) -- (6.2,-\n-.5);
+        \draw[thin] (0,-.5) -- (6.2,-.5);
+        \node at (.55,0) {Row};
+        \node at (2.65,0) {Covering verified?};
+        \node at (5.15,0) {Rows used};
+      \end{scope}
+    }
+    \foreach \pos/\i/\id/\result/\used in {
+        0/1/A/Yes/{$A,D$},0/2/B/No/---,0/3/D/Yes/{$A,D$},
+        8.8/1/A/Yes/{$A,D$},8.8/2/D/Yes/{$A,D$}}{
+      \node at (\pos+.55,-\i) {$\id$};
+      \node at (\pos+2.65,-\i) {\result};
+      \node at (\pos+5.15,-\i) {\used};
+    }
+    \draw[->,semithick] (6.4,-1.5) -- (8.6,-1.5)
+      node[midway,above,font=\footnotesize] {Delete $B$};
+  \end{scope}
+\end{tikzpicture}
+\par\smallskip
+\caption{A schematic example of the search. In $G_0$, we verify a
+covering for $B$ using successors represented by $C$ and $D$.
+After deleting $C$ and $E$, we can no longer verify a covering for
+$B$. The table stabilizes at $G_2$.}
+\label{fig:table-search}
+\end{figure}
 
-After the preliminaries in Section~\ref{sec:preliminaries}, we
+The first interval we found below Hall's ray illustrates how we use
+such a table. We forbid the word $31313$ and put
+\[
+  K(a)=\bigl\{[0;au]:u\in\{1,2,3\}^{\mathbb N},\;
+  au\text{ contains no occurrence of }31313\bigr\}.
+\]
+For $a=322$ and $b=431$, we rescale the convex hull
+of $K(a)+K(b)$ to $[0,1]$ and select the part corresponding to
+$[1/16,7/8]$. In the original coordinates, this is the T-interval
+$J_{1/16,7/8}(322,431)$. Our table expresses it as a union of
+admissible T-intervals. Iterating the covering argument and adding
+the central digit $4$, we obtain
+\[
+  [4.52578,\,4.52754]\subseteq 4+J_{1/16,7/8}(322,431)
+  \subseteq 4+K(322)+K(431).
+\]
+Thus we can realize every point of $[4.52578,4.52754]$ as
+$\lambda_0(z)$. We verify that $\lambda_i(z)\leq 4.52578$ for
+$i\ne0$, which gives the inclusion in $M$. We then concatenate
+increasingly long central blocks of $z$, separating consecutive
+blocks by the digit $2$, to obtain the inclusion in $L$
+(Section~\ref{sec:markov-lagrange}).
+
+We extend this interval in both directions by adjoining overlapping intervals.
+By also forbidding $13131$, we reach the left endpoint of $I_1$
+and obtain $I_2$ in Theorem~\ref{thm:below}.
+To reach Freiman's constant itself, we need an additional construction,
+which we describe in Section~\ref{sec:freiman-rows}.
+
+After reviewing continued fractions in Section~\ref{sec:continued-fractions}, we
 develop the covering argument in Section~\ref{sec:states}.
 Section~\ref{sec:main-proofs} deduces the main results from
 Propositions~\ref{prop:hall-ray} and~\ref{prop:below-ray}.
 Section~\ref{sec:algorithm} describes the search and verification
 algorithms, and Section~\ref{sec:results} verifies the two propositions.
+Finally, in Section~\ref{sec:further-questions}, we return to Berstein's
+conjecture and ask whether a common mechanism gives rise to all
+intervals in the two spectra.
 
 \subsection*{Acknowledgements}
 
-I first learned about the Lagrange spectrum from my advisor,
+I first learned about the Lagrange and Markov spectra from my advisor,
 Professor Masaki Tsukamoto. I am deeply grateful to him for his
 thoughtful advice and continued support throughout this research.
 
@@ -445,8 +567,8 @@ interlibrary loan of Freiman's 1975 book~\cite{Freiman}.
 
 I used generative AI tools, including OpenAI's Codex,\footnote{The
 model identifiers recorded in the Codex threads for this project
-between September and December 2026 include
-\texttt{gpt-6-astra}, \texttt{gpt-6-luna},
+between July and December 2026 include
+\texttt{gpt-5.6-sol}, \texttt{gpt-6-astra}, \texttt{gpt-6-luna},
 \texttt{gpt-6.1-sol}, \texttt{gpt-6.2-astra}, \texttt{gpt-6.2-sol}
 and \texttt{gpt-6.3-astra}.}
 to translate passages from Freiman's work in Russian and Schecker's
@@ -456,9 +578,7 @@ Sections~\ref{sec:algorithm} and~\ref{sec:results}, and to draft
 and revise the English text of this thesis. I take responsibility
 for the content of this thesis.
 
-\section{Preliminaries}\label{sec:preliminaries}
-
-\subsection{Continued fractions}\label{sec:continued-fractions}
+\section{Preliminaries on continued fractions}\label{sec:continued-fractions}
 
 For $a_1,a_2,\ldots\in\mathbb N=\{1,2,\ldots\}$ we write
 \[
@@ -483,43 +603,65 @@ the convergents satisfy the standard recurrence relations
 \begin{equation}\label{eq:convergents}
   p_j=a_jp_{j-1}+p_{j-2},\qquad q_j=a_jq_{j-1}+q_{j-2}.
 \end{equation}
-We write $p_a=p_n$ and $q_a=q_n$ when we wish to specify the word.
-For $n\geq1$, successive applications of
-$q_{j-1}/q_j=1/(a_j+q_{j-2}/q_{j-1})$ give
+We write $p_a=p_n$ and $q_a=q_n$. By \eqref{eq:convergents},
+\[
+  \begin{pmatrix}0&1\\1&0\end{pmatrix}
+  \begin{pmatrix}a_1&1\\1&0\end{pmatrix}
+  \cdots
+  \begin{pmatrix}a_n&1\\1&0\end{pmatrix}
+  =
+  \begin{pmatrix}p_n&p_{n-1}\\q_n&q_{n-1}\end{pmatrix}.
+\]
+Taking determinants gives $p_nq_{n-1}-p_{n-1}q_n=(-1)^{n+1}$.
+
+The first factor, corresponding to the initial zero, interchanges the
+rows. We remove it and transpose the product of the remaining factors.
+Since each is symmetric, this reverses their order. Restoring the
+first factor, we obtain
+\[
+  \begin{pmatrix}0&1\\1&0\end{pmatrix}
+  \begin{pmatrix}a_n&1\\1&0\end{pmatrix}
+  \cdots
+  \begin{pmatrix}a_1&1\\1&0\end{pmatrix}
+  =
+  \begin{pmatrix}q_{n-1}&p_{n-1}\\q_n&p_n\end{pmatrix}.
+\]
+Reading off the first column gives, for $n\geq1$,
 \begin{equation}\label{eq:reversed}
   r_a:=\frac{q_{n-1}}{q_n}=[0;a_n,\ldots,a_1]=[0;a^t].
 \end{equation}
 
-To study the effect of varying the tail after $a$, set
-$F_d(t)=1/(d+t)$ for $d\in\mathbb N$ and $0\leq t\leq1$, and put
+For $d\in\mathbb N$ and $0\leq t\leq1$, put $F_d(t)=1/(d+t)$ and set
 \[
   F_a=F_{a_1}\circ\cdots\circ F_{a_n},\qquad F_\varepsilon(t)=t.
 \]
-Then $F_a([0;u])=[0;au]$. To express $F_a$ in terms of the convergents,
-observe that the ratio of the two entries of
-$\left(\begin{smallmatrix}0&1\\1&d\end{smallmatrix}\right)
-\binom{t}{1}$ is $F_d(t)$. By \eqref{eq:convergents},
-\[
-  \begin{pmatrix}0&1\\1&a_1\end{pmatrix}
-  \cdots
-  \begin{pmatrix}0&1\\1&a_n\end{pmatrix}
-  =
-  \begin{pmatrix}p_{n-1}&p_n\\q_{n-1}&q_n\end{pmatrix}.
-\]
-Applying this product to $\binom{t}{1}$ gives the first identity below.
-For the second, differentiate and use
-$p_{n-1}q_n-p_nq_{n-1}=(-1)^n$, obtained by taking determinants.
-For $n\geq1$ we thus have
+Thus $F_a([0;u])=[0;au]$ for every infinite word $u$.
+
+For $n\geq1$, we have $F_a(t)=[0;a_1,\ldots,a_{n-1},a_n+t]$.
+The recurrence \eqref{eq:convergents} also applies when the last
+partial quotient is any positive real number. Replacing $a_n$ by
+$a_n+t$ in the last step and then differentiating, we obtain
 \begin{equation}\label{eq:prefix-map}
-  F_a(t)=\frac{p_n+p_{n-1}t}{q_n+q_{n-1}t},\qquad
-  F_a'(t)=\frac{(-1)^n}{q_a^2(1+r_at)^2}.
+  \begin{aligned}
+    F_a(t)&=\frac{(a_n+t)p_{n-1}+p_{n-2}}{(a_n+t)q_{n-1}+q_{n-2}}
+           =\frac{p_n+p_{n-1}t}{q_n+q_{n-1}t},\\
+    F_a'(t)&=\frac{p_{n-1}q_n-p_nq_{n-1}}{(q_n+q_{n-1}t)^2}
+            =\frac{(-1)^n}{q_a^2(1+r_at)^2},
+  \end{aligned}
 \end{equation}
+where the last equality follows from the determinant identity and
+\eqref{eq:reversed}.
 Hence $F_a$ is increasing for even $n$ and decreasing for odd $n$.
-Suppose two infinite continued fractions first differ at the $j$th
-digit after the initial zero. The larger digit gives the smaller tail
-at that position, since $F_d((0,1))=(1/(d+1),1/d)$. Applying the map
-of the common prefix of length $j-1$, we see that the larger digit
-gives the smaller value for odd $j$ and the larger value for even $j$.
+
+Suppose that $[0;a_1,a_2,\ldots]$ and $[0;b_1,b_2,\ldots]$ first
+differ at the $j$th digit after the initial zero, with $a_j>b_j$. Then
+\[
+  [0;a_j,a_{j+1},\ldots]
+  <\frac{1}{a_j}\leq\frac{1}{b_j+1}
+  <[0;b_j,b_{j+1},\ldots].
+\]
+Applying $F_{a_1\cdots a_{j-1}}$ preserves the inequality for odd~$j$
+and reverses it for even~$j$.
 
 We shall also need a bound on the effect of the tail. Let $f_n$ denote
 the $n$th Fibonacci number, with $f_0=0$, $f_1=1$ and
@@ -533,19 +675,6 @@ induction gives $q_n\geq f_{n+1}$. It follows from
 \end{equation}
 In particular, two continued fractions with the same first $n$ digits
 after the initial zero differ by at most $f_{n+1}^{-2}$.
-
-\subsection{The central digit}\label{sec:spectra}
-
-In a bi-infinite sequence $z\in\mathbb N^{\mathbb Z}$, we mark the
-central digit $c=z_0$ by an asterisk and read the two words
-$a=a_1\cdots a_n$ and $b=b_1\cdots b_k$ outwards from it. Thus for
-\[
-  z=\ldots,u_2,u_1,a_n,\ldots,a_1,c^*,b_1,\ldots,b_k,v_1,v_2,\ldots
-\]
-and $u=u_1u_2\cdots$, $v=v_1v_2\cdots$, equation~\eqref{eq:perron} gives
-\begin{equation}\label{eq:central-value}
-  \lambda_0(z)=c+[0;au]+[0;bv].
-\end{equation}
 
 \section{States and intervals}\label{sec:states}
 
@@ -565,9 +694,22 @@ The set $K(a)$ is compact since the allowed tails form a closed subset
 of $\{1,2,3\}^{\mathbb N}$ and $u\mapsto[0;au]$ is continuous
 by \eqref{eq:tail-bound}.
 
-Fix $a,b,c$ in \eqref{eq:central-value}. As $u$ and $v$ vary independently
-over the allowed tails, $\lambda_0(z)$ ranges over $c+K(a)+K(b)$.
-When both sets are nonempty, denote the convex hull of $K(a)+K(b)$
+Fix two legal words $a=a_1\cdots a_n$ and $b=b_1\cdots b_k$ and a
+digit $c\in\mathbb N$. For tails $u=u_1u_2\cdots$ and $v=v_1v_2\cdots$,
+consider the bi-infinite sequence
+\[
+  z=\ldots,u_2,u_1,a_n,\ldots,a_1,c^*,b_1,\ldots,b_k,v_1,v_2,\ldots,
+\]
+where the asterisk marks the digit at position zero. Reading outwards
+from $c$ gives $au$ on the left and $bv$ on the right. Hence by
+\eqref{eq:perron},
+\[
+  \lambda_0(z)=c+[0;au]+[0;bv].
+\]
+As $u$ and $v$ vary independently over the allowed tails,
+$\lambda_0(z)$ ranges over $c+K(a)+K(b)$.
+
+When $K(a)$ and $K(b)$ are nonempty, denote the convex hull of $K(a)+K(b)$
 by $H(a,b)=[\ell(a,b),h(a,b)]$, where
 \[
   \ell(a,b)=\min K(a)+\min K(b),\qquad
@@ -1470,7 +1612,8 @@ Starting with $G_0$, we successively delete rows according to the rule
 At each step we keep $G_n$ fixed until all its rows have been tested.
 A row may pass the test using a successor whose admissibility depends
 on a row deleted at this step. We therefore test the surviving rows
-again with respect to $G_{n+1}$ whenever a deletion occurs.
+again with respect to $G_{n+1}$ whenever a deletion occurs
+(Figure~\ref{fig:table-search}).
 
 Since $G_0$ is finite and $G_{n+1}\subseteq G_n$, we eventually reach
 an empty table or a nonempty table $G_N$ with $G_{N+1}=G_N$.
@@ -2037,7 +2180,7 @@ Finally, for each row we verified by exact comparison that
 Thus $[L_j,U_j]\subseteq c+J$, as required.
 \end{proof}
 
-\section{Further questions}
+\section{Further questions}\label{sec:further-questions}
 
 Berstein conjectured that $[4.1,4.52]\subseteq L$
 (see \cite[Section~1.2]{EMM}). Theorem~\ref{thm:below} gives
