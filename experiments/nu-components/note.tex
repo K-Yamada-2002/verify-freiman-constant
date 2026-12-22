@@ -1,0 +1,136 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=24mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype}
+\usepackage[colorlinks,urlcolor=blue]{hyperref}
+\newcommand{\F}{\mathcal F_2}
+\newcommand{\inter}{\operatorname{int}}
+\newcommand{\K}{\mathcal K}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\begin{document}
+\begin{center}
+{\Large\bfseries Infinitely many components below Hall's ray}\\[5pt]
+{\small Research note for discussion. The argument is pending review and is separate from the thesis.}
+\end{center}
+\textbf{Proposed claim.} The common interior $O=\inter L=\inter M$ has countably
+infinitely many connected components below Hall's ray. In fact every
+left neighborhood of $\nu=4.5212920725004\ldots$ meets infinitely many of them.
+
+\textbf{Reduction.} By
+\href{https://arxiv.org/pdf/2611.27731v1\#page=4}{Erazo, Matheus and Moreira, Theorem 1.2},
+$\partial L\cap\partial M\cap[\nu-\varepsilon,\nu]$ has positive Hausdorff
+dimension for every $\varepsilon>0$. We use their equation (4), written in
+outward order as in their \S4, p.~28 (the maps $g_1,g_2$ and Lemma 4.17):
+\[
+ \nu=3+[0;A\overline U]+[0;B\overline V],\qquad
+ \begin{array}{ll}
+ A=12134431,& U=131312131311,\\
+ B=13123122131312,& V=12131312.
+ \end{array}
+\]
+We use $\inter M=\inter L$ by
+\href{https://arxiv.org/pdf/1803.01230\#page=2}{Matheus and Moreira, Corollary 1.5}.
+It suffices to construct intervals of positive length in $M$ approaching
+$\nu$ strictly from the left. Indeed, if only finitely many components of
+$O$ met some $(\nu-\varepsilon,\nu)$, one component would have right
+endpoint $\nu$, since $\nu\in\partial M$. It would contain a full left
+neighborhood of $\nu$, contrary to the boundary theorem. Countability
+follows because every open interval contains a rational number.
+
+\textbf{An observation about the ordinary table.}
+Use the notation of the thesis, with $\F=\{31313,13131\}$.
+Set $K=K_{\F}(\varepsilon)$, where $\varepsilon$ denotes the empty word.
+For $n\geq3$ we use the prefixes
+\[
+ a=AU^n2^p,\qquad b=BV^n2^q,\qquad p,q\geq8\text{ even}.
+\]
+The prefixes need not be legal. Impose $\F$ only on the two infinite
+tails following $a,b$. We claim that $F_a(K)+F_b(K)$ contains a
+nondegenerate interval for a suitable choice of $p,q$.
+
+Here is why the table applies despite the forbidden blocks inside $a,b$.
+For each legal extension word $u$ define
+\[
+ \K_a(u)=F_a(K_{\F}(u))=\{[0;au\theta]:u\theta\text{ is legal over }\{1,2,3\}\}.
+\]
+Use $\K_b(v)$ on the other side. Assign $au$ the key $\kappa(22u)$
+and $bv$ the key $\kappa(22v)$. Indeed, $a,b$ have even length and end
+in $22$, and no forbidden block contains a $2$. Thus the relevant suffix,
+allowed extensions and extremal continuations on the left are exactly those for $22u$.
+In particular, the reference points are the ordinary ones.
+The actual $r_{au}$ and $F_{au}$ must still be computed with the full prefix.
+
+The state transitions in \S5.1 use the key and
+$r_{auw}=F_{w^t}(r_{au})$. The derivative and endpoint identities
+in \S\S5.1--5.2 hold for arbitrary positive digits in the fixed prefix.
+Consequently every certified comparison on a state box holds for these
+sets too. Starting in an adopted row, the same finite covers can be
+iterated. As in Lemma 3.8, bounded derivative ratios force both word
+lengths to diverge. The limiting tails are legal because all their
+finite prefixes are legal. The widths tend to zero, so the T-interval
+given by the initial row lies in $F_a(K)+F_b(K)$. In particular, if
+$[\ell,h]$ is the convex hull of this sumset, the row verified below gives
+\[
+ [\ell+9(h-\ell)/32,\ \ell+11(h-\ell)/32]\subseteq F_a(K)+F_b(K).
+\]
+\newpage
+\textbf{Choosing the initial row.}
+Start with $p=q=8$. While the larger denominator exceeds three times
+the smaller, append $22$ to the side with the smaller denominator.
+Since $q_{w22}/q_w=5+2r_w\in[5,7]$, this terminates with
+$1/3\le q_a/q_b\le3$. Indeed, any overshoot has factor less than $7/3$.
+
+The key on both sides is $(\varepsilon,0,22)$. Both $r_a,r_b$
+belong to $R(22)=F_{22}([1/4,4/5])$, since the reversed continued
+fraction before the final two digits are appended starts with at
+least two $2$'s. Also $r_a,r_b\in[1/3,1/2]$. With the same reference
+point $\xi$ on both sides we therefore have
+\[
+ \max\{S_{\xi,\xi}(a,b),S_{\xi,\xi}(a,b)^{-1}\}
+ \leq \left(3\frac{1+\xi/2}{1+\xi/3}\right)^2
+ \leq (27/8)^2 <12<(51/50)^{140}.
+\]
+For this state pair, the relative interval $[9/32,11/32]$ is adopted
+in \emph{every} ordinary ratio bin $[\rho^j,\rho^{j+1}]$,
+$-140\le j\le140$, $\rho=51/50$. This is a direct lookup in the
+verified table for $\F$ (zero-based state IDs $1,1$ and type ID $10$).
+The corresponding interval has positive length since $K$ contains
+both $[0;\overline1]$ and $[0;\overline2]$ and the prefix maps are injective.
+
+\textbf{Control of all local values.}
+Consider a bi-infinite sequence with central digit $3$, outward prefixes $a,b$
+and arbitrary legal tails on both sides. Both $AU^n$ and $BV^n$ have
+even length, and the next digit $2$ replaces a $1$ in each periodic
+continuation. Hence $\lambda_0<\nu$. The common prefixes tend to infinity
+with $n$, so $\lambda_0\to\nu$ uniformly. Truncation after six digits gives
+\[
+ \lambda_0>3+[0;121344]+[0;131231]=\frac{74740}{16531}>4.5212.
+\]
+Digits $1,2$ give local values below $4$. For a noncentral digit $d\in\{3,4\}$
+in the fixed block, let $h$ and $k$ be the seven nearest digits on
+the two sides, read outwards. Odd truncations give the upper bound
+$d+[0;h]+[0;k]$. There are just 20 distinct windows. Their maximum
+upper bound is $321/71<4.5212$. To enumerate them use
+\[
+ 2^8(AU^3)^t\,3^*\,BV^3 2^8.
+\]
+Indeed, a length-15 window cannot cross both ends of either repeated
+block. Windows meeting an end have fixed digits there, and windows
+inside a repeated block see all phases already at three copies,
+since $3r\geq 15+r-1$ for $r=8,12$.
+
+At a position in a free tail, replace everything on the other side of
+its junction by $2$'s. The resulting sequence is legal over $\{1,2,3\}$
+by reversal invariance. Only one continued fraction changes and it
+retains at least eight digits. By \S2 and \S6.3 the original local value
+is at most
+$4\sqrt{41667}/181+1/34^2<4.5212$.
+Thus the central value is the maximum. Translating the interval
+constructed above by $3$ now proves the claim.\hfill$\square$
+
+{\small\textbf{Reproduction.} Run \texttt{python3 -B experiments/nu-components/check.py}
+from the repository root for the rational comparisons and table lookup.
+The separate closure check is part of \texttt{sage -python -B verify.py}.
+The proof uses the uniform comparisons verified by the algorithm in \S5,
+not just abstract closure for legal prefixes.}
+\end{document}
