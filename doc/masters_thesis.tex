@@ -336,9 +336,8 @@ In 2024, Zhang~\cite[p.~2]{Zhang} noted that Freiman's proof
 involved over a hundred pages of computations and had yet to be
 verified. The original aim of this research was to verify
 Theorem~\ref{thm:freiman}. In 2026, while this work was in progress, AI agents
-collaborating on Prove2Me completed a formalization of the theorem
-in Lean~4~\cite{Prove2Me}. I contributed to this effort through one of
-the agents.
+collaborating on Prove2Me formalized both parts of the theorem
+in Lean~4~\cite{Prove2Me}.
 
 In this thesis, we give a computer-assisted proof of
 Theorem~\ref{thm:freiman}~\textup{(\ref{item:ray})}. Applying the same
@@ -680,7 +679,8 @@ after the initial zero differ by at most $f_{n+1}^{-2}$.
 
 \subsection{Forbidden words and sumsets}\label{sec:forbidden-words}
 
-Fix a set $\mathcal F$ of forbidden words over $\{1,2,3,4\}$.
+Let $\mathcal F$ be a set of nonempty finite words over $\{1,2,3,4\}$,
+called \emph{forbidden words}.
 A finite or infinite word over this alphabet is \emph{legal} if it
 contains no member of $\mathcal F$ as a consecutive block.
 For a legal finite word $a=a_1\cdots a_n$, put
@@ -785,15 +785,13 @@ belongs to $s_b$.
 \end{example}
 
 \begin{definition}[Derivative ratio]\label{def:derivative-ratio}
-Let $(a,\xi)\in s$ and $(b,\eta)\in t$ for two states $s$ and $t$.
-We define the \emph{derivative ratio} of the ordered pair
-$\bigl((a,\xi),(b,\eta)\bigr)$ by
+Let $a,b$ be nonempty finite words and let $\xi,\eta\in[0,1]$.
+We define the \emph{derivative ratio} by
 \[
   S_{\xi,\eta}(a,b)
   =\frac{|F_b'(\eta)|}{|F_a'(\xi)|}
   =\left(\frac{q_a(1+r_a\xi)}{q_b(1+r_b\eta)}\right)^2.
 \]
-When the reference points are clear from the context, we write $S(a,b)$.
 \end{definition}
 
 \begin{remark}[Schecker's T-ratio]\label{rem:T-ratio}
@@ -953,7 +951,7 @@ completion of the longer block is a completion of $(a,b;c)$.
 
 \subsection{From the Markov spectrum to the Lagrange spectrum}\label{sec:markov-lagrange}
 
-Let $\mathcal F$ be a set of nonempty words over $\{1,3\}$ and
+Let $\mathcal F$ be a set of nonempty finite words over $\{1,3\}$ and
 suppose that $\mathcal F$ is closed under reversal.
 Let $X_{\mathcal F}$ be the set of legal bi-infinite sequences over
 $\{1,2,3\}$ and put
@@ -1552,9 +1550,8 @@ the second stage joins their components.}
 \label{fig:covering-graph}
 \end{figure}
 
-In the first stage, we use two binary searches for each $J_i$.
-We seek indices $p_i$ and $q_i$, as small and as large as possible,
-respectively, for which we can verify that
+In the first stage, we use two binary searches for each $J_i$ to find
+indices $p_i$ and $q_i$ for which we can verify that
 \[
   \ell_i\leq P_{p_i},\qquad P_{q_i}\leq h_i.
 \]
@@ -1663,6 +1660,8 @@ We take the state $s=(\kappa(a),R_s,\xi)$ with
 \end{equation}
 The key determines both $w$ and the minimizing continuation defining
 $\xi$. Let $\mathcal S$ denote the set of ordinary states so obtained.
+The word $a$ used to define $s$ need not itself satisfy $r_a\in R_s$.
+We shall see an example in Section~\ref{sec:computational-verification}.
 
 For every $s\in\mathcal S$ and every legal extension $u$ from $s$,
 there is a unique $s'\in\mathcal S$ such that
@@ -1819,14 +1818,16 @@ The chain rule gives
 \]
 Thus $F_u'(x)=F_v'(y)$. Since $F_u(x)=x$ and $F_v(y)=y$, we have
 \[
-  d_{u,x,x}(r_{A_i})=|F_u'(x)|=|F_v'(y)|=d_{v,y,y}(r_{B_i}).
+  d_{u,x,x}(r)=|F_u'(x)|=|F_v'(y)|=d_{v,y,y}(s)
+  \qquad (r,s\in[0,1]).
 \]
-Iterating \eqref{eq:ratio-transition} gives
+Hence $V'=V$ for all three transitions, including the transition
+from $g_2$ to itself. In particular, iterating \eqref{eq:ratio-transition}
+gives
 \[
   S_{x,y}(A_i,B_i)=S_{x,y}(A,B)
   \qquad (i\geq0).
 \]
-Thus the same interval $V$ works for all three rows.
 
 For $i=0,1$, the row $g_i$ represents only $J_{0,1/8}(A_i,B_i)$.
 Indeed, $r_a=[0;a^t]$ and the parity of $|a|$ recorded in $\kappa(a)$
@@ -1835,8 +1836,8 @@ expansions of $r_a$ have lengths of opposite parity.
 
 We choose $g_2$ so that it represents $J_{0,1/8}(A_i,B_i)$ for
 every $i\geq2$.
-The keys remain constant as we append $(u,v)$ repeatedly, but
-$r_{A_i}$ and $r_{B_i}$ continue to vary according to
+For $i\geq1$, the keys $\kappa(A_i)$ and $\kappa(B_i)$ remain constant,
+whereas $r_{A_i}$ and $r_{B_i}$ continue to vary according to
 \[
   r_{A_{i+1}}=F_{u^t}(r_{A_i}),\qquad
   r_{B_{i+1}}=F_{v^t}(r_{B_i}).
@@ -1910,9 +1911,11 @@ where
   P(r)=(x-\zeta)\frac{1+r\zeta}{1+rx},\qquad
   Q(r)=(\zeta-y)\frac{1+r\zeta}{1+ry}.
 \]
-Since $P$ is decreasing and $Q$ is increasing on $R_\zeta$, the
-desired bounds follow by estimating the numerator and denominator
-separately for $r_a,r_b\in R_\zeta$ and $S\in V_3\cup V_4$.
+Since $P$ is decreasing and $Q$ is increasing on $R_\zeta$, we bound
+the numerator and denominator separately for $r_a,r_b\in R_\zeta$
+and $S\in V_3\cup V_4$. Applying the increasing function
+$t\mapsto t/(1+t)$ to the bounds on this ratio gives the stated
+bounds on $(T-\ell(a,b))/W(a,b)$.
 
 For the table to be closed, we must in turn cover every T-interval
 represented by $g_3$ or $g_4$. Our choice of $\zeta$ allows us to
@@ -1993,7 +1996,8 @@ $241$ for $\mathcal F_2$, we obtain
 \]
 In both cases the maximum is attained at $21313$ and its reversal.
 
-Write $a=a_1\cdots a_n$ and $b=b_1\cdots b_m$. In a completion
+Write $a=a_1\cdots a_n$ and $b=b_1\cdots b_m$, where $n+m\geq1$.
+In a completion
 \[
   z=\ldots,u_2,u_1,
   \underbrace{a_n,\ldots,a_1,c^*,b_1,\ldots,b_m}_{\text{fixed block}},
@@ -2212,10 +2216,12 @@ of $L$ and $M$ containing $4.52$ have the same right endpoint,
 $4.520794225892\ldots$. The author has not yet independently
 verified these results.
 
-We still know very little about the mathematical structure underlying
-the occurrence of intervals in the Lagrange and Markov spectra.
-Is there a common mechanism that gives rise to all these intervals,
-including Hall's ray?
+We still know very little about the structure of the interiors of the
+Lagrange and Markov spectra. For instance, one may ask whether their
+common interior has infinitely many connected components below Hall's ray.
+
+More fundamentally, is there a common mechanism that gives rise to
+all intervals in the two spectra, including Hall's ray?
 
 The method developed in this thesis may have captured only a small
 part of such a mechanism. The role of forbidden words in our
@@ -2439,8 +2445,10 @@ does not fit in $64$ bits.
 Write $t_0<\cdots<t_N$ for the powers of $\rho=51/50$ used in
 Section~\ref{sec:ordinary-tables}, inserting the six endpoints of
 $V,V_3,V_4$ for the enlarged table of Section~\ref{sec:freiman-rows}.
-Put $\widehat V_k=[t_k,t_{k+1}]$. Given $V'\subseteq[l,h]$ from
-\eqref{eq:ratio-transition}, we certify
+Put $\widehat V_k=[t_k,t_{k+1}]$. If the two derivative factors in
+\eqref{eq:ratio-transition} are equal constants, we keep the parent
+interval $V'=V$ and skip the rounding test below. Otherwise, given
+an enclosure $V'\subseteq[l,h]$, we certify
 \[
   V'\subseteq\bigcup_{k=i}^{j-1}\widehat V_k=[t_i,t_j]
   \qquad\text{if}\qquad
@@ -2450,8 +2458,8 @@ Put $\widehat V_k=[t_k,t_{k+1}]$. Given $V'\subseteq[l,h]$ from
 \]
 We discard the transition pair if $[t_0,t_N]$ fails this test or if the
 rounded lower bound for $d_{u,\xi,\xi'}(r_a)$ is zero.
-Each proposed relative interval requires an adopted row for every
-$\widehat V_k$ with $i\leq k<j$.
+In either case, each proposed relative interval requires an adopted
+row for every grid interval $\widehat V_k$ used to cover $V'$.
 
 We require a nonnegative lower bound for the difference in
 \eqref{eq:endpoint-comparison}. Insufficient precision can prevent
@@ -2518,6 +2526,9 @@ For each additional row, \texttt{successors} in
 \path{freiman_endpoint.json} lists the extension pairs and target
 states. The verifier reads these lists from \path{endpoint.meta.json}
 and obtains the relative intervals from the adopted rows.
+Although $g_3$ and $g_4$ share the same pair of states, the program
+uses separate state IDs for the two rows to distinguish their lists
+of successors.
 
 The list \texttt{endpoint.rows} in \path{ray.json} contains $85$
 initial intervals covering $[c_{\mathrm F},6]$. The $54$ entries
@@ -2603,8 +2614,11 @@ Hall's ray, and examples}, preprint, 2024,
 \bibitem{Prove2Me}
 Prove2Me,
 \href{https://prove2.me/theorems/8e6a39ef-c3a0-4d28-9375-4a1595883166}%
-{\emph{Freiman's maximal Hall ray}}, Lean~4 formalization,
-\texttt{Freiman.maximal\_hall\_ray}, 2026.
+{\emph{Freiman's maximal Hall ray}} (\texttt{Freiman.maximal\_hall\_ray})
+and
+\href{https://prove2.me/theorems/5a05e1fd-6961-40df-9cc7-e592d389b76a}%
+{\emph{The exact Markov gap below Freiman's constant}}
+(\texttt{Freiman.exact\_gap}), Lean~4 formalizations, 2026.
 
 \bibitem{BersteinProject}
 \emph{Berstein}, research project,
