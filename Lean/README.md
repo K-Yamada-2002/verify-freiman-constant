@@ -61,6 +61,15 @@ certificates. The [audit](Intervals/Audit.lean) prints theorem signatures
 and dependencies. The verification script permits only `propext`,
 `Classical.choice` and `Quot.sound`.
 
+For a separate check, the following command replays the declarations of
+`Intervals` and its imports into an empty Lean environment. This uses
+Lean's kernel again and can take several minutes. It does not evaluate
+the concrete table checks.
+
+```sh
+LEAN_NUM_THREADS=1 lake env leanchecker --fresh -v Intervals
+```
+
 ## Verify the V2 distribution
 
 Run the following commands from `Lean/`. The scripts use Python 3.10 or

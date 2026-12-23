@@ -1,9 +1,9 @@
 {
-  "verified_at": "2026-12-23T14:48:20.588765+00:00",
+  "verified_at": "2026-12-23T15:35:26.973853+00:00",
   "compiler_version": "Lean (version 4.32.1, arm64-apple-darwin24.6.0, commit f054605aea4b840552cca2e725580bffd1e1b704, Release)",
   "full_verification": true,
   "large_table_acceptance_kernel_reduced": false,
-  "geometry_replay": "revalidated",
+  "geometry_replay": "executed",
   "acceptance_predicate": "Intervals.Paper.check",
   "soundness_theorem": "Intervals.Paper.sound",
   "appendix_theorems": [
@@ -426,8 +426,8 @@
     "doc/intervals.tex": "771a2101532fdbc8e23ec7114b2b12fe76c387e09925d775c290fcbd749d8a3b"
   },
   "program_sha256": {
-    "Lean/.lake/build/bin/paperCheck": "dbeea5e1e31a302aabf37c7174a9e867cccba1002b4cb189b6cf6fb85b29f10f",
-    "Lean/.lake/build/bin/paperReplay": "52b278f0bb6c92c003ea0de7402f05595f4a833a5cd6728329f1603448e8568f"
+    "Lean/.lake/build/bin/paperCheck": "59d65a5b08537e882df69b7b5f0fc77fd3b194d07c9a7d19cc755bac679489b9",
+    "Lean/.lake/build/bin/paperReplay": "1344ad18b0fce021a772c598a31e9beaa8beaf29dbda087f9bb25b716c31e3a0"
   },
   "proposal_sha256": {
     "Lean/generated/paper/endpoint.labels": "8c57feb72537bbc1cecd0cf5e29743e82e1001a1c7ffb290b4ba43a7de82a428",
@@ -447,7 +447,7 @@
           "original.dat": "3cea54a5efdce52283129901f61eadcfe97c46cba3e7a0f7baa1294362d7a935",
           "original.alive.bin": "9162cd970e23c062e8c7c99feff5e5dbeddbe1b046186b7d6a889e9660d92383"
         },
-        "checker": "52b278f0bb6c92c003ea0de7402f05595f4a833a5cd6728329f1603448e8568f",
+        "checker": "1344ad18b0fce021a772c598a31e9beaa8beaf29dbda087f9bb25b716c31e3a0",
         "witnesses": "fa9644a7a0edd7d94534a0f301687d9d330307ac98471edfcfee96058b70f8ca"
       },
       "shards": [
@@ -456,28 +456,28 @@
           "end": 121,
           "rows": 864309,
           "cells": 37510,
-          "sha256": "bf355130b45deb17a1332cf1fb2a475dd66940a1ed2e4df84355e196c4d7689d"
+          "sha256": "0b523d149cbaaaf15999feb47e2800276ea26620d9bc4d628ae35b25a4d6a29d"
         },
         {
           "begin": 121,
           "end": 242,
           "rows": 863241,
           "cells": 37510,
-          "sha256": "2deb00491bacacaa791da592f5f83b19bbf20a50e4152c0568ef804da05740e5"
+          "sha256": "b4027307ea5cf74bf5c891b2ba0261701bdd36063651351624778cd09a098a57"
         },
         {
           "begin": 242,
           "end": 363,
           "rows": 862827,
           "cells": 37510,
-          "sha256": "c50d43286284243ae6c047a31a8067003aca00fa6fa8d67e9ba73753ea265b6b"
+          "sha256": "d8a30421c0912509940aac665623f79f1b8e1d6d2914e0d3a0ee6c8da9150b34"
         },
         {
           "begin": 363,
           "end": 484,
           "rows": 847319,
           "cells": 37510,
-          "sha256": "b316f193894fe94ad4cb9f2a3eda7415be550184e6d3fc7ee8009ef5156030df"
+          "sha256": "89871325c6f2b99aa87af38a66f5e7982bdf8c45981a228f6efe23e6ef69bd46"
         }
       ]
     },
@@ -490,7 +490,7 @@
           "table.dat": "43aa40efbea04497a60cd5835b175ec58b6a3417141bf0585ac6727d797234a8",
           "table.alive.bin": "32bf6d24b9c1578648ca205ba6337e84207e37876fd1448ce4190ff6da3e480a"
         },
-        "checker": "52b278f0bb6c92c003ea0de7402f05595f4a833a5cd6728329f1603448e8568f",
+        "checker": "1344ad18b0fce021a772c598a31e9beaa8beaf29dbda087f9bb25b716c31e3a0",
         "witnesses": "cf50ad7adc86e57487e02b4821c2e6a5a8e78f088799f4dd5e1e7a8360107ed9"
       },
       "shards": [
@@ -499,28 +499,28 @@
           "end": 169,
           "rows": 1087652,
           "cells": 47470,
-          "sha256": "c45ef93a4511c45ae3b119e6267cfbe5c4eddef028a6ba1d3846729dfcfa78a2"
+          "sha256": "bda0ff1fb7e021418d050b2a8b47f19730d3307258f24a199c78b43efc3c33ea"
         },
         {
           "begin": 169,
           "end": 338,
           "rows": 1074765,
           "cells": 47423,
-          "sha256": "74d02a00b05bd1b7fc7e1bdb47f1e8ef64471dbbc62bd109503767807ac17724"
+          "sha256": "5d8c46e298a77b4ba9ebb585e888e556ead4f197bedff265f3a0d79ed879bcfa"
         },
         {
           "begin": 338,
           "end": 507,
           "rows": 1061155,
           "cells": 47458,
-          "sha256": "1f99793570ba084204d1c34658b877d74fd3da3aad4b21d43d8f395aeb787ee4"
+          "sha256": "b4276514902bdf3cb62781ea02722961746fbc72f345981ad18f40fdbec3c567"
         },
         {
           "begin": 507,
           "end": 676,
           "rows": 1024360,
           "cells": 47311,
-          "sha256": "69352fa94f9a484700b464f800a03d584d6ab3bd74a3d9d4ad44a3033a12eb6a"
+          "sha256": "6ee2c843caf1287dc3218dacf22e5725327274d7e39c543ace45f81286d9368a"
         }
       ]
     },
@@ -533,7 +533,7 @@
           "endpoint.dat": "8fa3f0bafa6b4c46423d845a9cec4b75469660443b64edb68877d523f556be0b",
           "endpoint.alive.bin": "7e8c4338bf315dbb3a3de697196cda5bb92e8be552196bd0af8169e3f3af936c"
         },
-        "checker": "52b278f0bb6c92c003ea0de7402f05595f4a833a5cd6728329f1603448e8568f",
+        "checker": "1344ad18b0fce021a772c598a31e9beaa8beaf29dbda087f9bb25b716c31e3a0",
         "witnesses": "f3749afd673d840fb9dcb9d03c29d51f84b0b2fcd4b7b6731187149c24dff62c"
       },
       "shards": [
@@ -542,28 +542,28 @@
           "end": 256,
           "rows": 1278368,
           "cells": 55616,
-          "sha256": "51707e5e670a3c5fdf23f53a9c354ff31cc3a42aa6996ca8924979e041938943"
+          "sha256": "d5bfbc6e6e083bebb466ab9a644ecd473e4bcaebbcae91bb2e1bb87efda0d4ad"
         },
         {
           "begin": 256,
           "end": 512,
           "rows": 1282322,
           "cells": 55616,
-          "sha256": "d229228e3629e29571d7821ec83c5a3e8396481174086404cd3936c90536ce93"
+          "sha256": "11c9dded1ebebc65d8e2dc176c68e5418d4dbe580ada0df817d05b134fa22e78"
         },
         {
           "begin": 512,
           "end": 768,
           "rows": 942869,
           "cells": 41713,
-          "sha256": "3ce53a2e415e8dce976fb7f2073c41c7655be28069361d68d296ea0885188277"
+          "sha256": "e6dcc49e579bdf6459db1a3f10d55b41c2bac1f108daaaad31f41799cd49e816"
         },
         {
           "begin": 768,
           "end": 1024,
           "rows": 4,
           "cells": 4,
-          "sha256": "57282de90299785f5d332e88151eb08f58473ab3c540526c997361ed69eb7ff2"
+          "sha256": "329aaafb495df539b90140c884c0ad2543baa921d1aa5ccf46ac9146c807960b"
         }
       ]
     }
