@@ -2549,13 +2549,15 @@ certification but cannot produce a false covering.\par
 \subsection{Verification procedure}\label{app:verification-procedure}
 
 For code and certificates, see commit
-\href{https://github.com/K-Yamada-2002/verify-freiman-constant/tree/c9f0d8f65c61f311a5eae349d5de67cfd386bd80}{\texttt{c9f0d8f65c61}} of\\
+\href{https://github.com/K-Yamada-2002/verify-freiman-constant/tree/2dc3054bb407362ef15d5402bb9f9f958645a1ae}{\texttt{2dc3054bb407}} of\\
 \url{https://github.com/K-Yamada-2002/verify-freiman-constant}.
 Use SageMath and a C++17 compiler supporting signed $128$-bit integers.
 From the repository root, run
 \begin{center}
   \texttt{sage -python -B verify.py}
 \end{center}
+If \texttt{-python} is unsupported, run \texttt{python3 -B verify.py} where \texttt{sage.all} is importable.
+
 For each table, the program regenerates the input and metadata,
 compares them with the saved files and verifies closure by checking
 every adopted row against the fixed table (Section~\ref{sec:search-verification}).
@@ -2620,9 +2622,9 @@ covers $J_{3/32,28/32}(313,313)$.\par
 
 \subsection{Schecker's argument}\label{app:schecker}
 
-In our \href{https://github.com/K-Yamada-2002/verify-freiman-constant/blob/c5249a408ec3044c5fb8a4c3707d3961a10b49df/Schecker/doc/out/schecker.pdf}{reconstruction} (in Japanese),
+In our \href{https://github.com/K-Yamada-2002/verify-freiman-constant/blob/2dc3054bb407362ef15d5402bb9f9f958645a1ae/Schecker/doc/out/schecker.pdf}{reconstruction} (in Japanese),
 we interchange the left and right extensions in Schecker's Lemma~2.
-The \href{https://github.com/K-Yamada-2002/verify-freiman-constant/blob/c5249a408ec3044c5fb8a4c3707d3961a10b49df/Schecker/schecker_proof_2.ipynb}{accompanying notebook}
+The \href{https://github.com/K-Yamada-2002/verify-freiman-constant/blob/2dc3054bb407362ef15d5402bb9f9f958645a1ae/Schecker/schecker_proof_2.ipynb}{accompanying notebook}
 checks admissibility and connectedness numerically in all six cases
 of the modified lemma. These checks are separate from the verification
 in Appendix~\ref{app:verification-procedure}.\par
