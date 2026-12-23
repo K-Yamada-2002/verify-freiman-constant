@@ -132,7 +132,7 @@ theorem path_denominators_grow (path : ℕ → LegalPair)
     · simp [LegalPair.leftWord,prefix322]
     · simp [LegalPair.rightWord,prefix431]
     · by_contra h
-      push_neg at h
+      push Not at h
       rcases h with ⟨rfl,rfl⟩
       simp at hproper
   have hn (n : ℕ) : n ≤ (mobiusCoeffs (path n).leftWord).C +

@@ -1,46 +1,33 @@
 {
-  "purpose": "Provenance only; these hashes do not establish any Lean proposition.",
-  "claimed_interval": [
-    "226289/50000",
-    "226377/50000"
-  ],
-  "kernel_rows": 3464816,
+  "purpose": "Fixed V2 distribution inputs. Hashes record provenance and do not establish Lean propositions.",
   "source_sha256": {
-    "old/Freiman/certificates/graph_wide.dat": "f920da96f3fc28c6182f4dc9f0a3836dac059186a3f54e33b484198ed51a2234",
-    "old/Freiman/certificates/graph_wide.meta.json": "487b048ddb9b6e706aa250909c76218049e00008c8c0cc4ab4ebf0714e73bb12",
-    "old/Freiman/certificates/graph_wide.alive.bin": "a75629b1148bdbc6890d02eb85562b722e0209fb13a0dc5ac3f5fdfc60dc93a5",
-    "Lean/scripts/input_semantics.py": "a6750c1dfc0e9b5f4620eccf90b547dcd965907a778bdeb73452dda6027e7d73"
+    "certificates/endpoint.alive.bin": "7e8c4338bf315dbb3a3de697196cda5bb92e8be552196bd0af8169e3f3af936c",
+    "certificates/endpoint.dat": "8fa3f0bafa6b4c46423d845a9cec4b75469660443b64edb68877d523f556be0b",
+    "certificates/endpoint.meta.json": "38a8ca51ac948773422af70a2b4da15312875b73f176696bf2de4d912c62ff5c",
+    "certificates/freiman_endpoint.json": "63d097232a6e45ed4c6b4783741409341cf2836666317af9898c445132b681e6",
+    "certificates/original.alive.bin": "9162cd970e23c062e8c7c99feff5e5dbeddbe1b046186b7d6a889e9660d92383",
+    "certificates/original.dat": "3cea54a5efdce52283129901f61eadcfe97c46cba3e7a0f7baa1294362d7a935",
+    "certificates/original.meta.json": "f7d27e125af77e80eb565d3e3cbb379d3c0e12bb76c90cc12d92867c51fe737c",
+    "certificates/ray.json": "bcd771cbf46319028b342967724f837e6cd2b620e51885b3fee4e4d9db7c9335",
+    "certificates/roots.json": "a64a342ff72fbf00803e470f78786b754305ea4b164e1bda27a09cb24be469f5",
+    "certificates/table.alive.bin": "32bf6d24b9c1578648ca205ba6337e84207e37876fd1448ce4190ff6da3e480a",
+    "certificates/table.dat": "43aa40efbea04497a60cd5835b175ec58b6a3417141bf0585ac6727d797234a8",
+    "certificates/table.meta.json": "fd6f985e59e0c4e8e60093db3aa07039746d30e3f41f324d0e27957c7b06645c"
   },
   "vendored_source": {
     "repository": "https://github.com/K-Yamada-2002/hall-ray",
     "commit": "a584e5620124d23c709e3bbdc66db8b8b0586310",
     "files": {
-      "HallRay/Basic.lean": "3bf04673a4d786041e9bbca255539d0632f6fa33040bf439448882ba11dadcd5",
       "HallRay/ContinuedFraction/Mobius.lean": "124218051e235a638dc68c2b35018ef7ddf69d9888f9d171f5995943347d26c4",
       "HallRay/ContinuedFraction/Basic.lean": "27b00c18181dbdc5971708941e9bf8425ca39ebdab0ef591026ec7b48a2b40ab"
-    }
+    },
+    "original_basic_sha256": "3bf04673a4d786041e9bbca255539d0632f6fa33040bf439448882ba11dadcd5",
+    "note": "The current Basic.lean imports only the Mathlib modules used here. The original import file is recorded separately."
   },
   "verification_report": "logs/verification.json",
-  "large_table_acceptance_method": "Compiled execution of the Lean checker; its mathematical soundness is kernel checked.",
-  "historical_provenance": {
-    "commit": "2ac2b5e20dedd8255954c5a32f5694649defd771",
-    "path_prefix": "archive/2026-10-26",
-    "purpose": "Historical source record only; these files are recoverable from Git and are not runtime dependencies.",
-    "files": {
-      "Berstein/doc/generalized_t.tex": "a5e6cf81b73a71f834c672a7285800465bba56cb5f60f3b19ad180512eb3ef13",
-      "Berstein/data/below_ray_certificate.json": "84cbf4e5006530b37311d5db4f432870ab6d25fb174c439b520ab3051cca82e0",
-      "Berstein/data/below_ray_verified.json": "a645e6d22b82ffa9fd8f17112a7299fe4b79085a29a73c399e281f1874e65f3d",
-      "Berstein/audit/REPORT.txt": "92b116efecd07d77c93dcddfe864dccb8a5bbc0b1e7e357730994ca9127cc2b0",
-      "Berstein/audit/independent_kernel.cpp": "afcfa622cde730ede065ac3db4d2c1a1625bc0f1c9e3a29ca97e7514873afbfb",
-      "Freiman/data/graph_wide.dat": "f920da96f3fc28c6182f4dc9f0a3836dac059186a3f54e33b484198ed51a2234",
-      "Freiman/data/graph_wide.json.alive.bin": "a75629b1148bdbc6890d02eb85562b722e0209fb13a0dc5ac3f5fdfc60dc93a5"
-    },
-    "input_semantics_origin": {
-      "path": "archive/2026-10-26/Berstein/audit/independent_input.py",
-      "sha256": "73351a0888873066a8950aa14e2ab66bec746706cd8640a807e96548ba1e178e",
-      "current_path": "Lean/scripts/input_semantics.py",
-      "changes": "CLI input/output paths only; mathematical audit and corruption controls preserved. Certificate paths relocated to old/Freiman; mathematical code unchanged.",
-      "previous_current_sha256": "34190acd99bdc788cc97364ec6623d17c50ab206c323ccda7e1eb9931b3d9760"
-    }
+  "previous_release": {
+    "git_tag": "lean-v1",
+    "verification": "Lean/verification-baseline.json",
+    "source_records": "Lean/sources.json"
   }
 }

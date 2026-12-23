@@ -23,7 +23,7 @@ theorem sideEndpoint_eval {input : GraphCertificate.Input} {data : Data} {word :
     cases hh : Quadratic462.cf (s.word.map Subtype.val) (opposite s.state.val s.finite.parity) with
     | none => simp only [hl,hh,Option.bind_eq_bind,Option.bind_none,Option.bind_some,Option.pure_def] at h; cases h
     | some hi =>
-      simp only [hl,hh,Option.bind_eq_bind,Option.bind_none,Option.bind_some,Option.pure_def,Option.some.injEq] at h
+      simp only [hl,hh,Option.bind_eq_bind,Option.bind_some,Option.pure_def,Option.some.injEq] at h
       subst out
       simp only [Quadratic462.eval_add,Quadratic462.eval_mul,Quadratic462.eval_ofRat,
         Rat.cast_sub,Rat.cast_one]

@@ -264,7 +264,7 @@ theorem parent_endpoint (s : RealState input data alive)
   rw [s.left.empty_endpoint hcheck p,s.right.empty_endpoint hcheck p]
   unfold endpoint
   field_simp [ne_of_gt s.left.scale_pos,ne_of_gt s.right.scale_pos]
-  <;> ring
+  ring
 
 theorem normalized_target_mem (s : RealState input data alive)
     (hcheck : check input data = true) {x : ℝ} (hx : x ∈ s.target) :

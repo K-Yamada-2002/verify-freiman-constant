@@ -30,7 +30,8 @@
 namespace audit {
 using Integer = std::int64_t;
 using Wide = __int128_t;
-constexpr Integer unit = Integer(1) << 48;
+// One immutable input is processed per invocation.
+Integer unit = Integer(1) << 48;
 
 void require(bool condition, const std::string& message) {
     if (!condition) throw std::runtime_error(message);
@@ -93,6 +94,7 @@ struct Side {
 struct Pair { int left,right; bool spine; };
 struct Input {
     int states=0, extensions=0, first=0, last=0, types=0, root=0;
+    bool v2=false;
     std::vector<Range> bands, grid;
     std::vector<Pair> pairs;
     std::vector<Side> sides;
@@ -109,9 +111,12 @@ Input read_input(const std::string& name) {
     require(bool(stream),"cannot open input");
     Input data; std::string magic; int pairs;
     stream >> magic >> data.states >> data.extensions >> data.first >> data.last
-           >> data.types >> pairs >> data.root;
-    require(bool(stream) && magic=="FREIMAN_DYADIC_GRAPH_V1","invalid input header");
-    require(data.states>0 && data.extensions>0 && data.types>0 && pairs>0 &&
+           >> data.types >> pairs;
+    data.v2=magic=="FREIMAN_DYADIC_GRAPH_V2" || magic=="FREIMAN_DYADIC_GRAPH_V2_D56";
+    if(!data.v2)stream>>data.root;
+    unit=Integer(1)<<(magic=="FREIMAN_DYADIC_GRAPH_V2_D56" ? 56 : 48);
+    require(bool(stream) && (data.v2 || magic=="FREIMAN_DYADIC_GRAPH_V1"),"invalid input header");
+    require(data.states>0 && data.extensions>0 && data.types>0 && data.types<=(data.v2?64:32) && pairs>0 &&
             data.last>=data.first,"invalid input dimensions");
     for(int t=0;t<data.types;++t) {
         Range b=read_range(stream);
@@ -152,7 +157,7 @@ Input read_input(const std::string& name) {
                 transition.spine=flag==1;
                 transition.derivative=read_range(stream);
                 require(transition.derivative.lower>0,"nonpositive derivative");
-                (void)read_range(stream); (void)read_range(stream); // redundant eta data
+                if(!data.v2) { (void)read_range(stream); (void)read_range(stream); }
                 stream>>transition.endpoint[0]>>transition.endpoint[1];
                 require(bool(stream),"missing transition endpoint");
                 for(int index:transition.endpoint)
@@ -161,7 +166,7 @@ Input read_input(const std::string& name) {
             side.transitions.push_back(transition);
         }
         require(side.transitions[0].state==s,"empty extension changes state");
-        require(side.transitions[0].endpoint[0]==side.anchor,"empty lower endpoint mismatch");
+        require(data.v2 || side.transitions[0].endpoint[0]==side.anchor,"empty lower endpoint mismatch");
         data.sides.push_back(std::move(side));
     }
     std::string extra; require(!(stream>>extra),"extra input token");
@@ -169,7 +174,7 @@ Input read_input(const std::string& name) {
 }
 
 // F(x)-F(y), divided by the magnitude of the parent's derivative at its
-// lower-endpoint tail, equals sign*(x-y)*(1+r*anchor)^2/((1+r*x)*(1+r*y)).
+// reference tail, equals sign*(x-y)*(1+r*anchor)^2/((1+r*x)*(1+r*y)).
 // Each positive linear-fractional ratio is monotone in r; enclose its values
 // at both shape endpoints. Identical arguments are cancelled symbolically.
 void prepare_differences(Side& side) {
@@ -248,7 +253,7 @@ struct Vertex {
     Integer lower,upper;
     int left_knot,right_knot;
     int pair_index, first_bin, last_bin;
-    std::uint32_t type_mask;
+    std::uint64_t type_mask;
 };
 struct Edge { int a,b,knot; };
 struct Forest {
@@ -312,14 +317,16 @@ struct Verifier {
     }
     bool mapped_bins(int parent,const Transition& left,const Transition& right,int& first,int& last) const {
         if(left.constant!=0 && left.constant==right.constant) {first=last=parent;return true;}
-        Range factor=quotient(right.derivative,left.derivative);
+        // The intermediate quotient can overflow a 56-bit fixed-point
+        // representation even for a usable image. Round only after forming
+        // both products, checking the outer limits before narrowing.
         Range ratio{data.grid[parent].lower,data.grid[parent+1].upper};
-        // Reject certainly unsuitable scales without constructing an overflowing
-        // intermediate dyadic integer. Subsequent checks use outward bounds.
-        if(Wide(ratio.lower)*factor.lower < Wide(unit)*data.grid.front().upper ||
-           Wide(ratio.upper)*factor.upper > Wide(unit)*data.grid.back().lower)return false;
-        Range image=product(ratio,factor);
-        if(image.lower<data.grid.front().upper || image.upper>data.grid.back().lower)return false;
+        const Wide low=Wide(ratio.lower)*right.derivative.lower;
+        const Wide high=Wide(ratio.upper)*right.derivative.upper;
+        if(low<Wide(data.grid.front().upper)*left.derivative.upper ||
+           high>Wide(data.grid.back().lower)*left.derivative.lower)return false;
+        Range image{floor_quotient(low,left.derivative.upper),
+                    ceil_quotient(high,left.derivative.lower)};
         // Pick a contiguous cover. Its outside endpoints lie beyond the entire
         // image even at the worst permitted positions of uncertain grid cuts.
         auto a=std::upper_bound(data.grid.begin(),data.grid.end(),image.lower,
@@ -380,7 +387,8 @@ struct Verifier {
         for(int i=0;i<static_cast<int>(vertices.size());++i)if(used[i]) {
             const auto& v=vertices[i];
             write_u32(v.pair_index);write_u64(v.lower);write_u64(v.upper);
-            write_u32(v.first_bin);write_u32(v.last_bin);write_u32(v.type_mask);
+            write_u32(v.first_bin);write_u32(v.last_bin);
+            if(data.v2)write_u64(v.type_mask); else write_u32(v.type_mask);
             write_u32(v.left_knot);write_u32(v.right_knot+1);
         }
         write_u32(paths.size());
@@ -442,9 +450,9 @@ struct Verifier {
                     if(greater_equal(pair.left,pair.right,band.upper,0,0,knots[mid])) {upper=mid;a=mid+1;}
                     else b=mid;
                 }
-                std::uint32_t mask=0;
+                std::uint64_t mask=0;
                 for(int t=0;t<data.types;++t) if(available(x.state*data.states+y.state,first,last,t) &&
-                        band.lower<=data.bands[t].lower && data.bands[t].upper<=band.upper) mask|=std::uint32_t(1)<<t;
+                        band.lower<=data.bands[t].lower && data.bands[t].upper<=band.upper) mask|=std::uint64_t(1)<<t;
                 vertices.push_back({pair.left,pair.right,band.lower,band.upper,lower,upper,pair_index,first,last,mask});
             }
         }
@@ -506,7 +514,7 @@ struct Verifier {
                 std::filesystem::create_directories(export_folder);
                 witness_stream.open(export_folder+"/geometry_"+std::to_string(geometry)+".bin",std::ios::binary);
                 require(bool(witness_stream),"cannot open export witness");
-                write_u32(0x3143474c);write_u32(geometry);
+                write_u32(data.v2?0x3243474c:0x3143474c);write_u32(geometry);
             }
             for(int bin=0;bin<data.bins();++bin)
                 if(!verify_cell(geometry,bin,std::cerr))++failures;

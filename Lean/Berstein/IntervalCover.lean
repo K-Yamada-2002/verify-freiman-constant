@@ -1,4 +1,4 @@
-import Mathlib
+import HallRay.Basic
 
 /-!
 A small, kernel-checkable certificate format for finite interval covers.

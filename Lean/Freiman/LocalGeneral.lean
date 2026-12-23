@@ -21,7 +21,8 @@ noncomputable def pairEndpoint {ls rs : Spec} (l : ActualSide Setup.left ls)
   simp only [pairEndpoint_affine] at hx ⊢
   exact Berstein.GraphMeaning.affine_parameter (by linarith [l.lower_lt_upper,r.lower_le_upper]) hx
 
- theorem ActualSide.toGeneral_scale {root : Word} {spec : Spec} (s : ActualSide root spec)
+omit [Setup] in
+theorem ActualSide.toGeneral_scale {root : Word} {spec : Spec} (s : ActualSide root spec)
     (input : GraphCertificate.Input) (data : Data) (i : Nat)
     (hc : specMatches input data i spec = true) :
     (s.toGeneral input data i hc).scale = s.scale := by

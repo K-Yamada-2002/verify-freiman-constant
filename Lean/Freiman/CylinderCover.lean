@@ -1,4 +1,5 @@
 import Freiman.Setup
+import Berstein.GraphSuccessor
 import Berstein.ActualCylinders
 import Berstein.ClosedCover
 import HallRay.ContinuedFraction.PrefixGrowth
@@ -65,6 +66,7 @@ theorem space_nested {s t : LegalPair} (h : Extends s t) : space t ⊆ space s :
   have hright : t.rightWord = s.rightWord ++ r := by simp only [LegalPair.rightWord, hr, List.append_assoc]
   exact ⟨nested _ _ l (hleft ▸ hu.1), nested _ _ r (hright ▸ hu.2)⟩
 
+omit [Setup] in
 theorem hull_width (w : Word) (s : State) {a : ℝ} (ha : a ∈ Set.Icc (0 : ℝ) 1) :
     upperValue w s - lowerValue w s ≤ 4 * Normalization.scale w a := by
   have hb := exactBounds_unit s
@@ -100,12 +102,14 @@ theorem realizes_mem_sum {s : LegalPair} {u : Stream × Stream} (hu : u ∈ spac
 noncomputable def denominator (w : Word) (a : ℝ) : ℝ :=
   (mobiusCoeffs w).C + (mobiusCoeffs w).D * a
 
+omit [Setup] in
 theorem denominator_pos (w : Word) {a : ℝ} (ha : 0 ≤ a) : 0 < denominator w a := by
   have hc : (0 : ℝ) < (mobiusCoeffs w).C := by exact_mod_cast mobius_C_pos w
   have hd : (0 : ℝ) ≤ (mobiusCoeffs w).D := by positivity
   dsimp [denominator]
   positivity
 
+omit [Setup] in
 theorem denominator_ge_C (w : Word) {a : ℝ} (ha : 0 ≤ a) :
     ((mobiusCoeffs w).C : ℝ) ≤ denominator w a := by
   have hd : (0 : ℝ) ≤ (mobiusCoeffs w).D := by positivity
@@ -129,7 +133,7 @@ theorem path_denominators_grow (path : ℕ → LegalPair)
     · exact List.append_ne_nil_of_left_ne_nil Setup.left_nonempty _
     · exact List.append_ne_nil_of_left_ne_nil Setup.right_nonempty _
     · by_contra h
-      push_neg at h
+      push Not at h
       rcases h with ⟨rfl,rfl⟩
       simp at hproper
   have hn (n : ℕ) : n ≤ (mobiusCoeffs (path n).leftWord).C +

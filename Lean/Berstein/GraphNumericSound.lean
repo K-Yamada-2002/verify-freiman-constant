@@ -79,6 +79,7 @@ theorem checkPrepared_actual_differences (side : Side) (w : Word) (raw : Nat →
     cases hp : side.parity
     · simpa [deltaBounds, hij, hp] using hdif
     · convert QBounds.neg_sound _ _ hdif using 1 <;>
-        simp [deltaBounds, hij, hp] <;> ring
+        simp [deltaBounds, hij]
+      ring
 
 end Berstein.GraphCertificate

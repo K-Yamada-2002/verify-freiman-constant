@@ -36,6 +36,7 @@ latexmk -pdf -outdir=doc/out doc/intervals.tex
   of this TeX source in its report.
 - [V1 proof of the interior intervals](../old/V1/PROOF.md) accompanies the
   [archived V1 verifier](../old/V1/README.md).
-- [Lean project](../Lean/README.md) documents the formal proofs and checker runs.
+- [Lean project](../Lean/README.md) documents the formal proofs and V2
+  certificate checks for Theorems 1.1(i) and 1.2 in $L\cap M$.
 
 Input examples for `prepare.py` are in [examples/](examples/).

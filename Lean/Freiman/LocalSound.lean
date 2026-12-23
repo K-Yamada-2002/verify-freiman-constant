@@ -57,7 +57,7 @@ structure ConditionFacts (c : Condition) : Prop where
     c.right.empty_endpoint hf.right hf.rightEmpty hf.rightWord hf.rightTarget s.right p]
   unfold State.endpoint
   field_simp [ne_of_gt s.left.scale_pos,ne_of_gt s.right.scale_pos]
-  <;> ring
+  ring
 
  theorem State.target_subset_hull [Setup] {c : Condition} (s : State c)
     (hc : c.check = true) : s.target ⊆ CylinderCover.sumHull s.pair := by
@@ -100,7 +100,7 @@ structure ConditionFacts (c : Condition) : Prop where
   dsimp only [State.normalizedEndpoint,GraphCertificate.endpointValue]
   rw [step_endpoint s.left (c.facts hc).left fl p,step_endpoint s.right (c.facts hc).right fr p]
   field_simp [ne_of_gt s.left.scale_pos,ne_of_gt s.right.scale_pos]
-  <;> ring
+  ring
 
  theorem imageBox_sound [Setup] {c : Condition} (s : State c) (hc : c.check = true)
     (v : Vertex) (fl : StepInfo c.left v.left) (fr : StepInfo c.right v.right)
@@ -122,7 +122,6 @@ structure ConditionFacts (c : Condition) : Prop where
     have h := QBounds.mul_sound c.scale factor _ _ (s.scale_mem hc) hrat
     have heq : (s.right.scale/s.left.scale)*((r.scale/s.right.scale)/(l.scale/s.left.scale)) = r.scale/l.scale := by
       field_simp [ne_of_gt s.left.scale_pos,ne_of_gt s.right.scale_pos,ne_of_gt l.scale_pos]
-      <;> ring
     rwa [heq] at h
 
 /-- Attach a transported local child to its checked general-table side. -/

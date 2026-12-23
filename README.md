@@ -32,9 +32,7 @@ half-line inclusion by increasing the central digit in the constructions
 for $[c_F,c_F+1]$.
 
 The [archived Freiman verifier](old/Freiman/README.md) retains the complete
-$[c_F,\infty)\subseteq M\cap L$ proof. The [Lean project](Lean/README.md)
-proves checker soundness for the original interior interval and the full
-Freiman half-line in $M$; its concrete certificates are checked by executing the checkers.
+$[c_F,\infty)\subseteq M\cap L$ proof.
 
 ## Quick start
 
@@ -49,6 +47,22 @@ three fixed tables, and verifies the four interval claims above.
 Compilation is automatic; all proof inputs are in `certificates/`.
 Success exits with code 0 and prints JSON; any failed check stops with a
 nonzero exit code. `--output` also saves the report.
+
+## Lean formalization
+
+The [Lean project](Lean/README.md) formalizes both inclusions in Perron's
+description of the spectra. The hypotheses are finite checks of the closed
+tables and the sumset covers for the rows in Appendices A and B.
+
+- [`Intervals.Printed.ray_of_table`](Lean/Intervals/Reduction.lean) gives $[c_F,\infty)\subseteq L\cap M$.
+- [`Intervals.Printed.below_of_tables`](Lean/Intervals/Reduction.lean) gives $I_1\cup I_2\subseteq L\cap M$.
+
+Lean's kernel checks the implication from acceptance to these conclusions.
+It also proves [$c_F\in L\cap M$](Lean/Intervals/Endpoint.lean), all
+[printed overlaps](Lean/Intervals/Printed.lean) and the [noncentral bounds](Lean/Intervals/Local.lean)
+without a certificate assumption.
+Compiled Lean checks the three V2 tables and the initial intervals. Run
+`python3 -B scripts/verify.py` from `Lean/` for the full replay and axiom audit.
 
 ## Documentation
 

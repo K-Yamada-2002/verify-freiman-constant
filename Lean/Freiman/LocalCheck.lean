@@ -16,7 +16,7 @@ structure Vertex where
   generalRight : Nat := 0
   first : Nat := 0
   last : Nat := 0
-  typeMask : UInt32 := 0
+  typeMask : UInt64 := 0
   deriving Inhabited
 
 abbrev Vertex.lower (v : Vertex) : GraphCertificate.Endpoint := ⟨v.left,v.right,v.band.lo⟩

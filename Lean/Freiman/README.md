@@ -1,16 +1,12 @@
-# Freiman half-line in the Markov spectrum
+# Earlier Markov half-line proof
+
+See the [V2 formalization](../README.md) for the paper proofs of
+$[c_F,\infty)\subseteq L\cap M$ and both intervals below Hall's ray.
 
 The target is $[c_F,\infty)\subseteq M$, where $c_F$ is the exact quadratic Freiman
 constant. `Freiman.ray_subset_markov_of_check` proves this inclusion from a
 single finite executable acceptance predicate, `Freiman.rayCheck`. It assumes
 no interval filling, spectral domination, or Markov membership results.
-
-The mathematical implication is checked by the Lean kernel. Acceptance of the
-large concrete certificate is established by executing these proved-sound Lean
-checkers, as in the original interior-interval verification. The large table is
-not reduced inside the kernel. No `sorry`, `native_decide`, or extra mathematical
-axioms are used; the axiom audit permits only `propext`, `Classical.choice`, and
-`Quot.sound`.
 
 ## Proof components
 
@@ -24,39 +20,10 @@ axioms are used; the axiom audit permits only `propext`, `Classical.choice`, and
 | `LocalCover`, `Initial` | One combined local/general infinite construction, realizing the closed interval starting exactly at `c_F` |
 | `Main` | Joins the initial interval, finite chain, and upper ray into $[c_F,\infty)\subseteq M$ |
 
-This target does not include the Lagrange-spectrum inclusion or optimality
-below `c_F`.
+## Rechecking the earlier proof
 
-## Reproduce
-
-After the [shared dependency setup](../README.md#build-the-available-proofs),
-run from `Lean/` with the existing general-table witness files:
-
-```sh
-python3 -B scripts/verify_freiman.py --reuse-replay
-```
-
-The original table verifier validates the hashes behind reused full-table
-execution, builds the checker, audits its axioms, and reruns corruption
-controls. Omit `--reuse-replay` to execute the entire table again. For a fresh
-checkout, prepare witnesses first with `python3 -B scripts/verify.py --prepare`.
-
-The additional pipeline builds the shared Lean project, regenerates untrusted
-finite data from `old/Freiman/certificates/ray.json`, audits theorem axioms, and
-executes the root, finite-chain, and local checkers. It checks:
-
-- 3,464,816 general-table rows through the existing verification pipeline;
-- 10,088 arbitrary-root records and 2,073 adopted bands covering `[1/2,3/2]`;
-- 454 spectral bounds and 4,234 finite-chain bands;
-- four local conditions with 186 successors, including the initial interval;
-- 24 deliberate corruptions across the four verification stages.
-
-The exporters propose data only. Lean rechecks the exact rational/quadratic
-arithmetic, automaton transitions, shape and derivative bounds, adoption,
-coverage, and spectral inequalities. The generated records subdivide existing
-certificate bands; they do not assert a new search result.
-
-`logs/freiman-verification.json` records completion, acceptance summaries,
-source/input/generated-data/log hashes, and axiom audit results. It is written
-only after all stages pass. `RootReplay`, `FiniteReplay`, and `LocalReplay` are
-execution drivers; they are not imported by the mathematical library.
+Run `lake build Freiman` and `lake env lean Freiman/Audit.lean` in
+`Lean/` to check the mathematical sources and display their logical
+dependencies. Commit `de6d65d` (local tag `lean-v1`) preserves the V1
+replay drivers, input paths and instructions. The current verification
+uses the V2 endpoint table and includes the Lagrange argument.

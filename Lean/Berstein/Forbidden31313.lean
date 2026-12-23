@@ -143,7 +143,7 @@ theorem afterWord_append (s : State) (a b : Word) :
   | nil => rfl
   | cons digit a ih =>
       simp only [List.cons_append, afterWord]
-      cases h : transitionNat s digit.val <;> simp [h, ih]
+      cases transitionNat s digit.val <;> simp [ih]
 
 theorem afterWord_eq_stateAt (u : ℕ → PartialQuotient) (h : Avoids31313 u) (n : ℕ) :
     afterWord 0 ((List.range n).map u) = some (stateAt u n) := by
@@ -168,8 +168,8 @@ theorem afterWord_431 : afterWord 0 prefix431 = some 2 := by decide
 
 theorem stateAt_admissible322 (u : ℕ → PartialQuotient)
     (h : AdmissibleTail prefix322 u) : stateAt u 3 = 0 := by
-  obtain ⟨h0, h1, h2⟩ := admissible322_first_three u h
-  simp [stateAt, pastDigit, historyState, h0, h1, h2]
+  obtain ⟨_, h1, h2⟩ := admissible322_first_three u h
+  simp [stateAt, pastDigit, historyState, h1, h2]
 
 theorem stateAt_admissible431 (u : ℕ → PartialQuotient)
     (h : AdmissibleTail prefix431 u) : stateAt u 3 = 2 := by

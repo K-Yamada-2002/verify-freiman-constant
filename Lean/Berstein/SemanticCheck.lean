@@ -1,4 +1,5 @@
 import Berstein.SemanticData
+import ClosedTable.Geometry
 
 namespace Berstein.GraphMeaning
 
@@ -27,21 +28,6 @@ def stateStep (s d : Nat) : Option Nat :=
 def after : Nat → List Nat → Option Nat
   | s, [] => some s
   | s, d::w => (stateStep s d).bind (fun t => after t w)
-
-structure Coeffs where
-  a : Nat
-  b : Nat
-  c : Nat
-  d : Nat
-  deriving Repr, DecidableEq, Inhabited
-
-def coeffs : List Nat → Coeffs
-  | [] => ⟨0,1,1,0⟩
-  | d::w => let m := coeffs w; ⟨m.c,m.d,d*m.c+m.a,d*m.d+m.b⟩
-
-def shapeImage (w : List Nat) (r : ℚ) : ℚ :=
-  let m := coeffs w
-  (m.d+m.b*r)/(m.c+m.a*r)
 
 def derivativeDen (w : List Nat) (y : Quadratic462) : Quadratic462 × Quadratic462 :=
   let m := coeffs w

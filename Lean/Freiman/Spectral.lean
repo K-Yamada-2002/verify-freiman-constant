@@ -1,6 +1,7 @@
+import Spectrum.Side
 import Freiman.Markov
 import Berstein.SpectralVerified
-import Berstein.Quadratic462
+import Berstein.SemanticCore
 
 /-! A uniform, executable noncentral-bound checker for arbitrary finite roots.
 The near/core checks depend on the supplied positive integer center and exact
@@ -68,52 +69,7 @@ theorem near_inequality (fixed other : Word) (otherState : State)
   rw [hstate] at hd'
   simpa only [Quadratic462.eval_ofRat] using Quadratic462.le_sound _ _ hd'
 
-/-- Digits viewed from a noncentral position towards the central digit. -/
-def towardDigits (u v : ℕ → PartialQuotient) (k : ℕ) : ℕ → PartialQuotient :=
-  fun j => if j < k then u (k - 1 - j) else if j = k then Parameters.center else v (j - k - 1)
-
-noncomputable def sideValue (u v : ℕ → PartialQuotient) (k : ℕ) : ℝ :=
-  (u k).val + value 0 (towardDigits u v k) + value 0 (fun j => u (k + 1 + j))
-
-@[simp] theorem toward_before (u v : ℕ → PartialQuotient) (k j : ℕ) (hj : j < k) :
-    towardDigits u v k j = u (k - 1 - j) := by simp [towardDigits, hj]
-
-@[simp] theorem toward_center (u v : ℕ → PartialQuotient) (k : ℕ) :
-    towardDigits u v k k = Parameters.center := by simp [towardDigits]
-
-@[simp] theorem toward_after (u v : ℕ → PartialQuotient) (k j : ℕ) :
-    towardDigits u v k (k + 1 + j) = v j := by
-  have hlt : ¬ k + 1 + j < k := by omega
-  have hne : k + 1 + j ≠ k := by omega
-  simp only [towardDigits, hlt, hne, if_false]
-  congr 1
-  omega
-
-theorem reverse_range_map (u : ℕ → PartialQuotient) (n : ℕ) :
-    ((List.range n).map u).reverse = (List.range n).map (fun j => u (n - 1 - j)) := by
-  apply List.ext_getElem (by simp)
-  intro i hi hj
-  simp
-
-theorem toward_take (u v : ℕ → PartialQuotient) (k m : ℕ) (hm : m ≤ k) :
-    (List.range m).map (towardDigits u v k) =
-      ((List.range m).map (fun j => u (k - m + j))).reverse := by
-  rw [reverse_range_map]
-  apply List.map_congr_left
-  intro j hj
-  have hlt : j < m := List.mem_range.mp hj
-  rw [toward_before u v k j (by omega)]
-  congr 1
-  omega
-
-theorem toward_prefix (u v : ℕ → PartialQuotient) (k : ℕ) (other : Word)
-    (hv : (List.range other.length).map v = other) :
-    (List.range (k + 1 + other.length)).map (towardDigits u v k) =
-      ((List.range k).map u).reverse ++ [Parameters.center] ++ other := by
-  rw [List.range_add, List.map_append, List.range_succ, List.map_append]
-  rw [toward_take u v k k le_rfl]
-  simp [List.map_map, Function.comp_def, hv]
-
+omit [Parameters] in
 theorem bounded_after (fixed : Word) (u : ℕ → PartialQuotient)
     (hu : AdmissibleTail fixed u) (n : ℕ) (hn : fixed.length ≤ n) :
     ∀ j, (u (n + j)).val ≤ 3 := by
@@ -126,7 +82,7 @@ theorem near_side_bound (fixed other : Word) (otherState : State)
     (hchecked : checkNear fixed other otherState = true)
     (u v : ℕ → PartialQuotient) (hu : AdmissibleTail fixed u)
     (hv : AdmissibleTail other v) (hvstate : stateAt v other.length = otherState)
-    (n : ℕ) (hn : n < 6) : sideValue u v (fixed.length + n) ≤ Parameters.bound.eval := by
+    (n : ℕ) (hn : n < 6) : sideValue Parameters.center u v (fixed.length + n) ≤ Parameters.bound.eval := by
   let pre : Word := (List.range n).map (fun j => u (fixed.length + j))
   have hprelen : pre.length = n := by simp [pre]
   have huprefix : (List.range fixed.length).map u = fixed := hu.1
@@ -151,15 +107,15 @@ theorem near_side_bound (fixed other : Word) (otherState : State)
     (bounded_after fixed u hu _ (by omega))
   have hvtail := value_shift_mem_tail v hv.2.2 other.length hv.2.1
   rw [hvstate] at hvtail
-  have hshift : (fun j => towardDigits u v (fixed.length + n) (fixed.length + n + 1 + other.length + j)) =
+  have hshift : (fun j => towardDigits Parameters.center u v (fixed.length + n) (fixed.length + n + 1 + other.length + j)) =
       (fun j => v (other.length + j)) := by
     funext j
     rw [show fixed.length + n + 1 + other.length + j = fixed.length + n + 1 + (other.length + j) by omega]
-    exact toward_after u v (fixed.length + n) (other.length + j)
-  have hin := CFPrefixBounds.value_sound (towardDigits u v (fixed.length + n))
+    exact toward_after Parameters.center u v (fixed.length + n) (other.length + j)
+  have hin := CFPrefixBounds.value_sound (towardDigits Parameters.center u v (fixed.length + n))
     (fixed.length + n + 1 + other.length) (tailBounds otherState)
     (tailBounds_nonneg otherState) (by simpa only [hshift] using hvtail)
-  rw [toward_prefix u v (fixed.length + n) other hv.1, hprefix] at hin
+  rw [toward_prefix Parameters.center u v (fixed.length + n) other hv.1, hprefix] at hin
   have hnum : (u (fixed.length + n)).val +
       ((enclose ((fixed ++ pre).reverse ++ [Parameters.center] ++ other) (tailBounds otherState)).hi : ℝ) +
       ((tailBounds (stateAt u (fixed.length + n + 1))).hi : ℝ) ≤ Parameters.bound.eval := by
@@ -169,7 +125,7 @@ theorem near_side_bound (fixed other : Word) (otherState : State)
 
 theorem far_side_bound (fixed : Word) 
     (u v : ℕ → PartialQuotient) (hu : AdmissibleTail fixed u)
-    (k : ℕ) (hk : fixed.length+6 ≤ k) : sideValue u v k ≤ (Berstein.SpectralVerified.bound : ℝ) := by
+    (k : ℕ) (hk : fixed.length+6 ≤ k) : sideValue Parameters.center u v k ≤ (Berstein.SpectralVerified.bound : ℝ) := by
   let pre : Word := (List.range 6).map (fun j => u (k - 6 + j))
   have hprelen : pre.length = 6 := by simp [pre]
   have hpre : ∀ a ∈ pre, a.val ≤ 3 := by
@@ -192,117 +148,26 @@ theorem far_side_bound (fixed : Word)
   have hnumerical := Berstein.SpectralVerified.far_inequality pre (u k) (stateAt u (k + 1)) hprelen hpre hd hstate
   have hout := value_shift_mem_rational u hu.2.2 (k + 1)
     (bounded_after fixed u hu _ (by omega))
-  have hin := CFPrefixBounds.value_sound (towardDigits u v k) 6 Berstein.SpectralVerified.unitBounds
+  have hin := CFPrefixBounds.value_sound (towardDigits Parameters.center u v k) 6 Berstein.SpectralVerified.unitBounds
     (by norm_num [Berstein.SpectralVerified.unitBounds]) (by
       simpa [Berstein.SpectralVerified.unitBounds, QBounds.mem] using
-        value_zero_mem_Icc (fun j => towardDigits u v k (6 + j)))
-  rw [toward_take u v k 6 (by omega)] at hin
+        value_zero_mem_Icc (fun j => towardDigits Parameters.center u v k (6 + j)))
+  rw [toward_take Parameters.center u v k 6 (by omega)] at hin
   have hnum : (u k).val + ((enclose pre.reverse Berstein.SpectralVerified.unitBounds).hi : ℝ) +
       ((rationalBounds (stateAt u (k + 1))).hi : ℝ) ≤ (Berstein.SpectralVerified.bound : ℝ) := by
     exact_mod_cast hnumerical
-  change (enclose pre.reverse Berstein.SpectralVerified.unitBounds).mem (value 0 (towardDigits u v k)) at hin
+  change (enclose pre.reverse Berstein.SpectralVerified.unitBounds).mem (value 0 (towardDigits Parameters.center u v k)) at hin
   dsimp [sideValue]
   linarith [hin.2, hout.2]
 
 
-@[simp] theorem glue_pos (left right : ℕ → PartialQuotient) (k : ℕ) :
-    glueAt Parameters.center left right ((k : ℤ) + 1) = right k := by
-  have hp : (0 : ℤ) < k + 1 := by omega
-  rw [glueAt, if_neg (ne_of_gt hp), if_neg (not_lt.mpr hp.le)]
-  congr 1
-  omega
-
-@[simp] theorem glue_neg (left right : ℕ → PartialQuotient) (k : ℕ) :
-    glueAt Parameters.center left right (-(k : ℤ) - 1) = left k := by
-  have hn : -(k : ℤ) - 1 < 0 := by omega
-  rw [glueAt, if_neg (ne_of_lt hn), if_pos hn]
-  congr 1
-  omega
-
-theorem rightDigits_glue_pos (left right : ℕ → PartialQuotient) (k : ℕ) :
-    rightDigits (glueAt Parameters.center left right) ((k : ℤ) + 1) = fun j => right (k + 1 + j) := by
-  funext j
-  change glueAt Parameters.center left right ((k : ℤ) + 1 + j + 1) = _
-  have he : (k : ℤ) + 1 + j + 1 = ((k + 1 + j : ℕ) : ℤ) + 1 := by omega
-  rw [he, glue_pos]
-
-theorem leftDigits_glue_neg (left right : ℕ → PartialQuotient) (k : ℕ) :
-    leftDigits (glueAt Parameters.center left right) (-(k : ℤ) - 1) = fun j => left (k + 1 + j) := by
-  funext j
-  change glueAt Parameters.center left right (-(k : ℤ) - 1 - j - 1) = _
-  have he : -(k : ℤ) - 1 - j - 1 = -((k + 1 + j : ℕ) : ℤ) - 1 := by omega
-  rw [he, glue_neg]
-
-theorem leftDigits_glue_pos (left right : ℕ → PartialQuotient) (k : ℕ) :
-    leftDigits (glueAt Parameters.center left right) ((k : ℤ) + 1) = towardDigits right left k := by
-  funext j
-  change glueAt Parameters.center left right ((k : ℤ) + 1 - j - 1) = _
-  rw [show (k : ℤ) + 1 - j - 1 = (k : ℤ) - j by ring]
-  by_cases hj : j < k
-  · have hp : (0 : ℤ) < k - j := by omega
-    rw [toward_before right left k j hj, glueAt, if_neg (ne_of_gt hp),
-      if_neg (not_lt.mpr hp.le)]
-    congr 1
-    omega
-  · by_cases he : j = k
-    · subst j
-      simp [towardDigits, glueAt]
-    · have hn : (k : ℤ) - j < 0 := by omega
-      rw [glueAt, if_neg (ne_of_lt hn), if_pos hn]
-      simp only [towardDigits, hj, he, if_false]
-      congr 1
-      omega
-
-theorem rightDigits_glue_neg (left right : ℕ → PartialQuotient) (k : ℕ) :
-    rightDigits (glueAt Parameters.center left right) (-(k : ℤ) - 1) = towardDigits left right k := by
-  funext j
-  change glueAt Parameters.center left right (-(k : ℤ) - 1 + j + 1) = _
-  rw [show -(k : ℤ) - 1 + j + 1 = (j : ℤ) - k by ring]
-  by_cases hj : j < k
-  · have hn : (j : ℤ) - k < 0 := by omega
-    rw [toward_before left right k j hj, glueAt, if_neg (ne_of_lt hn), if_pos hn]
-    congr 1
-    omega
-  · by_cases he : j = k
-    · subst j
-      simp [towardDigits, glueAt]
-    · have hp : (0 : ℤ) < j - k := by omega
-      rw [glueAt, if_neg (ne_of_gt hp), if_neg (not_lt.mpr hp.le)]
-      simp only [towardDigits, hj, he, if_false]
-      congr 1
-      omega
-
-theorem localValue_pos (left right : ℕ → PartialQuotient) (k : ℕ) :
-    localValue (glueAt Parameters.center left right) ((k : ℤ) + 1) = sideValue right left k := by
-  simp only [localValue, glue_pos, leftDigits_glue_pos, rightDigits_glue_pos, sideValue]
-
-theorem localValue_neg (left right : ℕ → PartialQuotient) (k : ℕ) :
-    localValue (glueAt Parameters.center left right) (-(k : ℤ) - 1) = sideValue left right k := by
-  simp only [localValue, glue_neg, leftDigits_glue_neg, rightDigits_glue_neg, sideValue]
-  ring
-
-
+omit [Parameters] in
 /-- The actual tail has the state obtained by scanning the fixed root. -/
 theorem admissible_state (w : Word) (s : State) (u : ℕ → PartialQuotient)
     (hu : AdmissibleTail w u) (hs : afterWord 0 w = some s) : stateAt u w.length = s := by
   have h := afterWord_eq_stateAt u hu.2.2 w.length
   rw [hu.1,hs] at h
   exact (Option.some.inj h).symm
-
-theorem prefix_take (w : Word) (u : ℕ → PartialQuotient)
-    (hu : (List.range w.length).map u = w) (k : ℕ) (hk : k ≤ w.length) :
-    (List.range k).map u = w.take k := by
-  have h := congrArg (List.take k) hu
-  simpa only [← List.map_take,List.take_range,min_eq_left hk] using h
-
-theorem prefix_drop (w : Word) (u : ℕ → PartialQuotient)
-    (hu : (List.range w.length).map u = w) (k : ℕ) :
-    (List.range (w.length-k)).map (fun j => u (k+j)) = w.drop k := by
-  apply List.ext_getElem (by simp)
-  intro i hi hj
-  have hki : k+i < w.length := by simp at hi; omega
-  have h := (beginsWith_iff_map_range w u).mpr hu ⟨k+i,hki⟩
-  simpa using h
 
 def coreCheck (fixed other : Word) (fixedState otherState : State) (k : ℕ) : Bool :=
   match fixed[k]? with
@@ -319,7 +184,7 @@ theorem core_side_bound (fixed other : Word) (fixedState otherState : State)
     (u v : ℕ → PartialQuotient) (hu : AdmissibleTail fixed u)
     (hv : AdmissibleTail other v) (hus : stateAt u fixed.length = fixedState)
     (hvs : stateAt v other.length = otherState) (k : ℕ) (hk : k < fixed.length) :
-    sideValue u v k ≤ Parameters.bound.eval := by
+    sideValue Parameters.center u v k ≤ Parameters.bound.eval := by
   have hcheck := List.all_eq_true.mp hc k (List.mem_range.mpr hk)
   have hlookup : fixed[k]? = some (u k) := by
     rw [List.getElem?_eq_getElem hk]
@@ -329,14 +194,14 @@ theorem core_side_bound (fixed other : Word) (fixedState otherState : State)
   simp only [Quadratic462.eval_ofRat,Rat.cast_add,Rat.cast_natCast] at hnum
   have hvtail := value_shift_mem_tail v hv.2.2 other.length hv.2.1
   rw [hvs] at hvtail
-  have hin := CFPrefixBounds.value_sound (towardDigits u v k) (k+1+other.length)
+  have hin := CFPrefixBounds.value_sound (towardDigits Parameters.center u v k) (k+1+other.length)
     (tailBounds otherState) (tailBounds_nonneg otherState) (by
-      have he : (fun j => towardDigits u v k (k+1+other.length+j)) =
+      have he : (fun j => towardDigits Parameters.center u v k (k+1+other.length+j)) =
           (fun j => v (other.length+j)) := by
         funext j
         rw [show k+1+other.length+j = k+1+(other.length+j) by omega,toward_after]
       simpa only [he] using hvtail)
-  rw [toward_prefix u v k other hv.1,prefix_take fixed u hu.1 k hk.le] at hin
+  rw [toward_prefix Parameters.center u v k other hv.1,prefix_take fixed u hu.1 k hk.le] at hin
   have hutail := value_shift_mem_tail u hu.2.2 fixed.length hu.2.1
   rw [hus] at hutail
   have hout := CFPrefixBounds.value_sound (fun j => u (k+1+j)) (fixed.length-(k+1))
@@ -354,7 +219,7 @@ theorem side_bound (fixed other : Word) (fixedState otherState : State)
     (hfar : (Berstein.SpectralVerified.bound : ℝ) ≤ Parameters.bound.eval)
     (u v : ℕ → PartialQuotient) (hu : AdmissibleTail fixed u)
     (hv : AdmissibleTail other v) (hus : stateAt u fixed.length = fixedState)
-    (hvs : stateAt v other.length = otherState) (k : ℕ) : sideValue u v k ≤ Parameters.bound.eval := by
+    (hvs : stateAt v other.length = otherState) (k : ℕ) : sideValue Parameters.center u v k ≤ Parameters.bound.eval := by
   by_cases hk : k < fixed.length
   · exact core_side_bound fixed other fixedState otherState hcore u v hu hv hus hvs k hk
   · by_cases hfar' : fixed.length+6 ≤ k

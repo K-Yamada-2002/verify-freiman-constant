@@ -62,7 +62,7 @@ theorem after_sound (s t : Forbidden31313.State) (w : Word)
   | none => simp [hs] at h
   | some u =>
       have heq : u = t := Fin.ext (by simpa [hs] using h)
-      simpa only [heq]
+      simp only [heq]
 
 /-- Exact quadratic labels of an accepted transition denote the images of
 its child interval endpoints under the extension continued fraction. -/

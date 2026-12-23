@@ -69,7 +69,7 @@ structure TransitionFacts (s : GraphCertificate.Side) (m : Side)
             · cases hk : data.constants[tr.constant]? with
               | none => simp [hk] at h
               | some k =>
-                simp only [hk, Option.pure_def, bind_some_direct, Option.getD_some, Bool.and_eq_true] at h
+                simp only [hk, bind_some_direct, Option.getD_some, Bool.and_eq_true] at h
                 exact by simpa only [Bool.and_eq_true] using h.1.1
           simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hbasic
           rcases hbasic with ⟨⟨⟨⟨⟨⟨⟨⟨hlegal,hparity⟩,heql⟩,heqh⟩,hsl⟩,hsh⟩,hdlmem⟩,hdhmem⟩,hpos⟩

@@ -35,7 +35,7 @@ theorem children_endpoint {input : GraphCertificate.Input} {data : Data} {alive 
   rw [s.left.extend_endpoint fl hli p,s.right.extend_endpoint fr hri p]
   unfold sumEndpoint
   field_simp [ne_of_gt s.left.scale_pos,ne_of_gt s.right.scale_pos]
-  <;> ring
+  ring
 
 theorem RealState.geometry_lt {input : GraphCertificate.Input} {data : Data} {alive : ByteArray}
     (s : RealState input data alive) : s.geometry < input.states*input.states := by
@@ -97,7 +97,6 @@ theorem adopted_successor {input : GraphCertificate.Input} {data : Data} {alive 
   have hratio : (s.right.scale/s.left.scale)*(right.scale/s.right.scale)/(left.scale/s.left.scale) =
       right.scale/left.scale := by
     field_simp [ne_of_gt s.left.scale_pos,ne_of_gt s.right.scale_pos,ne_of_gt left.scale_pos]
-    <;> ring
   rw [hratio] at hklo hkhi
   have hk : k < input.bins := by omega
   have hbalance : right.scale/left.scale ∈ Set.Icc (1/10000 : ℝ) 10000 := by

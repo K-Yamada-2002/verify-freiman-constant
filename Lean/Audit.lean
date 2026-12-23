@@ -1,6 +1,6 @@
 import Berstein
 
-/- Axiom output and theorem signatures are checked by scripts/verify.py.
+/- Axiom output for the original Markov proof. The V2 audit is in Intervals/Audit.lean.
 The new main theorem has only the executable certificate-acceptance premise. -/
 
 #print axioms Berstein.constant_order

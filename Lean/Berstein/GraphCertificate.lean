@@ -247,7 +247,7 @@ structure Vertex where
   band : QBounds
   first : Nat
   last : Nat
-  typeMask : UInt32
+  typeMask : UInt64
   leftKnot : Nat
   rightKnotEncoded : Nat
   deriving Repr, Inhabited
@@ -267,8 +267,8 @@ structure Cell where
 def adopted (input : Input) (alive : ByteArray) (geometry bin type : Nat) : Bool :=
   alive[(geometry*input.bins+bin)*input.types+type]?.getD 0 == 1
 
-def typeSelected (mask : UInt32) (type : Nat) : Bool :=
-  ((mask >>> type.toUInt32) &&& 1) != 0
+def typeSelected (mask : UInt64) (type : Nat) : Bool :=
+  ((mask >>> type.toUInt64) &&& 1) != 0
 
 def parentEndpoint (p : ℚ) : Endpoint := ⟨0,0,p⟩
 

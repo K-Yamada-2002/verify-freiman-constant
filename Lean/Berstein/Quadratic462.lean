@@ -48,7 +48,7 @@ def norm (x : Quadratic462) : ℚ := x.a ^ 2 - 462 * x.b ^ 2
 def conj (x : Quadratic462) : Quadratic462 := ⟨x.a, -x.b⟩
 
 /-- Inversion is only defined with an explicit nonzero norm proof. -/
-def inv (x : Quadratic462) (hn : x.norm ≠ 0) : Quadratic462 :=
+def inv (x : Quadratic462) (_hn : x.norm ≠ 0) : Quadratic462 :=
   ⟨x.a / x.norm, -x.b / x.norm⟩
 
 /-- Checked executable inversion. -/
@@ -139,10 +139,10 @@ def cf (digits : List ℕ) (tail : Quadratic462) :
 
 /-- Decidable nonnegativity, using rational square comparison in opposite-sign cases. -/
 def nonneg (x : Quadratic462) : Bool :=
-  if hb : 0 ≤ x.b then
-    if ha : 0 ≤ x.a then true else decide (x.a ^ 2 ≤ 462 * x.b ^ 2)
+  if 0 ≤ x.b then
+    if 0 ≤ x.a then true else decide (x.a ^ 2 ≤ 462 * x.b ^ 2)
   else
-    if ha : 0 ≤ x.a then decide (462 * x.b ^ 2 ≤ x.a ^ 2) else false
+    if 0 ≤ x.a then decide (462 * x.b ^ 2 ≤ x.a ^ 2) else false
 
 /-- Decidable order comparison, implemented as a sign test on the difference. -/
 def le (x y : Quadratic462) : Bool := nonneg (sub y x)
@@ -164,7 +164,6 @@ private theorem sqrt462_mul_le_iff {p q : ℚ} (hp : 0 ≤ p) (hq : 0 ≤ q) :
     rw [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 462)]
   rw [square_le_iff_of_nonneg (by exact_mod_cast hp)
     (mul_nonneg (by exact_mod_cast hq) hsqrt)]
-  push_cast
   rw [mul_pow, hsquare]
   constructor <;> intro h
   · norm_cast at h ⊢
@@ -179,7 +178,6 @@ private theorem sqrt462_mul_le_iff' {p q : ℚ} (hp : 0 ≤ p) (hq : 0 ≤ q) :
     rw [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 462)]
   rw [square_le_iff_of_nonneg (mul_nonneg (by exact_mod_cast hq) hsqrt)
     (by exact_mod_cast hp)]
-  push_cast
   rw [mul_pow, hsquare]
   constructor <;> intro h
   · norm_cast at h ⊢

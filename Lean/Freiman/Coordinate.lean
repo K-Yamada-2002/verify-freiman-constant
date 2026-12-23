@@ -99,7 +99,6 @@ theorem ratio_change (a b : Word) {x y z : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) (h
   have hbz : (0 : ℝ) < (mobiusCoeffs b).C+(mobiusCoeffs b).D*z := by positivity
   unfold Normalization.scale denominatorRatio
   field_simp [ne_of_gt ha,ne_of_gt hb,ne_of_gt hax,ne_of_gt haz,ne_of_gt hby,ne_of_gt hbz]
-  <;> ring
 
  theorem ratio_change_back (a b : Word) {x y z : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) (hz : 0 ≤ z) :
     Normalization.scale b y / Normalization.scale a x =
@@ -114,7 +113,6 @@ theorem ratio_change (a b : Word) {x y z : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) (h
   have hbz : (0 : ℝ) < (mobiusCoeffs b).C+(mobiusCoeffs b).D*z := by positivity
   unfold Normalization.scale denominatorRatio
   field_simp [ne_of_gt ha,ne_of_gt hb,ne_of_gt hax,ne_of_gt haz,ne_of_gt hby,ne_of_gt hbz]
-  <;> ring
 
 end Freiman.Coordinate
 
@@ -131,7 +129,7 @@ theorem to_zeta (a b : Word) (x y : Quadratic462) (hx : 0 ≤ x.eval) (hy : 0 �
       (Normalization.scale b y.eval/Normalization.scale a x.eval) true =
       Normalization.scale b Endpoint.zeta/Normalization.scale a Endpoint.zeta := by
     rw [ratio_change a b hx hy Endpoint.zeta_nonneg]
-    simp only [conversion,Bool.false_eq_true,↓reduceIte]
+    simp only [conversion,↓reduceIte]
     ring
   rwa [he] at h
 

@@ -72,7 +72,7 @@ theorem local_successor [Setup] (conditions : Array Condition)
           Normalization.scale rr.word Endpoint.zeta/Normalization.scale ll.word Endpoint.zeta
           else rr.scale/ll.scale) := by
         by_cases hj : j = 1
-        · simp only [hj,if_pos,Option.pure_def,Option.getD_some,Bool.and_eq_true,decide_eq_true_eq] at hg
+        · simp only [hj,if_pos,Option.getD_some,Bool.and_eq_true,decide_eq_true_eq] at hg
           rcases hg with ⟨hck,hdk,huw,hvw,hlo,hhi⟩
           have hsrc := c.period_anchors hc (by omega)
           have hdst := dest.period_anchors hdc (by omega)
@@ -89,7 +89,7 @@ theorem local_successor [Setup] (conditions : Array Condition)
           exact invariant_enlarge c.invariant dest.invariant hs hlo hhi
         · simp only [if_neg hj] at hg
           by_cases hk : 2 ≤ c.kind
-          · simp only [if_pos hk,Option.pure_def,Option.getD_some,Bool.and_eq_true,decide_eq_true_eq] at hg
+          · simp only [if_pos hk,Option.getD_some,Bool.and_eq_true,decide_eq_true_eq] at hg
             rcases hg with ⟨hdk,huw,hvw,hlo,hhi⟩
             have hzsrc : c.useZeta = true := by simp [Condition.useZeta,hk]
             have hzdst : dest.useZeta = true := by simp [Condition.useZeta,hdk]
@@ -111,7 +111,7 @@ theorem local_successor [Setup] (conditions : Array Condition)
                 cases hrb : shapeBox c.right v.right with
                 | none => simp [hb,hlb,hrb] at hg
                 | some rb =>
-                  simp only [hb,hlb,hrb,Option.bind_eq_bind,Option.bind_some,Option.pure_def,Option.getD_some,
+                  simp only [hb,hlb,hrb,Option.bind_some,Option.getD_some,
                     Bool.and_eq_true,decide_eq_true_eq] at hg
                   have hzdst : dest.useZeta = true := by simp [Condition.useZeta,hg.1]
                   simp only [hzdst,ite_true]

@@ -1,3 +1,4 @@
+import Mathlib.Data.Nat.Fib.Basic
 import HallRay.ContinuedFraction.Mobius
 
 /-! The exact nine-digit error bound used to replace a distant tail. -/

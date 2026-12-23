@@ -1,4 +1,4 @@
-import Berstein.GraphSuccessor
+import HallRay.ContinuedFraction.Basic
 
 /-! Parameters of a Freiman cylinder construction. The two fixed words may
 contain 4; all added digits are in 1,2,3. The center is independent of them. -/

@@ -13,6 +13,13 @@ and uses 85 initial intervals to verify $[c_F,6]\subseteq M\cap L$.
 The 54 listed in Appendix A already cover $[c_F,c_F+1]$. Section 4.3
 uses their realizations to obtain the full half-line by increasing the central digit.
 
+The [Lean verification](../Lean/README.md) reads the same V2 tables and
+checks the initial intervals against Appendices A and B. The kernel verifies
+the implication from the finite tests to both inclusions in Perron's
+description of $L$ and $M$. To run the compiled checks and audit the
+theorems, use `python3 -B scripts/verify.py` from `Lean/`. The commands
+below describe the separate SageMath and C++ verifier.
+
 Verification requires SageMath and a C++17 compiler (`c++`).
 Run the commands below from the repository root.
 

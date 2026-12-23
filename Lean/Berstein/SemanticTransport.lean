@@ -1,27 +1,7 @@
 import Berstein.SemanticCore
-import Berstein.Normalization
-import Berstein.FractionalLinear
-import HallRay.ContinuedFraction.PrefixGrowth
 
 namespace Berstein.GraphMeaning
 open HallRay.ContinuedFraction
-
-theorem sign_of_parity (w : Word) (p : Bool) (hp : p = decide (w.length % 2 = 1)) :
-    (-1 : ℝ)^w.length = if p then -1 else 1 := by
-  rw [neg_one_pow_eq_pow_mod_two]
-  by_cases h : w.length % 2 = 1
-  · have he : p = true := by simpa [h] using hp
-    simp [he,h]
-  · have he : p = false := by simpa [h] using hp
-    have hz : w.length % 2 = 0 := by omega
-    simp [he,hz]
-
-theorem tailMap_le_of_signed_difference (w : Word) {x y : ℝ}
-    (hx : 0 ≤ x) (hy : 0 ≤ y) (h : (-1 : ℝ)^w.length*(x-y) ≤ 0) :
-    tailMap w x ≤ tailMap w y := by
-  apply sub_nonpos.mp
-  rw [Normalization.tailMap_sub w hx hy]
-  exact div_nonpos_of_nonpos_of_nonneg h (by positivity)
 
 theorem anchor_order (w : Word) (s : Forbidden31313.State) (p : Bool)
     (hp : p = decide (w.length % 2 = 1)) :
@@ -44,56 +24,6 @@ theorem anchor_min_opposite_max (w : Word) (s : Forbidden31313.State) (p : Bool)
   · simp only [anchor, opposite, ↓reduceIte, lower_eval, upper_eval] at h ⊢
     exact ⟨(min_eq_right h).symm, (max_eq_left h).symm⟩
 
-theorem coeffs_map (w : Word) : coeffs (w.map Subtype.val) =
-    ⟨(mobiusCoeffs w).A, (mobiusCoeffs w).B, (mobiusCoeffs w).C, (mobiusCoeffs w).D⟩ := by
-  induction w with
-  | nil => rfl
-  | cons a w ih => simp only [List.map_cons, coeffs, ih, mobiusCoeffs]
-
-theorem denominatorRatio_append (u v : Word) : denominatorRatio (u++v) =
-    ((mobiusCoeffs v).D+(mobiusCoeffs v).B*denominatorRatio u) /
-      ((mobiusCoeffs v).C+(mobiusCoeffs v).A*denominatorRatio u) := by
-  have hC : (0 : ℝ) < (mobiusCoeffs u).C := by exact_mod_cast mobius_C_pos u
-  have hCv : (0 : ℝ) < (mobiusCoeffs v).C := by exact_mod_cast mobius_C_pos v
-  have hnew : (0 : ℝ) < (mobiusCoeffs (u++v)).C := by exact_mod_cast mobius_C_pos (u++v)
-  rw [mobiusCoeffs_append] at hnew
-  unfold denominatorRatio
-  rw [mobiusCoeffs_append]
-  push_cast at hnew ⊢
-  field_simp [ne_of_gt hC, ne_of_gt hnew]
-  <;> ring
-
-theorem shapeImage_cast (v : Word) (r : ℚ) : (shapeImage (v.map Subtype.val) r : ℝ) =
-    ((mobiusCoeffs v).D+(mobiusCoeffs v).B*(r : ℝ)) /
-      ((mobiusCoeffs v).C+(mobiusCoeffs v).A*(r : ℝ)) := by
-  simp only [shapeImage, coeffs_map]
-  push_cast
-  rfl
-
-theorem shape_transport (u v : Word) (parent child : QBounds)
-    (hparent : parent.mem (denominatorRatio u)) (hp : 0 ≤ parent.lo)
-    (hl : child.lo ≤ shapeImage (v.map Subtype.val) parent.lo ∧
-      shapeImage (v.map Subtype.val) parent.lo ≤ child.hi)
-    (hh : child.lo ≤ shapeImage (v.map Subtype.val) parent.hi ∧
-      shapeImage (v.map Subtype.val) parent.hi ≤ child.hi) :
-    child.mem (denominatorRatio (u++v)) := by
-  have hlo : (0 : ℝ) ≤ parent.lo := by exact_mod_cast hp
-  have hhi : (0 : ℝ) ≤ parent.hi := hlo.trans (hparent.1.trans hparent.2)
-  have hC : (0 : ℝ) < (mobiusCoeffs v).C := by exact_mod_cast mobius_C_pos v
-  have hA : (0 : ℝ) ≤ (mobiusCoeffs v).A := by positivity
-  have hl' : child.mem (shapeImage (v.map Subtype.val) parent.lo) := by
-    unfold QBounds.mem
-    exact_mod_cast hl
-  have hh' : child.mem (shapeImage (v.map Subtype.val) parent.hi) := by
-    unfold QBounds.mem
-    exact_mod_cast hh
-  rw [shapeImage_cast] at hl' hh'
-  rw [denominatorRatio_append]
-  exact FractionalLinear.enclosure hparent
-    (add_pos_of_pos_of_nonneg hC (mul_nonneg hA hlo))
-    (add_pos_of_pos_of_nonneg hC (mul_nonneg hA hhi))
-    (add_pos_of_pos_of_nonneg hC (mul_nonneg hA (denominatorRatio_mem_Icc u).1)) hl' hh'
-
 theorem derivativeDen_eval (v : Word) (y : Quadratic462) :
     (derivativeDen (v.map Subtype.val) y).1.eval =
       (mobiusCoeffs v).C+(mobiusCoeffs v).D*y.eval ∧
@@ -103,22 +33,6 @@ theorem derivativeDen_eval (v : Word) (y : Quadratic462) :
     Quadratic462.eval_mul, Quadratic462.eval_ofRat]
   push_cast
   exact ⟨rfl, rfl⟩
-
-theorem scale_append_ratio (u v : Word) {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
-    Normalization.scale (u++v) y / Normalization.scale u x =
-      ((1+denominatorRatio u*x) /
-        (((mobiusCoeffs v).C+(mobiusCoeffs v).D*y) +
-          denominatorRatio u*((mobiusCoeffs v).A+(mobiusCoeffs v).B*y)))^2 := by
-  have hC : (0 : ℝ) < (mobiusCoeffs u).C := by exact_mod_cast mobius_C_pos u
-  have hCv : (0 : ℝ) < (mobiusCoeffs v).C := by exact_mod_cast mobius_C_pos v
-  have hnewC : (0 : ℝ) < (mobiusCoeffs (u++v)).C := by exact_mod_cast mobius_C_pos (u++v)
-  have hxden : (0 : ℝ) < (mobiusCoeffs u).C+(mobiusCoeffs u).D*x := by positivity
-  have hyden : (0 : ℝ) < (mobiusCoeffs (u++v)).C+(mobiusCoeffs (u++v)).D*y := by positivity
-  unfold Normalization.scale denominatorRatio
-  rw [mobiusCoeffs_append] at hyden ⊢
-  push_cast at hyden ⊢
-  field_simp [ne_of_gt hC, ne_of_gt hxden, ne_of_gt hyden]
-  <;> ring
 
 /-- Checked derivative values at both shape corners bound the actual
 change of anchor scale throughout the whole parameter interval. -/

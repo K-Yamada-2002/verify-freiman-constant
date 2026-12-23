@@ -1,6 +1,9 @@
 import HallRay
 import Berstein
 import Freiman
+import Spectrum
+import ClosedTable
+import Intervals
 
 /-! Entry point for the repository's shared formal-verification workspace.
 

@@ -117,7 +117,6 @@ theorem ratio_eval (a b : Word) (x y out : Quadratic462)
       positivity
     unfold Normalization.scale
     field_simp [ne_of_gt ha,ne_of_gt hb]
-    <;> ring
 
 def rootRatio (input : GraphCertificate.Input) (data : Data) (w : Witness) : Option Quadratic462 :=
   ratio w.left w.right

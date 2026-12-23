@@ -25,3 +25,20 @@ name = "SpectrumVerification"
 [[lean_exe]]
 name = "graphReplay"
 root = "Berstein.Replay"
+
+[[lean_lib]]
+name = "Spectrum"
+
+[[lean_lib]]
+name = "ClosedTable"
+
+[[lean_lib]]
+name = "Intervals"
+
+[[lean_exe]]
+name = "paperReplay"
+root = "ClosedTable.Replay"
+
+[[lean_exe]]
+name = "paperCheck"
+root = "Intervals.Replay"

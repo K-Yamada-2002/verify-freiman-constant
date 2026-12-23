@@ -1,3 +1,4 @@
+import Mathlib.Topology.MetricSpace.PiNat
 import HallRay.ContinuedFraction.Basic
 
 /-!

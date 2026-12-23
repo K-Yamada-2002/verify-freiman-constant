@@ -220,19 +220,6 @@ theorem RealSide.extend_constant {input : GraphCertificate.Input} {data : Data}
     (by simpa only [f.word_values] using hc.1) (by simpa only [f.word_values] using hc.2)
   simpa only [RealSide.scale,s.extend_word f hindex,s.extend_anchor f hindex,s.parent_anchor f] using he
 
-/-- Recover the common band parameter from any point between two positively
-oriented affine endpoints. -/
-theorem affine_parameter {a width lo hi x : ℝ} (hw : 0 < width)
-    (hx : x ∈ Set.Icc (a+lo*width) (a+hi*width)) :
-    ∃ p ∈ Set.Icc lo hi, x = a+p*width := by
-  refine ⟨(x-a)/width,⟨?_,?_⟩,?_⟩
-  · apply (le_div_iff₀ hw).mpr
-    linarith [hx.1]
-  · apply (div_le_iff₀ hw).mpr
-    linarith [hx.2]
-  · rw [div_mul_cancel₀ _ (ne_of_gt hw)]
-    ring
-
 noncomputable def sumEndpoint {input : GraphCertificate.Input} {data : Data}
     (left : RealSide input data prefix322) (right : RealSide input data prefix431) (p : ℝ) : ℝ :=
   4+left.endpoint p+right.endpoint p
@@ -264,7 +251,7 @@ theorem children_endpoint {input : GraphCertificate.Input} {data : Data} {alive 
   rw [s.left.extend_endpoint fl hli p,s.right.extend_endpoint fr hri p]
   unfold sumEndpoint
   field_simp [ne_of_gt s.left.scale_pos,ne_of_gt s.right.scale_pos]
-  <;> ring
+  ring
 
 theorem RealState.geometry_lt {input : GraphCertificate.Input} {data : Data} {alive : ByteArray}
     (s : RealState input data alive) : s.geometry < input.states*input.states := by
@@ -326,7 +313,6 @@ theorem adopted_successor {input : GraphCertificate.Input} {data : Data} {alive 
   have hratio : (s.right.scale/s.left.scale)*(right.scale/s.right.scale)/(left.scale/s.left.scale) =
       right.scale/left.scale := by
     field_simp [ne_of_gt s.left.scale_pos,ne_of_gt s.right.scale_pos,ne_of_gt left.scale_pos]
-    <;> ring
   rw [hratio] at hklo hkhi
   have hk : k < input.bins := by omega
   have hbalance : right.scale/left.scale ∈ Set.Icc (1/10000 : ℝ) 10000 := by

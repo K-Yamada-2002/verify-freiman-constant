@@ -1,141 +1,204 @@
 #!/usr/bin/env python3
-"""Build the mathematical soundness theorem and replay its finite certificate.
+"""Verify Theorems 1.1(i) and 1.2 using the V2 Lean checkers.
 
-The large-table acceptance is checked by compiled Lean execution, not imported
-as an axiom or claimed to be a kernel-reduced closed theorem.
+The kernel verifies the mathematical implication. Compiled Lean checks
+the concrete data, including all cells, unless --quick is requested.
 """
 import argparse
 from datetime import datetime, timezone
-import hashlib
 import json
 from pathlib import Path
 import re
 import subprocess
-import sys
 
-import replay
+import paper_labels
+import paper_rows
+import paper_tables
+from paper_tables import HERE, CERTS, TABLES, require, sha
 
-HERE = Path(__file__).resolve().parents[1]
 REPO = HERE.parent
-LOGS = HERE / "logs"
-STANDARD_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
+WORK = paper_labels.WORK
+LOGS = HERE / 'logs'
+SMALL = HERE / '.lake/build/bin/paperCheck'
+ALLOWED = {'propext', 'Classical.choice', 'Quot.sound'}
+TARGETS = {
+    'Intervals.Paper.sound', 'Intervals.Paper.appendices', 'Intervals.Paper.filled',
+    'Intervals.freiman_mem', 'Intervals.freiman_add_nat_mem',
+    'Intervals.Printed.unit_covered', 'Intervals.Printed.below_covered',
+    'Intervals.Printed.ray_local', 'Intervals.Printed.upper_local', 'Intervals.Printed.extended_local',
+    'Intervals.Printed.ray_of_filling', 'Intervals.Printed.below_of_filling',
+    'Intervals.Printed.ray_of_table', 'Intervals.Printed.below_of_tables',
+    'Intervals.Printed.sumsets', 'Intervals.Paper.appendix_checks',
+    'Intervals.hall_ray', 'Intervals.below_hall_ray', 'Intervals.ray_segment',
+    'Intervals.Row.Sound.proposition', 'Spectrum.boundary_range',
+    'Spectrum.background_original_maximum', 'Spectrum.background_extended_maximum',
+}
+CONTROLS = {
+    'printed-row-mismatch', 'zero-tail', 'extended-suffix', 'wrong-refined-cut', 'wrong-periodic-reference',
+    'wrong-singleton-factor', 'wrong-constant-factor', 'freiman-adoption', 'wrong-root-bin',
+    'moved-endpoint', 'outward-rounding', 'missing-entrance-child', 'fixed-core-too-low',
+    'boundary-excess-ignored', 'gap-in-ray', 'gap-below-ray', 'missing-cell', 'missing-path',
+    'empty-destinations', 'invalid-destination-bin', 'truncated-type-32', 'truncated-type-33',
+}
+ROW_TOTALS = {'original': (14, 14, 342), 'table': (10, 10, 229), 'endpoint': (85, 506, 10660)}
+CELL_TOTALS = {'original': 150040, 'table': 189662, 'endpoint': 152949}
 
 
-def run_logged(command, name):
-    print("Running:", " ".join(command), flush=True)
-    result = subprocess.run(command, cwd=HERE, text=True,
-                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    (LOGS / name).write_text(result.stdout)
-    print(result.stdout, end="", flush=True)
+def logged(cmd, name):
+    path = LOGS / name
+    print('Running', *cmd, flush=True)
+    with path.open('w') as out:
+        result = subprocess.run(cmd, cwd=HERE, stdout=out, stderr=subprocess.STDOUT)
+    text = path.read_text()
     if result.returncode:
-        raise SystemExit(result.returncode)
-    return result.stdout
+        print(text[-3000:])
+        raise SystemExit(f'{name} failed with exit code {result.returncode}. See {path}')
+    return text
 
 
-def check_provenance():
-    sources = json.loads((HERE / "sources.json").read_text())
-    groups = [(REPO, sources["source_sha256"]), (HERE, sources["vendored_source"]["files"])]
-    count = 0
-    for base, records in groups:
-        for name, expected in records.items():
-            if replay.sha(base / name) != expected:
-                raise SystemExit(f"Provenance mismatch: {name}")
-            count += 1
-    return count
+def hashes(paths):
+    return {str(p.relative_to(REPO)): sha(p) for p in sorted(set(paths))}
 
 
-def audit_axioms(output):
-    records = re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", output)
-    no_axioms = re.findall(r"'([^']+)' does not depend on any axioms", output)
-    expected = re.findall(r"^#print axioms (\S+)", (HERE / "Audit.lean").read_text(), re.M)
-    checked = {name for name, _ in records} | set(no_axioms)
-    if checked != set(expected):
-        raise SystemExit(f"Incomplete axiom output: expected {expected}, got {sorted(checked)}")
-    result = {name: [] for name in no_axioms}
-    for name, names in records:
-        used = {v.strip() for v in names.split(",") if v.strip()}
-        allowed = STANDARD_AXIOMS
-        if not used <= allowed:
-            raise SystemExit(f"Unexpected logical dependency in {name}: {used - allowed}")
+def fixed_inputs():
+    manifest = json.loads((HERE / 'sources.json').read_text())
+    groups = [(REPO, manifest['source_sha256']), (HERE, manifest['vendored_source']['files'])]
+    for base, entries in groups:
+        for key, expected in entries.items():
+            require(sha(base / key) == expected, f'input differs from sources.json: {key}')
+    required = {p for name in TABLES for p in [*paper_tables.inputs(name), CERTS / f'{name}.meta.json']}
+    required.update(CERTS / k for k in ('ray.json', 'roots.json'))
+    listed = [REPO / k for k in manifest['source_sha256']]
+    require(required.issubset(listed), 'incomplete V2 provenance manifest')
+    return hashes(listed + [paper_rows.PAPER])
+
+
+def sources():
+    files = [p for d in ['.', 'Berstein', 'Freiman', 'HallRay', 'Spectrum', 'ClosedTable', 'Intervals']
+             for p in (HERE / d).glob('*.lean' if d == '.' else '**/*.lean')]
+    files.extend(p for p in (HERE / 'scripts').glob('*') if p.suffix in ('.py', '.cpp'))
+    files.extend(HERE / k for k in ('lakefile.toml', 'lake-manifest.json', 'lean-toolchain', 'sources.json'))
+    return hashes(files)
+
+
+def audit():
+    expected = re.findall(r'^#print axioms (\S+)', (HERE / 'Intervals/Audit.lean').read_text(), re.M)
+    require(TARGETS <= set(expected), 'missing main theorem in axiom audit')
+    output = logged(['lake', 'env', 'lean', '-DautoImplicit=false', 'Intervals/Audit.lean'], 'axioms.log')
+    result = {name: [] for name in re.findall(r"'([^']+)' does not depend on any axioms", output)}
+    for name, raw in re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]", output):
+        used = {v.strip() for v in raw.split(',') if v.strip()}
+        require(used <= ALLOWED, f'unexpected axiom for {name}: {used - ALLOWED}')
         result[name] = sorted(used)
+    require(set(result) == set(expected), 'incomplete axiom audit')
+    print(f'Audited {len(result)} declarations.', flush=True)
     return result
 
 
-def checked_replay_report():
-    report = json.loads((HERE / "generated/replay_report.json").read_text())
-    hashes = replay.provenance()
-    for key, value in hashes.items():
-        if report.get(key) != value:
-            raise SystemExit(f"Replay assets changed: {key}; run without --reuse-replay")
-    shards = []
-    for shard in report["shards"]:
-        log, err = HERE / shard["log"], HERE / shard["stderr_log"]
-        if replay.sha(log) != shard["log_sha256"]:
-            raise SystemExit(f"Replay log changed: {log}")
-        shards.append(replay.summarize_shard(shard["begin"], shard["end"], log, err, shard["exit_code"]))
-    reconstructed = replay.total_report(shards, hashes)
-    if report != reconstructed:
-        raise SystemExit("Replay report does not match its logs and current assets")
-    return report
+def propose():
+    tables = paper_rows.appendices()
+    paths = []
+    for name in TABLES:
+        paths.append(paper_labels.propose(name))
+        path, _ = paper_rows.propose(name, tables[name])
+        paths.append(path)
+    return hashes(paths)
+
+
+def small(quick):
+    cmd = [SMALL, CERTS, WORK]
+    if not quick:
+        cmd.append('--controls')
+    output = logged(cmd, 'quick-check.log' if quick else 'paper-check.log')
+    print(output, end='', flush=True)
+    lines = output.splitlines()
+    require('Paper.small=true' in lines and 'below: originalChain=true extendedChains=true' in lines
+            and 'ray: rayChain=true segmentChain=true' in lines, 'missing small acceptance record')
+    for name, (count, direct, bands) in ROW_TOTALS.items():
+        states, bins, types, _ = TABLES[name]
+        dimensions = f'states={states} bins={bins} types={types} cuts={bins + 1}'
+        require(f'{name}: semanticCheck=true {dimensions}' in lines,
+                f'{name}: replay range differs from decoded table dimensions')
+        require(f'{name}: rowsCheck=true intervals={count} direct={direct} adopted_bands={bands}'
+                in lines, f'wrong coverage counts for {name}')
+    rejected = [line.split()[1] for line in lines if line.startswith('rejected ')]
+    expected = set() if quick else CONTROLS
+    require(len(rejected) == len(expected) and set(rejected) == expected,
+            'incomplete negative controls')
+    return rejected
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--reuse-replay", action="store_true",
-                        help="reuse successful full replay only after matching all asset/log hashes")
-    parser.add_argument("--prepare", action="store_true", help="regenerate untrusted witness files")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--quick', action='store_true', help='build and check labels and rows only')
+    mode.add_argument('--reuse-replay', action='store_true', help='validate and reuse numeric logs')
+    mode.add_argument('--prepare', action='store_true', help='regenerate and replay (the default)')
+    parser.add_argument('--jobs', type=int, default=4, help='checker workers, 1 to 16')
     args = parser.parse_args()
-    if args.prepare and args.reuse_replay:
-        parser.error("--prepare and --reuse-replay cannot be combined")
+    require(1 <= args.jobs <= 16, 'expected 1 to 16 jobs')
     LOGS.mkdir(exist_ok=True)
-    report_path = LOGS / "verification.json"
+    report_path = LOGS / ('quick.json' if args.quick else 'verification.json')
     report_path.unlink(missing_ok=True)
-    source_count = check_provenance()
-    compiler_version = run_logged(["lake", "env", "lean", "--version"], "toolchain.log").strip()
-    run_logged(["lake", "build", "Berstein", "graphReplay"], "build.log")
-    axioms = audit_axioms(run_logged(["lake", "env", "lean", "Audit.lean"], "axioms.log"))
-    if not args.reuse_replay:
-        command = [sys.executable, "scripts/replay.py"]
-        if args.prepare:
-            command.append("--prepare")
-        run_logged(command, "replay.log")
-    accepted = checked_replay_report()
-    negative_output = run_logged(["lake", "env", "lean", "Berstein/NegativeControls.lean"],
-                                 "negative-controls.log")
-    negative = re.findall(r"^PASS rejected corruption: (.+)$", negative_output, re.M)
-    if len(negative) != 6 or len(set(negative)) != 6 or "PASS accepted baseline" not in negative_output:
-        raise SystemExit("Incomplete negative-control output")
-    lean_sources = {str(p.relative_to(HERE)): replay.sha(p)
-                    for p in sorted(HERE.rglob("*.lean"))
-                    if not any(part in {".lake", "generated"} for part in p.relative_to(HERE).parts)}
+    inputs = fixed_inputs()
+    source_hashes = sources()
+    targets = ['SpectrumVerification', 'paperCheck']
+    if not args.quick:
+        targets.append('paperReplay')
+    compiler = logged(['lake', 'env', 'lean', '--version'], 'toolchain.log').strip()
+    build = logged(['lake', 'build', *targets], 'build.log')
+    require('declaration uses `sorry`' not in build, 'a declaration was admitted')
+    axioms = audit()
+    proposals = propose()
+    binaries = [SMALL] if args.quick else [SMALL, paper_tables.REPLAY]
+    programs = hashes(binaries)
+    replay = [] if args.quick else paper_tables.verify(args.jobs, args.reuse_replay)
+    rejected = small(args.quick)
+    require(inputs == fixed_inputs() and source_hashes == sources(), 'changed source or input')
+    require(programs == hashes(binaries), 'checker changed during verification')
+    require(proposals == hashes(REPO / k for k in proposals), 'changed exact labels or rows')
+    if not args.quick:
+        for result in replay:
+            name = result['name']
+            cells = sum(s['cells'] for s in result['shards'])
+            require(cells == CELL_TOTALS[name], f'wrong cell count for {name}')
+            require(result['assets'] == paper_tables.digest(name), f'changed {name} replay assets')
+    total = sum(r['rows'] for r in replay)
     report = {
-        "verified_at": datetime.now(timezone.utc).isoformat(),
-        "compiler_version": compiler_version,
-        "result_verified_via_sound_checker": True,
-        "checker_to_markov_spectrum_soundness_proved": True,
-        "analytic_obligations_remaining": [],
-        "large_table_acceptance_method": "compiled Lean checker; all adopted rows",
-        "large_table_acceptance_kernel_reduced": False,
-        "closed_kernel_theorem_for_concrete_large_table": False,
-        "claimed_interval": ["226289/50000", "226377/50000"],
-        "excluded_ray": "[freimanConstant, infinity)",
-        "axiom_audit": axioms,
-        "negative_controls": negative,
-        "provenance_files_checked": source_count,
-        "toolchain": (HERE / "lean-toolchain").read_text().strip(),
-        "lake_manifest_sha256": replay.sha(HERE / "lake-manifest.json"),
-        "lean_source_sha256": lean_sources,
-        "support_source_sha256": {str(p.relative_to(HERE)): replay.sha(p)
-                                  for p in sorted((HERE / "scripts").glob("*"))
-                                  if p.is_file() and p.suffix in {".py", ".cpp"}},
-        "execution_trust": ["Lean compiler and runtime", "IO/parser", "host arithmetic/runtime execution"],
-        "untrusted_proposers": ["scripts/export_graph.cpp", "scripts/export_semantics.py"],
-        "replay": accepted,
+        'verified_at': datetime.now(timezone.utc).isoformat(),
+        'compiler_version': compiler,
+        'full_verification': not args.quick,
+        'large_table_acceptance_kernel_reduced': False,
+        'geometry_replay': 'skipped' if args.quick else ('revalidated' if args.reuse_replay else 'executed'),
+        'acceptance_predicate': 'Intervals.Paper.small' if args.quick else 'Intervals.Paper.check',
+        'soundness_theorem': 'Intervals.Paper.sound',
+        'appendix_theorems': ['Intervals.Printed.ray_of_table', 'Intervals.Printed.below_of_tables'],
+        'kernel_endpoint_theorem': 'Intervals.freiman_add_nat_mem',
+        'sumset_reductions': ['Intervals.Printed.ray_of_filling', 'Intervals.Printed.below_of_filling'],
+        'inclusions_in_perron_L_inter_M': [] if args.quick else [
+            '[c_F,infinity)', '[c_F,6]', '[4.52173315,4.52762938]', '[4.51104888,4.52]'],
+        'freiman_constant': '(2221564096+283748*sqrt(462))/491993569',
+        'state_pairs': sum(r['geometries'] for r in replay),
+        'adopted_cells': sum(s['cells'] for r in replay for s in r['shards']),
+        'adopted_rows': total,
+        'initial_rows': {k: a for k, (a, _, _) in ROW_TOTALS.items()},
+        'appendix_A_rows': 54,
+        'appendix_B_rows': 24,
+        'negative_controls': rejected,
+        'axiom_audit': axioms,
+        'source_sha256': source_hashes,
+        'input_sha256': inputs,
+        'program_sha256': programs,
+        'proposal_sha256': proposals,
+        'replay': replay,
     }
-    report_path.write_text(json.dumps(report, indent=2) + "\n")
-    print(f"Verified interval via proved-sound checker; {accepted['rows']} rows, "
-          f"{len(negative)} rejected corruptions. Report: {report_path}")
+    report_path.write_text(json.dumps(report, indent=2) + '\n')
+    if args.quick:
+        print('Quick check only. Geometry replay and negative controls were skipped.')
+    else:
+        print(f'Accepted {total:,} adopted rows and rejected {len(rejected)} corruptions.')
+    print(f'Report: {report_path}')
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()
