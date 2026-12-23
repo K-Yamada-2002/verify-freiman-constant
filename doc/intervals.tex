@@ -683,7 +683,7 @@ induction gives $q_n\geq f_{n+1}$. It follows from
 In particular, two continued fractions with the same first $n$ digits
 after the initial zero differ by at most $f_{n+1}^{-2}$.
 
-\section{States and intervals}\label{sec:states}
+\section{T-intervals and closed tables}\label{sec:states}
 
 \subsection{Forbidden words and sumsets}\label{sec:forbidden-words}
 
@@ -730,7 +730,7 @@ Since $K(w)\subseteq F_w([0,1])$ for $w=a,b$, it follows from
 \end{equation}
 We seek subintervals of $H(a,b)$ contained in $K(a)+K(b)$.
 
-\subsection{States and T-intervals}
+\subsection{T-intervals and states}
 
 \begin{definition}[T-interval]\label{def:T-interval}
 Let $a,b$ be legal words with $K(a)$ and $K(b)$ nonempty.
@@ -1191,7 +1191,7 @@ Finally, rows $22$--$24$ give
 \]
 \end{proof}
 
-\section{The algorithm}\label{sec:algorithm}
+\section{Finding and verifying closed tables}\label{sec:algorithm}
 
 \subsection{State transitions}\label{sec:state-transitions}
 
@@ -1428,7 +1428,7 @@ are $1/16$ and $-1/16$, so a single step with $\delta=1/16$ gives
 \]
 where the inequality follows from $K(b1)\subseteq K(b)$.
 
-\subsection{The covering criterion}\label{sec:covering-criterion}
+\subsection{A covering criterion}\label{sec:covering-criterion}
 
 We give a sufficient condition for $G$ to be a closed table.
 All rows $(s,t,V,[\alpha,\beta])\in G$ with the same $s,t,V$ share
@@ -1625,7 +1625,7 @@ To verify a given nonempty table $G$, it suffices to apply
 This verification is independent of how $G$ was obtained and
 requires no record of the search.
 
-\section{Computational results}\label{sec:results}
+\section{Computational verification}\label{sec:results}
 
 \subsection{Construction of the ordinary tables}\label{sec:ordinary-tables}
 
@@ -2109,7 +2109,7 @@ The same argument with $a$ and $b$ interchanged applies to the
 left tail. The second assertion follows from the definition of $C$.
 \end{proof}
 
-\subsection{Verification of the computational propositions}
+\subsection{Verification of the initial intervals}
 \label{sec:computational-verification}
 
 \begin{proof}[Proof of Propositions~\ref{prop:hall-ray} and~\ref{prop:below-ray}]
