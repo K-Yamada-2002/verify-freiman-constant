@@ -139,6 +139,9 @@
 
 \title{Intervals in the Lagrange and Markov Spectra}
 \author{Koki Yamada}
+\address{Department of Mathematics, Graduate School of Science,
+Kyoto University, Kyoto 606-8502, Japan}
+\email{yamada.koki.65d@st.kyoto-u.ac.jp}
 
 \begin{document}
 
@@ -146,7 +149,7 @@
 We prove that the Lagrange spectrum $L$ and the Markov spectrum $M$
 have nonempty interior below Hall's ray. More precisely, we show that
 \[
-  [4.52173315,\,4.52762938]\cup[4.51104888,\,4.52]\subseteq L\cap M.
+  [4.51104888,\,4.52]\cup[4.52173315,\,4.52762938]\subseteq L\cap M.
 \]
 These two intervals lie in distinct connected components of each
 spectrum. We also give a computer-assisted proof of Freiman's result
@@ -154,7 +157,7 @@ that
 \[
   [c_{\mathrm F},\infty)\subseteq L\cap M,
 \]
-where $c_{\mathrm F}$ is Freiman's constant.
+where $c_{\mathrm F}=4.527829566\ldots$ is Freiman's constant.
 
 Both proofs are inspired by a covering argument of Schecker.
 We use a computer to search for admissibility conditions and to verify
@@ -344,9 +347,11 @@ see Lima et al.~\cite[Appendix~D, pp.~183--187]{LMMR}.
 Most of the work in Freiman's original proof concerns
 part~\textup{(\ref{item:ray})}.
 
-In this thesis, we give a computer-assisted proof of
-Theorem~\ref{thm:freiman}~\textup{(\ref{item:ray})}. Applying the same
-method below Hall's ray, we obtain the following result.
+In this paper, we give a computer-assisted proof of
+Theorem~\ref{thm:freiman}~\textup{(\ref{item:ray})}.
+
+Our main result is the following theorem, obtained by applying the
+same method below Hall's ray.
 
 \begin{theorem}[Intervals below Hall's ray]\label{thm:below}
 The intervals
@@ -561,6 +566,8 @@ intervals in the two spectra.
 
 \subsection*{Acknowledgements}
 
+This paper will constitute the main part of my master's thesis at
+Kyoto University.
 I first learned about the Lagrange and Markov spectra from my advisor,
 Professor Masaki Tsukamoto. I am deeply grateful to him for his
 thoughtful advice and continued support throughout this research.
@@ -582,15 +589,15 @@ to translate passages from Freiman's work in Russian and Schecker's
 paper in German. I also used these tools to write and test the code
 for the search and verification procedures described in
 Sections~\ref{sec:algorithm} and~\ref{sec:results}, and to draft
-and revise the English text of this thesis. I take responsibility
-for the content of this thesis.
+and revise the English text of this paper. I take responsibility
+for the content of this paper.
 
 \section{Preliminaries on continued fractions}\label{sec:continued-fractions}
 
 For $a_1,a_2,\ldots\in\mathbb N=\{1,2,\ldots\}$ we write
 \[
   [0;a_1,a_2,\ldots]
-  =\cfrac{1}{a_1+\cfrac{1}{a_2+\ddots}}
+  =\cfrac{1}{a_1+\cfrac{1}{a_2+\cfrac{1}{\ddots}}}
 \]
 for the corresponding regular continued fraction. For a finite word
 $a=a_1\cdots a_n$ we write $|a|=n$ and $[0;a]=[0;a_1,\ldots,a_n]$.
@@ -2199,7 +2206,7 @@ $I_2=[4.51104888,4.52]$ at the right end of this interval.
 It covers about $2.1\%$ of the conjectured interval by length.
 How far to the left can we extend $I_2$?
 
-The method developed in this thesis appears to reach much further
+The method developed in this paper appears to reach much further
 than we initially anticipated. It also seems particularly well
 suited to autonomous research by AI agents.
 
@@ -2228,7 +2235,7 @@ different regions of the spectra raises a more fundamental question.
 Is there a common mechanism that gives rise to all intervals in the
 two spectra, including Hall's ray?
 
-The method developed in this thesis may have captured only a small
+The method developed in this paper may have captured only a small
 part of such a mechanism. The role of forbidden words in our
 construction suggests that they constitute one of its ingredients.
 The complexity of our proof, particularly the additional construction
