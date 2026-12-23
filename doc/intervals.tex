@@ -923,8 +923,8 @@ are legal. We impose no forbidden word condition across the center.
 If $J_{\alpha,\beta}(a,b)$ is admissible with respect to a closed
 table, Lemma~\ref{lem:successive-coverings} allows us to realize every
 $x\in c+J_{\alpha,\beta}(a,b)$ as the central value $\lambda_0(z)$
-of a completion $z$ of $(a,b;c)$. It remains to bound the values
-at all other positions.
+of a completion $z$ of $(a,b;c)$. To conclude that $x\in M$, it
+suffices to show that $\lambda_i(z)\leq x$ for every $i\ne 0$.
 
 \begin{lemma}\label{lem:markov}
 Suppose that $J_{\alpha,\beta}(a,b)\subseteq K(a)+K(b)$.
@@ -1094,7 +1094,7 @@ We defer the verification of the following proposition to
 Section~\ref{sec:computational-verification}.
 
 \begin{proposition}\label{prop:hall-ray}
-We have $B_{\mathcal F_1}\leq 4\sqrt{462}/19<c_{\mathrm F}$.
+We have $B_{\mathcal F_1}<c_{\mathrm F}$.
 For each of the $54$ rows of Table~\ref{tab:hall-ray},
 \[
   J\subseteq K(a)+K(b),\qquad [L_j,U_j]\subseteq c+J.
