@@ -1638,8 +1638,8 @@ requires no record of the search.
 We apply the search of Section~\ref{sec:search-verification} to
 $\mathcal F_1$ and $\mathcal F_2$, obtaining two \emph{ordinary tables}.
 
-We take one ordinary state for each key $\kappa(a)$ arising from a
-legal word $a$ over $\{1,2,3\}$ of length at least two. Ignoring parity
+We first enumerate the keys $\kappa(a)$ arising from legal words $a$
+over $\{1,2,3\}$ of length at least two. Ignoring parity
 for the moment, we have $3^2=9$ possibilities when $|\sigma(a)|\leq2$,
 since the last two digits determine $\sigma(a)$ in this case.
 When $|\sigma(a)|\geq3$, each possible value of $\sigma(a)$ determines
@@ -1648,7 +1648,7 @@ further possibilities for $\mathcal F_1$ ($313$ and $3131$) and four
 for $\mathcal F_2$ ($313$, $3131$, $131$ and $1313$).
 Taking $a$ to be the two-digit word or the prefix in question and
 optionally prepending $2$ realizes both parities in each case.
-Thus we obtain $2(9+2)=22$ ordinary states for $\mathcal F_1$ and
+Thus we obtain $2(9+2)=22$ keys for $\mathcal F_1$ and
 $2(9+4)=26$ for $\mathcal F_2$.
 
 Put $I=[1/4,4/5]$ and $R(w)=F_{w^t}(I)$ for each word $w$ over
@@ -1660,12 +1660,13 @@ The last two digits of $a$ appear in reverse order at the start of
 $[0;a^t]=r_a$. We retain them even when $|\sigma(a)|<2$
 to narrow the range of $r_a$ in the endpoint comparisons.
 Let $w$ be the suffix of $a$ of length $\max\{2,|\sigma(a)|\}$.
-We take the state $s=(\kappa(a),R_s,\xi)$ with
+For each such key $\kappa(a)$, we define the corresponding
+\emph{ordinary state} $s=(\kappa(a),R_s,\xi)$ by
 \begin{equation}\label{eq:ordinary-state}
   R_s=R(w),\qquad F_a(\xi)=\min K(a).
 \end{equation}
-The key determines both $w$ and the minimizing continuation defining
-$\xi$. Let $\mathcal S$ denote the set of ordinary states so obtained.
+By Section~\ref{sec:state-transitions}, $\xi$ depends only on $\kappa(a)$.
+Let $\mathcal S$ denote the set of ordinary states so obtained.
 The word $a$ used to define $s$ need not itself satisfy $r_a\in R_s$.
 We shall see an example in Section~\ref{sec:computational-verification}.
 
@@ -2343,8 +2344,7 @@ list for $\mathcal F_2=\{31313,13131\}$. The relative interval is
 $[p/32,q/32]$.
 
 After imposing the noncentral bound, we round the endpoints inwards
-to twelve decimal places. Rows $12$ and $13$ still overlap by
-$U_{12}-L_{13}=240\cdot10^{-12}$.
+to twelve decimal places.
 
 \begin{table}[H]
 \caption{Initial intervals for Proposition~\ref{prop:below-ray}.}
