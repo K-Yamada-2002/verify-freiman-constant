@@ -1,52 +1,43 @@
-# Verify Freiman Constant
+# Intervals in the Lagrange and Markov Spectra
 
-This repository contains the code and certificates for a computer-assisted
-proof of interval inclusions in the Lagrange spectrum $L$ and the Markov
-spectrum $M$.
-
-## Manuscript
-
-**Intervals in the Lagrange and Markov Spectra** · Koki Yamada
+Koki Yamada · Kyoto University
 
 [PDF](doc/out/intervals.pdf) · [LaTeX source](doc/intervals.tex) · [Verification guide](doc/VERIFICATION.md)
 
-The present version is the author's master's thesis.
-
-The manuscript proves $[c_F,\infty)\subseteq L\cap M$ and uses the same covering
-argument to exhibit two intervals below Hall's ray. The intervals lie in
-distinct connected components of each spectrum.
-
 ## Intervals below Hall's ray
 
-Theorem 1.2 gives
+The Lagrange spectrum $L$ and the Markov spectrum $M$ both have nonempty
+interior below Hall's ray. More precisely, Theorem 1.2 gives
 
 ```math
-[4.51104888,\,4.52]\;\cup\;[4.52173315,\,4.52762938]\;\subseteq\; M\cap L.
+[4.51104888,\,4.52]\;\cup\;[4.52173315,\,4.52762938]\;\subseteq\; L\cap M.
 ```
 
-Both intervals lie strictly below Freiman's constant, $c_F\approx4.527829566$.
-The second extends the original interval $[4.52578,4.52754]$ at both ends.
-The verifier checks all three targets below $c_F$, together with
-$[c_F,6]\subseteq M\cap L$. Section 4.3 of the manuscript proves the full
-half-line inclusion by increasing the central digit in the constructions
-for $[c_F,c_F+1]$.
-
-The [archived Freiman verifier](old/Freiman/README.md) retains the complete
-$[c_F,\infty)\subseteq M\cap L$ proof.
+These intervals, denoted by $I_2$ and $I_1$ from left to right, lie in
+distinct connected components of each spectrum.
+The same covering method gives a computer-assisted proof of Freiman's
+result $[c_F,\infty)\subseteq L\cap M$, where $c_F=4.527829566\ldots$.
 
 ## Quick start
 
-Requires SageMath and a C++17 compiler. From the repository root:
+To reproduce the computations in Appendix D, install SageMath and a C++17
+compiler with signed 128-bit integer support. From the repository root, run
 
 ```sh
-sage -python -B verify.py --output /tmp/verified.json
+sage -python -B verify.py
 ```
 
-This regenerates the numeric inputs, replays all 11,189,191 adopted rows in
-three fixed tables, and verifies the four interval claims above.
-Compilation is automatic; all proof inputs are in `certificates/`.
-Success exits with code 0 and prints JSON; any failed check stops with a
-nonzero exit code. `--output` also saves the report.
+If `sage` does not support `-python`, run `python3 -B verify.py` in an
+environment where `import sage.all` succeeds.
+
+The verifier compiles the C++ checker, regenerates the numerical inputs
+and checks all 11,189,191 adopted rows in the [three tables](certificates/README.md).
+It then checks the finite conditions for $I_1$, $I_2$, the original
+interval $[4.52578,4.52754]\subset I_1$ and $[c_F,6]$. Section 4.3 extends
+the result to the full half-line by increasing the central digit.
+
+On success the verifier exits with code 0 and prints a JSON report with
+`"passed": true` at the top level. Add `--output /tmp/verified.json` to save it.
 
 ## Lean formalization
 

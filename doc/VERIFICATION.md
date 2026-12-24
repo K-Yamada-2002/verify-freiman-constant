@@ -8,8 +8,9 @@ their own lists and keeps the ordinary candidates unchanged.
 Sections 6.3–6.4 explain the noncentral bounds and the checks on the initial
 intervals. Appendix D connects these checks to the [certificate files](../certificates/README.md).
 
-The verifier checks the [three targets below Freiman's constant](../README.md#intervals-below-halls-ray)
-and uses 85 initial intervals to verify $[c_F,6]\subseteq M\cap L$.
+The verifier checks the [two intervals of Theorem 1.2](../README.md#intervals-below-halls-ray)
+and the original interval $[4.52578,4.52754]\subset I_1$.
+It also uses 85 initial intervals to verify $[c_F,6]\subseteq L\cap M$.
 The 54 listed in Appendix A already cover $[c_F,c_F+1]$. Section 4.3
 uses their realizations to obtain the full half-line by increasing the central digit.
 
@@ -20,13 +21,22 @@ description of $L$ and $M$. To run the compiled checks and audit the
 theorems, use `python3 -B scripts/verify.py` from `Lean/`. The commands
 below describe the separate SageMath and C++ verifier.
 
-Verification requires SageMath and a C++17 compiler (`c++`).
+Verification requires SageMath and a C++17 compiler (`c++`) with signed
+128-bit integer support.
 Run the commands below from the repository root.
 
 ## Complete verification
 
 ```sh
 sage -python -B verify.py --output /tmp/verified.json
+```
+
+If your SageMath installation does not support `sage -python`, use a Python
+environment where `import sage.all` succeeds. In that environment, replace
+`sage -python` with `python3` throughout this guide. For the full check, run
+
+```sh
+python3 -B verify.py --output /tmp/verified.json
 ```
 
 `verify.py` runs these steps in order:
@@ -39,7 +49,7 @@ sage -python -B verify.py --output /tmp/verified.json
    coverage and the conditions for Lagrange gluing.
 
 The inputs are in `certificates/`; no search or working files are needed.
-Success exits with code 0 and prints JSON with `passed: true`. `--output` saves
+Success exits with code 0 and prints JSON with `"passed": true`. `--output` saves
 that report as well. Any failed check stops with a nonzero exit code.
 
 ## Other verification modes

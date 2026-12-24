@@ -1,10 +1,17 @@
-# Manuscript
+# Intervals in the Lagrange and Markov Spectra
 
-**Intervals in the Lagrange and Markov Spectra** · Koki Yamada
+Koki Yamada · Kyoto University
 
 [PDF](out/intervals.pdf) · [LaTeX source](intervals.tex) · [Verification guide](VERIFICATION.md)
 
-The present version is the author's master's thesis.
+This paper will constitute the main part of the author's master's thesis
+at Kyoto University.
+
+The Git tag `arxiv-v1` marks the first submission
+([`de6d65d`](https://github.com/K-Yamada-2002/verify-freiman-constant/tree/de6d65d918b28b40a90c0a94b3633bde79834efd)).
+The SageMath and C++ verifier and its certificates are identical to those at
+[`2dc3054bb407`](https://github.com/K-Yamada-2002/verify-freiman-constant/tree/2dc3054bb407362ef15d5402bb9f9f958645a1ae),
+the commit cited in Appendix D.
 
 ## Reading guide
 
