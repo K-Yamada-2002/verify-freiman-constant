@@ -2,7 +2,7 @@
 
 Koki Yamada · Kyoto University
 
-[arXiv:2612.39774](https://arxiv.org/pdf/2612.39774) · [Repository PDF](doc/out/intervals.pdf) · [LaTeX source](doc/intervals.tex) · [Verification guide](doc/VERIFICATION.md) · [Lean formalization](Lean/README.md)
+[arXiv:2612.39774](https://arxiv.org/abs/2612.39774) · [Repository PDF](doc/out/intervals.pdf) · [LaTeX source](doc/intervals.tex) · [Verification guide](doc/VERIFICATION.md) · [Lean formalization](Lean/README.md)
 
 ## Intervals below Hall's ray
 
